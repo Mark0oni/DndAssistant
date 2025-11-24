@@ -1,39 +1,65 @@
-// lib/styles/app_styles.dart
 import 'package:flutter/material.dart';
 
 class AppStyles {
-  // === ЦВЕТА ===
+  // === БАЗОВЫЕ ЦВЕТА ===
   static const primary = Color(0xFF6C5CE7);
-  static const background = Color(0xFFF8F9FA);
-  static const card = Colors.white;
-  static const text = Color(0xFF2D3436);
-  static const textSecondary = Color(0xFF636E72);
+  static const backgroundLight = Color(0xFFF8F9FA);
+  static const backgroundDark = Color(0xFF2f2f2f);
+  static const cardLight = Colors.white;
+  static const cardDark = Color(0xFF2f2f2f);
+  static const textLight = Color(0xFF2f2f2f);
+  static const textDark = Color(0xFFE0E0E0);
+  static const textSecondaryLight = Color.fromARGB(255, 73, 73, 73);
+  static const textSecondaryDark = Color(0xFFB0BEC5);
   static const error = Colors.red;
 
+  // === ДИНАМИЧЕСКИЕ ЦВЕТА ===
+  static Color background(bool isDark) =>
+      isDark ? const Color(0xFF2f2f2f) : backgroundLight;
+  static Color card(bool isDark) => isDark ? cardDark : cardLight;
+  static Color text(bool isDark) => isDark ? textDark : textLight;
+  static Color textSecondary(bool isDark) =>
+      isDark ? textSecondaryDark : textSecondaryLight;
+
   // === ТЕКСТОВЫЕ СТИЛИ ===
-  static const titleLarge = TextStyle(
-    fontSize: 40,
-    fontWeight: FontWeight.bold,
-    color: primary,
-  );
-  static const titleMedium = TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.bold,
-    color: text,
-  );
-  static const body = TextStyle(fontSize: 16, color: text);
-  static const bodySecondary = TextStyle(fontSize: 16, color: textSecondary);
-  static const button = TextStyle(
-    fontSize: 18,
-    fontWeight: FontWeight.w600,
-    color: Colors.white,
-  );
+  static TextStyle titleLarge(bool isDark) => TextStyle(
+        fontSize: 40,
+        fontWeight: FontWeight.bold,
+        color: primary,
+      );
+
+  static TextStyle titleMedium(bool isDark) => TextStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.bold,
+        color: text(isDark),
+      );
+
+  static TextStyle body(bool isDark) => TextStyle(
+        fontSize: 16,
+        color: text(isDark),
+      );
+
+  static TextStyle bodySecondary(bool isDark) => TextStyle(
+        fontSize: 16,
+        color: textSecondary(isDark),
+      );
+
+  static TextStyle bodySmall(bool isDark) => TextStyle(
+        fontSize: 14,
+        color: textSecondary(isDark),
+      );
+
+  static TextStyle button(bool isDark) => const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      );
 
   // === ОТСТУПЫ ===
-  static const padding = EdgeInsets.all(24);
-  static const spacing = SizedBox(height: 16);
+  static const paddingScreen = EdgeInsets.all(24);
+  static const spacingSmall = SizedBox(height: 8);
+  static const spacingMedium = SizedBox(height: 16);
   static const spacingLarge = SizedBox(height: 32);
-  static const spacingXL = SizedBox(height: 60);
 
   // === КНОПКИ ===
   static final buttonPrimary = ElevatedButton.styleFrom(
@@ -41,7 +67,7 @@ class AppStyles {
     foregroundColor: Colors.white,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     padding: const EdgeInsets.symmetric(vertical: 16),
-    textStyle: button,
+    textStyle: button(false),
   );
 
   static final buttonOutlined = OutlinedButton.styleFrom(
@@ -49,27 +75,28 @@ class AppStyles {
     foregroundColor: primary,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     padding: const EdgeInsets.symmetric(vertical: 16),
-    textStyle: button.copyWith(color: primary),
+    textStyle: button(false).copyWith(color: primary),
   );
 
-  // === ПОЛЯ ВВОДА — С РАМКОЙ ===
-  static final inputDecoration = InputDecoration(
-    filled: true,
-    fillColor: card,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Colors.grey, width: 1),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Colors.grey, width: 1),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: primary, width: 2),
-    ),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-  );
+  // === ПОЛЯ ВВОДА ===
+  static InputDecoration inputDecoration(bool isDark) => InputDecoration(
+        filled: true,
+        fillColor: card(isDark),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade400),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade400),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: primary, width: 2),
+        ),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      );
 
   // === ТЕНИ ===
   static final cardShadow = BoxShadow(
@@ -79,30 +106,43 @@ class AppStyles {
   );
 
   // === ТЕМА ПРИЛОЖЕНИЯ ===
-  static ThemeData theme = ThemeData(
-    primaryColor: primary,
-    scaffoldBackgroundColor: background,
-    useMaterial3: true,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: primary,
-      foregroundColor: Colors.white,
-      elevation: 0,
-      titleTextStyle: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.bold,
-        color: Colors.white,
-      ),
-    ),
-    elevatedButtonTheme: ElevatedButtonThemeData(style: buttonPrimary),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: buttonOutlined),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: card,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    ),
-  );
+  static ThemeData getTheme(bool isDark) => ThemeData(
+        primaryColor: primary,
+        scaffoldBackgroundColor: background(isDark),
+        brightness: isDark ? Brightness.dark : Brightness.light,
+        useMaterial3: true,
+        appBarTheme: AppBarTheme(
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          titleTextStyle: titleMedium(isDark).copyWith(color: Colors.white),
+        ),
+        cardTheme: CardThemeData(
+          color: card(isDark),
+          elevation: 2,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(style: buttonPrimary),
+        outlinedButtonTheme: OutlinedButtonThemeData(style: buttonOutlined),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: card(isDark),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        ),
+        bottomNavigationBarTheme: BottomNavigationBarThemeData(
+          backgroundColor: card(isDark),
+          selectedItemColor: primary,
+          unselectedItemColor: textSecondary(isDark),
+        ),
+        textTheme: TextTheme(
+          displayLarge: titleLarge(isDark),
+          titleMedium: titleMedium(isDark),
+          bodyMedium: body(isDark),
+          bodySmall: bodySecondary(isDark),
+        ),
+      );
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../services/api_service.dart';
 import '../../styles/app_styles.dart';
+import '../../providers/theme_provider.dart';
 
 class LoginDialog extends StatefulWidget {
   const LoginDialog({super.key});
@@ -24,50 +26,43 @@ class _LoginDialogState extends State<LoginDialog> {
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
-
-    if (!mounted) return;
     setState(() => _isLoading = true);
-
     try {
       final response = await ApiService.login(
         login: _loginCtrl.text.trim(),
         password: _passCtrl.text,
       );
-
-      if (!mounted) return;
-
       if (response['error'] != null) throw response;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(response['message'] ?? 'Успешный вход!'),
-          backgroundColor: Colors.green,
-        ),
-      );
-      Navigator.pop(context);
+      final accessToken = response['accessToken'];
+      final refreshToken = response['refreshToken'];
+      if (accessToken == null || refreshToken == null) {
+        throw Exception('Не получены токены');
+      }
+      await ApiService.saveTokens(access: accessToken, refresh: refreshToken);
+      Navigator.pop(context, true);
     } catch (e) {
-      if (!mounted) return;
-      final error = e is Map ? e['error'] : 'Ошибка подключения';
+      final error = e is Map ? e['error'] : e.toString();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error), backgroundColor: AppStyles.error),
       );
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Provider.of<ThemeProvider>(context).isDark;
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Container(
         width: MediaQuery.of(context).size.width * 0.95,
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.95,
-        ),
-        padding: AppStyles.padding,
+            maxHeight: MediaQuery.of(context).size.height * 0.95),
+        padding: AppStyles.paddingScreen,
         decoration: BoxDecoration(
-          color: AppStyles.card,
+          color: Theme.of(context).cardTheme.color,
           borderRadius: BorderRadius.circular(24),
           boxShadow: [AppStyles.cardShadow],
         ),
@@ -77,28 +72,23 @@ class _LoginDialogState extends State<LoginDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Вход', style: AppStyles.titleMedium),
+                Text('Вход', style: AppStyles.titleMedium(isDark)),
                 AppStyles.spacingLarge,
-
                 TextFormField(
                   controller: _loginCtrl,
-                  decoration: AppStyles.inputDecoration.copyWith(
-                    labelText: 'Логин',
-                  ),
+                  decoration: AppStyles.inputDecoration(isDark)
+                      .copyWith(labelText: 'Логин'),
                   validator: (v) => v!.isEmpty ? 'Введите логин' : null,
                 ),
-                AppStyles.spacing,
-
+                AppStyles.spacingMedium,
                 TextFormField(
                   controller: _passCtrl,
                   obscureText: true,
-                  decoration: AppStyles.inputDecoration.copyWith(
-                    labelText: 'Пароль',
-                  ),
+                  decoration: AppStyles.inputDecoration(isDark)
+                      .copyWith(labelText: 'Пароль'),
                   validator: (v) => v!.isEmpty ? 'Введите пароль' : null,
                 ),
                 AppStyles.spacingLarge,
-
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -108,12 +98,6 @@ class _LoginDialogState extends State<LoginDialog> {
                         ? const CircularProgressIndicator(color: Colors.white)
                         : const Text('Войти'),
                   ),
-                ),
-
-                AppStyles.spacing,
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Назад'),
                 ),
               ],
             ),
