@@ -94,17 +94,17 @@ class _HomeScreenState extends State<HomeScreen> {
         type: BottomNavigationBarType.fixed,
         backgroundColor: AppStyles.card(isDark),
         selectedItemColor: AppStyles.primary,
+        showSelectedLabels: false,
+        showUnselectedLabels: false,
         unselectedItemColor: AppStyles.textSecondary(isDark),
         currentIndex: _selectedIndex,
         onTap: _onTabTapped,
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Профиль'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.sports_esports), label: 'Игра'),
-          BottomNavigationBarItem(icon: Icon(Icons.book), label: 'Справочник'),
-          BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: 'AI'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.settings), label: 'Настройки'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.sports_esports), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.book), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.settings), label: ''),
         ],
       ),
     );

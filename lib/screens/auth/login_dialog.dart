@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../../providers/theme_provider.dart';
 import '../../services/api_service.dart';
 import '../../styles/app_styles.dart';
-import '../../providers/theme_provider.dart';
+import '../../utils/error_handler.dart';
 
 class LoginDialog extends StatefulWidget {
   const LoginDialog({super.key});
@@ -26,27 +28,31 @@ class _LoginDialogState extends State<LoginDialog> {
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
+
     setState(() => _isLoading = true);
     try {
       final response = await ApiService.login(
         login: _loginCtrl.text.trim(),
         password: _passCtrl.text,
       );
-      if (response['error'] != null) throw response;
+
       final accessToken = response['accessToken'];
       final refreshToken = response['refreshToken'];
-      if (accessToken == null || refreshToken == null) {
-        throw Exception('Не получены токены');
+
+      if (accessToken is! String || accessToken.isEmpty) {
+        throw Exception('Не получен accessToken');
       }
+      if (refreshToken is! String || refreshToken.isEmpty) {
+        throw Exception('Не получен refreshToken');
+      }
+
       await ApiService.saveTokens(access: accessToken, refresh: refreshToken);
-      Navigator.pop(context, true);
+
+      if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      final error = e is Map ? e['error'] : e.toString();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error), backgroundColor: AppStyles.error),
-      );
+      ErrorHandler.show(context, e);
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -59,7 +65,8 @@ class _LoginDialogState extends State<LoginDialog> {
       child: Container(
         width: MediaQuery.of(context).size.width * 0.95,
         constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.95),
+          maxHeight: MediaQuery.of(context).size.height * 0.95,
+        ),
         padding: AppStyles.paddingScreen,
         decoration: BoxDecoration(
           color: Theme.of(context).cardTheme.color,
@@ -76,17 +83,25 @@ class _LoginDialogState extends State<LoginDialog> {
                 AppStyles.spacingLarge,
                 TextFormField(
                   controller: _loginCtrl,
-                  decoration: AppStyles.inputDecoration(isDark)
-                      .copyWith(labelText: 'Логин'),
-                  validator: (v) => v!.isEmpty ? 'Введите логин' : null,
+                  style: AppStyles.body(isDark),
+                  decoration: AppStyles.inputDecoration(isDark).copyWith(
+                    labelText: 'Логин',
+                    labelStyle: AppStyles.bodySecondary(isDark),
+                  ),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Введите логин' : null,
                 ),
                 AppStyles.spacingMedium,
                 TextFormField(
                   controller: _passCtrl,
                   obscureText: true,
-                  decoration: AppStyles.inputDecoration(isDark)
-                      .copyWith(labelText: 'Пароль'),
-                  validator: (v) => v!.isEmpty ? 'Введите пароль' : null,
+                  style: AppStyles.body(isDark),
+                  decoration: AppStyles.inputDecoration(isDark).copyWith(
+                    labelText: 'Пароль',
+                    labelStyle: AppStyles.bodySecondary(isDark),
+                  ),
+                  validator: (v) =>
+                      (v == null || v.isEmpty) ? 'Введите пароль' : null,
                 ),
                 AppStyles.spacingLarge,
                 SizedBox(
@@ -95,7 +110,14 @@ class _LoginDialogState extends State<LoginDialog> {
                     onPressed: _isLoading ? null : _login,
                     style: AppStyles.buttonPrimary,
                     child: _isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : const Text('Войти'),
                   ),
                 ),

@@ -22,7 +22,7 @@ class AppStyles {
       isDark ? textSecondaryDark : textSecondaryLight;
 
   // === ТЕКСТОВЫЕ СТИЛИ ===
-  static TextStyle titleLarge(bool isDark) => TextStyle(
+  static TextStyle titleLarge(bool isDark) => const TextStyle(
         fontSize: 40,
         fontWeight: FontWeight.bold,
         color: primary,

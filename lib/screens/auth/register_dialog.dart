@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../../providers/theme_provider.dart';
 import '../../services/api_service.dart';
 import '../../styles/app_styles.dart';
-import '../../providers/theme_provider.dart';
+import '../../utils/error_handler.dart';
 
 class RegisterDialog extends StatefulWidget {
   const RegisterDialog({super.key});
@@ -13,13 +15,16 @@ class RegisterDialog extends StatefulWidget {
 
 class _RegisterDialogState extends State<RegisterDialog> {
   final _formKey = GlobalKey<FormState>();
+
   final _loginCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _confirmPassCtrl = TextEditingController();
   final _nameCtrl = TextEditingController();
   final _ageCtrl = TextEditingController();
+
   String? _experience;
   String? _role;
+
   bool _isLoading = false;
 
   final _experiences = ['Новичок', 'Средний', 'Ветеран', 'Мастер'];
@@ -37,9 +42,10 @@ class _RegisterDialogState extends State<RegisterDialog> {
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
+
     setState(() => _isLoading = true);
     try {
-      final response = await ApiService.register(
+      await ApiService.register(
         login: _loginCtrl.text.trim(),
         password: _passCtrl.text,
         realName: _nameCtrl.text.trim(),
@@ -47,15 +53,12 @@ class _RegisterDialogState extends State<RegisterDialog> {
         experience: _experience!,
         preferredRole: _role!,
       );
-      if (response['error'] != null) throw response;
-      Navigator.pop(context);
+
+      if (mounted) Navigator.pop(context);
     } catch (e) {
-      final error = e is Map ? e['error'] : 'Ошибка подключения';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error), backgroundColor: AppStyles.error),
-      );
+      ErrorHandler.show(context, e);
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -68,7 +71,8 @@ class _RegisterDialogState extends State<RegisterDialog> {
       child: Container(
         width: MediaQuery.of(context).size.width * 0.95,
         constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.95),
+          maxHeight: MediaQuery.of(context).size.height * 0.95,
+        ),
         padding: AppStyles.paddingScreen,
         decoration: BoxDecoration(
           color: Theme.of(context).cardTheme.color,
@@ -85,39 +89,59 @@ class _RegisterDialogState extends State<RegisterDialog> {
                 AppStyles.spacingLarge,
                 TextFormField(
                   controller: _loginCtrl,
-                  decoration: AppStyles.inputDecoration(isDark)
-                      .copyWith(labelText: 'Логин'),
-                  validator: (v) => v!.isEmpty ? 'Введите логин' : null,
+                  style: AppStyles.body(isDark),
+                  decoration: AppStyles.inputDecoration(isDark).copyWith(
+                    labelText: 'Логин',
+                    labelStyle: AppStyles.bodySecondary(isDark),
+                  ),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Введите логин' : null,
                 ),
                 AppStyles.spacingMedium,
                 TextFormField(
                   controller: _passCtrl,
                   obscureText: true,
-                  decoration: AppStyles.inputDecoration(isDark)
-                      .copyWith(labelText: 'Пароль'),
-                  validator: (v) => v!.length < 6 ? 'Минимум 6 символов' : null,
+                  style: AppStyles.body(isDark),
+                  decoration: AppStyles.inputDecoration(isDark).copyWith(
+                    labelText: 'Пароль',
+                    labelStyle: AppStyles.bodySecondary(isDark),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.isEmpty) return 'Введите пароль';
+                    if (v.length < 6) return 'Минимум 6 символов';
+                    return null;
+                  },
                 ),
                 AppStyles.spacingMedium,
                 TextFormField(
                   controller: _confirmPassCtrl,
                   obscureText: true,
-                  decoration: AppStyles.inputDecoration(isDark)
-                      .copyWith(labelText: 'Подтвердите пароль'),
+                  style: AppStyles.body(isDark),
+                  decoration: AppStyles.inputDecoration(isDark).copyWith(
+                    labelText: 'Подтвердите пароль',
+                    labelStyle: AppStyles.bodySecondary(isDark),
+                  ),
                   validator: (v) =>
-                      v != _passCtrl.text ? 'Пароли не совпадают' : null,
+                      (v != _passCtrl.text) ? 'Пароли не совпадают' : null,
                 ),
                 AppStyles.spacingMedium,
                 TextFormField(
                   controller: _nameCtrl,
-                  decoration: AppStyles.inputDecoration(isDark)
-                      .copyWith(labelText: 'Реальное имя (необязательно)'),
+                  style: AppStyles.body(isDark),
+                  decoration: AppStyles.inputDecoration(isDark).copyWith(
+                    labelText: 'Реальное имя (необязательно)',
+                    labelStyle: AppStyles.bodySecondary(isDark),
+                  ),
                 ),
                 AppStyles.spacingMedium,
                 TextFormField(
                   controller: _ageCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: AppStyles.inputDecoration(isDark)
-                      .copyWith(labelText: 'Возраст'),
+                  style: AppStyles.body(isDark),
+                  decoration: AppStyles.inputDecoration(isDark).copyWith(
+                    labelText: 'Возраст',
+                    labelStyle: AppStyles.bodySecondary(isDark),
+                  ),
                   validator: (v) {
                     final age = int.tryParse(v ?? '');
                     return (age == null || age < 10 || age > 100)
@@ -128,8 +152,10 @@ class _RegisterDialogState extends State<RegisterDialog> {
                 AppStyles.spacingMedium,
                 DropdownButtonFormField<String>(
                   value: _experience,
-                  decoration: AppStyles.inputDecoration(isDark)
-                      .copyWith(labelText: 'Опыт игры'),
+                  decoration: AppStyles.inputDecoration(isDark).copyWith(
+                    labelText: 'Опыт игры',
+                    labelStyle: AppStyles.bodySecondary(isDark),
+                  ),
                   items: _experiences
                       .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                       .toList(),
@@ -139,8 +165,10 @@ class _RegisterDialogState extends State<RegisterDialog> {
                 AppStyles.spacingMedium,
                 DropdownButtonFormField<String>(
                   value: _role,
-                  decoration: AppStyles.inputDecoration(isDark)
-                      .copyWith(labelText: 'Роль'),
+                  decoration: AppStyles.inputDecoration(isDark).copyWith(
+                    labelText: 'Роль',
+                    labelStyle: AppStyles.bodySecondary(isDark),
+                  ),
                   items: _roles
                       .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                       .toList(),
@@ -154,7 +182,14 @@ class _RegisterDialogState extends State<RegisterDialog> {
                     onPressed: _isLoading ? null : _register,
                     style: AppStyles.buttonPrimary,
                     child: _isLoading
-                        ? const CircularProgressIndicator(color: Colors.white)
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : const Text('Зарегистрироваться'),
                   ),
                 ),
