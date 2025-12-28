@@ -49,5 +49,24 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>localhost</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Приложению необходим доступ к вашей фотогалерее для загрузки аватара профиля.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Приложению необходим доступ для сохранения изображений в фотогалерею.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Приложению необходим доступ к камере для создания фотографии аватара.</string>
 </dict>
 </plist>

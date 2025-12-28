@@ -58,5 +58,4 @@ _Курсовой проект (7 семестр) → Диплом (8 семес
 ### **API**
 
 - [Open5e API](https://api.open5e.com/v1/) — монстры, заклинания, классы
-
----
+- [Yandex Translate API](https://cloud.yandex.ru/docs/translate/) — автоматический перевод справочника на русский
