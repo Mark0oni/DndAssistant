@@ -1,9 +1,11 @@
 const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
+const swaggerUi = require('swagger-ui-express');
 require('dotenv').config();
 
 const { createApiRouter } = require('./routes/api');
+const swaggerSpec = require('./swagger');
 
 const app = express();
 
@@ -26,5 +28,13 @@ db.connect((err) => {
 
 app.use('/api', createApiRouter(db));
 
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: 'D&D Assistant API Documentation',
+}));
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT);
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+  console.log(`Swagger UI available at http://localhost:${PORT}/api-docs`);
+});

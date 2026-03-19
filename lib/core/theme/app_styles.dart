@@ -56,7 +56,7 @@ class AppStyles {
 
   static Color greyShade(int shade) => Colors.grey[shade] ?? Colors.grey;
   static Color background(bool isDark) =>
-      isDark ? backgroundDark : backgroundLight;
+      isDark ? const Color.fromARGB(255, 18, 18, 18) : backgroundLight;
   static Color card(bool isDark) => isDark ? cardDark : cardLight;
   static Color text(bool isDark) => isDark ? textDark : textLight;
   static Color textSecondary(bool isDark) =>
@@ -98,7 +98,7 @@ class AppStyles {
   static TextStyle titleLargeBold(bool isDark) => TextStyle(
         fontSize: 22,
         fontWeight: FontWeight.w900,
-        color: primary,
+        color: const Color(0xFF6C5CE7),
       );
 
   static TextStyle captionBold(bool isDark) => TextStyle(

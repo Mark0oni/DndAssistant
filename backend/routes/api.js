@@ -106,12 +106,58 @@ function createApiRouter(db) {
   };
 
   /**
-   * POST /api/translate
-   * Переводит текст с английского на русский (или другой целевой язык) через Yandex Translate API
-   * Не требует аутентификации
-   * @param {string} text - Текст для перевода (обязательно)
-   * @param {string} target - Целевой язык (по умолчанию 'ru')
-   * @returns {object} { translatedText: string }
+   * @swagger
+   * /api/translate:
+   *   post:
+   *     summary: Переводит текст с английского на русский
+   *     description: Переводит текст через Yandex Translate API. Не требует аутентификации.
+   *     tags: [Translation]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - text
+   *             properties:
+   *               text:
+   *                 type: string
+   *                 description: Текст для перевода
+   *                 example: "Hello, world!"
+   *               target:
+   *                 type: string
+   *                 default: ru
+   *                 description: Целевой язык (поддерживается только 'ru')
+   *     responses:
+   *       200:
+   *         description: Успешный перевод
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 translatedText:
+   *                   type: string
+   *                   example: "Привет, мир!"
+   *       400:
+   *         description: Ошибка валидации
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       429:
+   *         description: Превышен лимит запросов
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       500:
+   *         description: Ошибка сервера
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/translate', async (req, res) => {
     try {
@@ -189,10 +235,39 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/user
-   * Получает информацию о текущем аутентифицированном пользователе
-   * @requires authenticateToken
-   * @returns {object} Данные пользователя (id, login, real_name, age, experience, preferred_role)
+   * @swagger
+   * /api/user:
+   *   get:
+   *     summary: Получает информацию о текущем пользователе
+   *     description: Возвращает данные аутентифицированного пользователя
+   *     tags: [User]
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: Данные пользователя
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/User'
+   *       401:
+   *         description: Токен не предоставлен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       403:
+   *         description: Неверный токен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Пользователь не найден
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.get('/user', authenticateToken, async (req, res) => {
     try {
@@ -205,11 +280,38 @@ function createApiRouter(db) {
   });
 
   /**
-   * PUT /api/user/avatar
-   * Обновляет аватар пользователя
-   * @requires authenticateToken
-   * @param {string} avatarUrl - URL или base64 строка аватара (обязательно)
-   * @returns {object} Обновленные данные пользователя
+   * @swagger
+   * /api/user/avatar:
+   *   put:
+   *     summary: Обновляет аватар пользователя
+   *     tags: [User]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - avatarUrl
+   *             properties:
+   *               avatarUrl:
+   *                 type: string
+   *                 description: URL или base64 строка аватара
+   *     responses:
+   *       200:
+   *         description: Обновленные данные пользователя
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/User'
+   *       400:
+   *         description: URL аватара обязателен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.put('/user/avatar', authenticateToken, async (req, res) => {
     try {
@@ -235,12 +337,44 @@ function createApiRouter(db) {
   });
 
   /**
-   * PUT /api/user/role
-   * Обновляет роль пользователя (добавляет или удаляет роль для поддержки мультироли)
-   * @requires authenticateToken
-   * @param {string} role - Роль для добавления/удаления: 'Мастер' или 'Игрок' (обязательно)
-   * @param {boolean} add - Если true, добавляет роль, если false - удаляет (по умолчанию true)
-   * @returns {object} Обновленные данные пользователя
+   * @swagger
+   * /api/user/role:
+   *   put:
+   *     summary: Обновляет роль пользователя
+   *     description: Добавляет или удаляет роль для поддержки мультироли
+   *     tags: [User]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - role
+   *             properties:
+   *               role:
+   *                 type: string
+   *                 enum: [Мастер, Игрок]
+   *                 description: Роль для добавления/удаления
+   *               add:
+   *                 type: boolean
+   *                 default: true
+   *                 description: Если true, добавляет роль, если false - удаляет
+   *     responses:
+   *       200:
+   *         description: Обновленные данные пользователя
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/User'
+   *       400:
+   *         description: Ошибка валидации
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.put('/user/role', authenticateToken, async (req, res) => {
     try {
@@ -309,21 +443,58 @@ function createApiRouter(db) {
   });
 
   /**
-   * PUT /api/user/profile
-   * Обновляет профиль пользователя
-   * @requires authenticateToken
-   * @param {string} username - Новый логин пользователя (обязательно)
-   * @param {string} realName - Реальное имя пользователя (опционально)
-   * @param {number} age - Возраст пользователя (опционально)
-   * @param {string} experience - Опыт игры (опционально)
-   * @returns {object} Обновленные данные пользователя
+   * @swagger
+   * /api/user/profile:
+   *   put:
+   *     summary: Обновляет профиль пользователя
+   *     tags: [User]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - username
+   *             properties:
+   *               username:
+   *                 type: string
+   *                 description: Новый логин пользователя (максимум 50 символов)
+   *               realName:
+   *                 type: string
+   *                 nullable: true
+   *                 description: Реальное имя пользователя (максимум 100 символов)
+   *               age:
+   *                 type: integer
+   *                 nullable: true
+   *                 minimum: 1
+   *                 maximum: 150
+   *                 description: Возраст пользователя
+   *               experience:
+   *                 type: string
+   *                 nullable: true
+   *                 description: Опыт игры (максимум 50 символов)
+   *     responses:
+   *       200:
+   *         description: Обновленные данные пользователя
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/User'
+   *       400:
+   *         description: Ошибка валидации
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.put('/user/profile', authenticateToken, async (req, res) => {
     try {
       const userId = req.user.userId;
       const { username, realName, age, experience } = req.body;
       
-      // Валидация username
       if (!username) {
         return res.status(400).json({ error: 'Имя пользователя обязательно' });
       }
@@ -336,7 +507,6 @@ function createApiRouter(db) {
         return res.status(400).json({ error: 'Имя пользователя слишком длинное (максимум 50 символов)' });
       }
 
-      // Проверяем, что новый логин не занят другим пользователем
       const [existingUsers] = await db.promise().query(
         'SELECT id FROM users WHERE login = ? AND id != ?',
         [usernameStr, userId]
@@ -346,16 +516,12 @@ function createApiRouter(db) {
         return res.status(400).json({ error: 'Этот логин уже занят' });
       }
 
-      // Подготавливаем данные для обновления
       const updateFields = [];
       const updateValues = [];
 
       updateFields.push('login = ?');
       updateValues.push(usernameStr);
 
-      // realName всегда обрабатывается (даже если undefined, чтобы можно было очистить поле)
-      // Если поле не передано (undefined), не обновляем его
-      // Если передано null или пустая строка, устанавливаем null (очищаем поле)
       if (realName !== undefined) {
         let finalRealName = null;
         if (realName !== null && realName !== '') {
@@ -367,14 +533,10 @@ function createApiRouter(db) {
             finalRealName = realNameStr;
           }
         }
-        // Если finalRealName остался null, это означает очистку поля
         updateFields.push('real_name = ?');
         updateValues.push(finalRealName);
       }
 
-      // age всегда обрабатывается (даже если undefined, чтобы можно было очистить поле)
-      // Если поле не передано (undefined), не обновляем его
-      // Если передано null или пустая строка, устанавливаем null (очищаем поле)
       if (age !== undefined) {
         let finalAge = null;
         if (age !== null && age !== '') {
@@ -385,7 +547,6 @@ function createApiRouter(db) {
             return res.status(400).json({ error: 'Возраст должен быть числом от 1 до 150 или пустым' });
           }
         }
-        // Если finalAge остался null, это означает очистку поля
         updateFields.push('age = ?');
         updateValues.push(finalAge);
       }
@@ -432,12 +593,47 @@ function createApiRouter(db) {
   });
 
   /**
-   * PUT /api/user/password
-   * Изменяет пароль пользователя
-   * @requires authenticateToken
-   * @param {string} oldPassword - Текущий пароль пользователя (обязательно)
-   * @param {string} newPassword - Новый пароль пользователя, минимум 6 символов (обязательно)
-   * @returns {object} Сообщение об успешной смене пароля
+   * @swagger
+   * /api/user/password:
+   *   put:
+   *     summary: Изменяет пароль пользователя
+   *     tags: [User]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - oldPassword
+   *               - newPassword
+   *             properties:
+   *               oldPassword:
+   *                 type: string
+   *                 description: Текущий пароль пользователя
+   *               newPassword:
+   *                 type: string
+   *                 minLength: 6
+   *                 description: Новый пароль пользователя (минимум 6 символов)
+   *     responses:
+   *       200:
+   *         description: Пароль успешно изменен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Пароль успешно изменен"
+   *       400:
+   *         description: Ошибка валидации
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.put('/user/password', authenticateToken, async (req, res) => {
     try {
@@ -452,23 +648,19 @@ function createApiRouter(db) {
         return res.status(400).json({ error: 'Новый пароль должен быть ≥6 символов' });
       }
 
-      // Получаем текущего пользователя
       const [userRows] = await db.promise().query('SELECT * FROM users WHERE id = ?', [userId]);
       if (userRows.length === 0) return res.status(404).json({ error: 'Пользователь не найден' });
 
       const user = userRows[0];
 
-      // Проверяем старый пароль
       const match = await bcrypt.compare(oldPassword, user.password_hash);
       if (!match) {
         return res.status(400).json({ error: 'Неверный текущий пароль' });
       }
 
-      // Хешируем новый пароль
       const salt = await bcrypt.genSalt(10);
       const password_hash = await bcrypt.hash(newPassword, salt);
 
-      // Обновляем пароль
       await db.promise().query(
         'UPDATE users SET password_hash = ? WHERE id = ?',
         [password_hash, userId]
@@ -481,15 +673,64 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/register
-   * Регистрирует нового пользователя в системе
-   * @param {string} login - Уникальный логин пользователя (обязательно)
-   * @param {string} password - Пароль пользователя, минимум 6 символов (обязательно)
-   * @param {string} real_name - Реальное имя пользователя (опционально)
-   * @param {number} age - Возраст пользователя (опционально)
-   * @param {string} experience - Уровень опыта игры (обязательно)
-   * @param {string} preferred_role - Предпочитаемая роль: 'Игрок' или 'Мастер' (обязательно)
-   * @returns {object} Сообщение об успешной регистрации и userId
+   * @swagger
+   * /api/register:
+   *   post:
+   *     summary: Регистрирует нового пользователя
+   *     tags: [Auth]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - login
+   *               - password
+   *               - experience
+   *               - preferred_role
+   *             properties:
+   *               login:
+   *                 type: string
+   *                 description: Уникальный логин пользователя
+   *               password:
+   *                 type: string
+   *                 minLength: 6
+   *                 description: Пароль пользователя (минимум 6 символов)
+   *               real_name:
+   *                 type: string
+   *                 nullable: true
+   *                 description: Реальное имя пользователя
+   *               age:
+   *                 type: integer
+   *                 nullable: true
+   *                 description: Возраст пользователя
+   *               experience:
+   *                 type: string
+   *                 description: Уровень опыта игры
+   *               preferred_role:
+   *                 type: string
+   *                 enum: [Игрок, Мастер]
+   *                 description: Предпочитаемая роль
+   *     responses:
+   *       201:
+   *         description: Пользователь успешно зарегистрирован
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Пользователь зарегистрирован"
+   *                 userId:
+   *                   type: integer
+   *       400:
+   *         description: Ошибка валидации
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/register', async (req, res) => {
     const { login, password, real_name, age, experience, preferred_role } = req.body;
@@ -522,13 +763,63 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/login
-   * Аутентифицирует пользователя и возвращает токены доступа
-   * @param {string} login - Логин пользователя (обязательно)
-   * @param {string} password - Пароль пользователя (обязательно)
-   * @returns {object} accessToken, refreshToken и данные пользователя
-   * @returns {string} accessToken - JWT токен для доступа к защищенным эндпоинтам (срок жизни 15 минут)
-   * @returns {string} refreshToken - JWT токен для обновления access токена (срок жизни 30 дней)
+   * @swagger
+   * /api/login:
+   *   post:
+   *     summary: Аутентифицирует пользователя
+   *     description: Возвращает access и refresh токены для доступа к API
+   *     tags: [Auth]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - login
+   *               - password
+   *             properties:
+   *               login:
+   *                 type: string
+   *                 description: Логин пользователя
+   *               password:
+   *                 type: string
+   *                 description: Пароль пользователя
+   *     responses:
+   *       200:
+   *         description: Успешный вход
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Успешный вход"
+   *                 user:
+   *                   type: object
+   *                   properties:
+   *                     id:
+   *                       type: integer
+   *                     login:
+   *                       type: string
+   *                     real_name:
+   *                       type: string
+   *                       nullable: true
+   *                     preferred_role:
+   *                       type: string
+   *                 accessToken:
+   *                   type: string
+   *                   description: JWT токен для доступа (срок жизни 15 минут)
+   *                 refreshToken:
+   *                   type: string
+   *                   description: JWT токен для обновления (срок жизни 30 дней)
+   *       400:
+   *         description: Неверный логин или пароль
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/login', async (req, res) => {
     const { login, password } = req.body;
@@ -577,10 +868,46 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/refresh
-   * Обновляет access токен используя refresh токен
-   * @param {string} refreshToken - Refresh токен для обновления доступа (обязательно)
-   * @returns {object} Новый accessToken
+   * @swagger
+   * /api/refresh:
+   *   post:
+   *     summary: Обновляет access токен
+   *     description: Использует refresh токен для получения нового access токена
+   *     tags: [Auth]
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - refreshToken
+   *             properties:
+   *               refreshToken:
+   *                 type: string
+   *                 description: Refresh токен для обновления доступа
+   *     responses:
+   *       200:
+   *         description: Новый access токен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 accessToken:
+   *                   type: string
+   *       401:
+   *         description: Токен не предоставлен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       403:
+   *         description: Недействительный или истекший токен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/refresh', async (req, res) => {
     const { refreshToken } = req.body;
@@ -611,11 +938,33 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/logout
-   * Выполняет выход пользователя из системы
-   * Удаляет refresh токен из базы данных
-   * @param {string} refreshToken - Refresh токен для удаления (опционально)
-   * @returns {object} Сообщение об успешном выходе
+   * @swagger
+   * /api/logout:
+   *   post:
+   *     summary: Выполняет выход пользователя
+   *     description: Удаляет refresh токен из базы данных
+   *     tags: [Auth]
+   *     requestBody:
+   *       required: false
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               refreshToken:
+   *                 type: string
+   *                 description: Refresh токен для удаления (опционально)
+   *     responses:
+   *       200:
+   *         description: Успешный выход
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Успешный выход"
    */
   router.post('/logout', async (req, res) => {
     const { refreshToken } = req.body;
@@ -626,10 +975,26 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/friends
-   * Получает список друзей текущего пользователя (только со статусом 'accepted')
-   * @requires authenticateToken
-   * @returns {object} Массив друзей в поле data, каждый элемент содержит id и username
+   * @swagger
+   * /api/friends:
+   *   get:
+   *     summary: Получает список друзей
+   *     description: Возвращает список друзей текущего пользователя (только со статусом 'accepted')
+   *     tags: [Friends]
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: Список друзей
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 data:
+   *                   type: array
+   *                   items:
+   *                     $ref: '#/components/schemas/Friend'
    */
   router.get('/friends', authenticateToken, async (req, res) => {
     try {
@@ -652,15 +1017,26 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/friends/requests/incoming
-   * Получает список входящих заявок в друзья для текущего пользователя
-   * Включает заявки со статусами: pending, accepted, declined
-   * @requires authenticateToken
-   * @returns {object} Массив входящих заявок в поле data
-   * @returns {number} data[].id - ID заявки
-   * @returns {number} data[].requested_by_id - ID пользователя, отправившего заявку
-   * @returns {string} data[].username - Логин пользователя, отправившего заявку
-   * @returns {string} data[].status - Статус заявки (pending/accepted/declined)
+   * @swagger
+   * /api/friends/requests/incoming:
+   *   get:
+   *     summary: Получает список входящих заявок в друзья
+   *     description: Включает заявки со статусами pending, accepted, declined
+   *     tags: [Friends]
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: Список входящих заявок
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 data:
+   *                   type: array
+   *                   items:
+   *                     $ref: '#/components/schemas/FriendRequest'
    */
   router.get('/friends/requests/incoming', authenticateToken, async (req, res) => {
     try {
@@ -682,15 +1058,26 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/friends/requests/outgoing
-   * Получает список исходящих заявок в друзья от текущего пользователя
-   * Включает заявки со статусами: pending, accepted, declined
-   * @requires authenticateToken
-   * @returns {object} Массив исходящих заявок в поле data
-   * @returns {number} data[].id - ID заявки
-   * @returns {number} data[].requested_to_id - ID пользователя, которому отправлена заявка
-   * @returns {string} data[].username - Логин пользователя, которому отправлена заявка
-   * @returns {string} data[].status - Статус заявки (pending/accepted/declined)
+   * @swagger
+   * /api/friends/requests/outgoing:
+   *   get:
+   *     summary: Получает список исходящих заявок в друзья
+   *     description: Включает заявки со статусами pending, accepted, declined
+   *     tags: [Friends]
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: Список исходящих заявок
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 data:
+   *                   type: array
+   *                   items:
+   *                     $ref: '#/components/schemas/FriendRequest'
    */
   router.get('/friends/requests/outgoing', authenticateToken, async (req, res) => {
     try {
@@ -712,13 +1099,49 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/friends/requests
-   * Отправляет заявку в друзья пользователю по логину
-   * @requires authenticateToken
-   * @param {string} username - Логин пользователя, которому отправляется заявка (обязательно)
-   * @returns {object} Сообщение об успешной отправке заявки
-   * @throws {400} Если логин не указан, пользователь пытается добавить самого себя, пользователь уже в друзьях, или заявка уже отправлена
-   * @throws {404} Если пользователь с указанным логином не найден
+   * @swagger
+   * /api/friends/requests:
+   *   post:
+   *     summary: Отправляет заявку в друзья
+   *     description: Отправляет заявку в друзья пользователю по логину
+   *     tags: [Friends]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - username
+   *             properties:
+   *               username:
+   *                 type: string
+   *                 description: Логин пользователя, которому отправляется заявка
+   *     responses:
+   *       200:
+   *         description: Заявка отправлена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Заявка отправлена"
+   *       400:
+   *         description: Ошибка валидации
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Пользователь не найден
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/friends/requests', authenticateToken, async (req, res) => {
     try {
@@ -729,7 +1152,6 @@ function createApiRouter(db) {
         return res.status(400).json({ error: 'Логин обязателен' });
       }
 
-      // Находим пользователя по логину
       const [userRows] = await db.promise().query(
         'SELECT id FROM users WHERE login = ?',
         [username.trim()]
@@ -745,7 +1167,6 @@ function createApiRouter(db) {
         return res.status(400).json({ error: 'Нельзя добавить самого себя в друзья' });
       }
 
-      // Проверяем, не существует ли уже заявка или дружба
       const [existingRows] = await db.promise().query(
         'SELECT * FROM friends WHERE user_id = ? AND friend_id = ?',
         [userId, friendId]
@@ -761,7 +1182,6 @@ function createApiRouter(db) {
         }
       }
 
-      // Создаем или обновляем заявку
       await db.promise().query(
         `
         INSERT INTO friends (user_id, friend_id, status, created_at)
@@ -778,20 +1198,50 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/friends/requests/:id/accept
-   * Принимает входящую заявку в друзья
-   * Обновляет статус заявки на 'accepted' и создает обратную запись о дружбе
-   * @requires authenticateToken
-   * @param {number} id - ID заявки в друзья (в URL параметре)
-   * @returns {object} Сообщение об успешном принятии заявки
-   * @throws {404} Если заявка не найдена или адресована не текущему пользователю
+   * @swagger
+   * /api/friends/requests/{id}/accept:
+   *   post:
+   *     summary: Принимает входящую заявку в друзья
+   *     description: Обновляет статус заявки на 'accepted' и создает обратную запись о дружбе
+   *     tags: [Friends]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: string
+   *         description: ID заявки в формате "user_id_friend_id"
+   *     responses:
+   *       200:
+   *         description: Заявка принята
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Заявка принята"
+   *       400:
+   *         description: Неверный формат ID
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Заявка не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/friends/requests/:id/accept', authenticateToken, async (req, res) => {
     try {
       const userId = req.user.userId;
-      const idParam = req.params.id; // Формат: "user_id_friend_id"
+      const idParam = req.params.id;
       
-      // Парсим составной id
       const parts = idParam.split('_');
       if (parts.length !== 2) {
         return res.status(400).json({ error: 'Неверный формат ID заявки' });
@@ -799,7 +1249,6 @@ function createApiRouter(db) {
       const requesterId = Number(parts[0]);
       const friendId = Number(parts[1]);
 
-      // Проверяем, что заявка существует и адресована текущему пользователю
       const [requestRows] = await db.promise().query(
         'SELECT * FROM friends WHERE user_id = ? AND friend_id = ? AND status = ?',
         [requesterId, userId, 'pending']
@@ -809,13 +1258,11 @@ function createApiRouter(db) {
         return res.status(404).json({ error: 'Заявка не найдена' });
       }
 
-      // Принимаем заявку (обновляем статус)
       await db.promise().query(
         'UPDATE friends SET status = ? WHERE user_id = ? AND friend_id = ?',
         ['accepted', requesterId, userId]
       );
 
-      // Создаем обратную запись о дружбе
       await db.promise().query(
         `
         INSERT INTO friends (user_id, friend_id, status, created_at)
@@ -832,20 +1279,50 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/friends/requests/:id/decline
-   * Отклоняет входящую заявку в друзья
-   * Обновляет статус заявки на 'declined'
-   * @requires authenticateToken
-   * @param {number} id - ID заявки в друзья (в URL параметре)
-   * @returns {object} Сообщение об успешном отклонении заявки
-   * @throws {404} Если заявка не найдена или адресована не текущему пользователю
+   * @swagger
+   * /api/friends/requests/{id}/decline:
+   *   post:
+   *     summary: Отклоняет входящую заявку в друзья
+   *     description: Обновляет статус заявки на 'declined'
+   *     tags: [Friends]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: string
+   *         description: ID заявки в формате "user_id_friend_id"
+   *     responses:
+   *       200:
+   *         description: Заявка отклонена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Заявка отклонена"
+   *       400:
+   *         description: Неверный формат ID
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Заявка не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/friends/requests/:id/decline', authenticateToken, async (req, res) => {
     try {
       const userId = req.user.userId;
-      const idParam = req.params.id; // Формат: "user_id_friend_id"
+      const idParam = req.params.id;
       
-      // Парсим составной id
       const parts = idParam.split('_');
       if (parts.length !== 2) {
         return res.status(400).json({ error: 'Неверный формат ID заявки' });
@@ -853,7 +1330,6 @@ function createApiRouter(db) {
       const requesterId = Number(parts[0]);
       const friendId = Number(parts[1]);
 
-      // Проверяем, что заявка существует и адресована текущему пользователю
       const [requestRows] = await db.promise().query(
         'SELECT * FROM friends WHERE user_id = ? AND friend_id = ? AND status = ?',
         [requesterId, userId, 'pending']
@@ -863,7 +1339,6 @@ function createApiRouter(db) {
         return res.status(404).json({ error: 'Заявка не найдена' });
       }
 
-      // Отклоняем заявку
       await db.promise().query(
         'UPDATE friends SET status = ? WHERE user_id = ? AND friend_id = ?',
         ['declined', requesterId, userId]
@@ -876,13 +1351,50 @@ function createApiRouter(db) {
   });
 
   /**
-   * DELETE /api/friends/requests/:id
-   * Удаляет заявку в друзья (можно отменить как входящую, так и исходящую заявку)
-   * @requires authenticateToken
-   * @param {string} id - ID заявки в формате "user_id_friend_id"
-   * @returns {object} Сообщение об успешном удалении заявки
-   * @throws {400} Если формат ID неверный
-   * @throws {404} Если заявка не найдена или пользователь не является участником заявки
+   * @swagger
+   * /api/friends/requests/{id}:
+   *   delete:
+   *     summary: Удаляет заявку в друзья
+   *     description: Можно отменить как входящую, так и исходящую заявку
+   *     tags: [Friends]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: string
+   *         description: ID заявки в формате "user_id_friend_id"
+   *     responses:
+   *       200:
+   *         description: Заявка отменена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Заявка отменена"
+   *       400:
+   *         description: Неверный формат ID
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       403:
+   *         description: Нет доступа к этой заявке
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Заявка не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.delete('/friends/requests/:id', authenticateToken, async (req, res) => {
     try {
@@ -921,13 +1433,43 @@ function createApiRouter(db) {
   });
 
   /**
-   * DELETE /api/friends/:id
-   * Удаляет друга из списка друзей
-   * @requires authenticateToken
-   * @param {string} id - ID друга (число) для удаления
-   * @returns {object} Сообщение об успешном удалении
-   * @throws {400} Если ID не указан или пользователь пытается удалить самого себя
-   * @throws {404} Если друг не найден в списке друзей
+   * @swagger
+   * /api/friends/{id}:
+   *   delete:
+   *     summary: Удаляет друга из списка друзей
+   *     tags: [Friends]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID друга для удаления
+   *     responses:
+   *       200:
+   *         description: Друг удален
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Друг удален из списка друзей"
+   *       400:
+   *         description: Ошибка валидации
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Друг не найден
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.delete('/friends/:id', authenticateToken, async (req, res) => {
     try {
@@ -963,12 +1505,32 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/sessions
-   * Получает список сессий текущего пользователя
-   * Для мастера возвращает все сессии, где он является мастером
-   * Для игрока возвращает все сессии, в которых он участвует
-   * @requires authenticateToken
-   * @returns {object} Массив сессий в поле data, каждая сессия содержит информацию о количестве участников
+   * @swagger
+   * /api/sessions:
+   *   get:
+   *     summary: Получает список сессий текущего пользователя
+   *     description: Для мастера возвращает все сессии, где он является мастером. Для игрока возвращает все сессии, в которых он участвует.
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: Список сессий
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 data:
+   *                   type: array
+   *                   items:
+   *                     $ref: '#/components/schemas/Session'
+   *       404:
+   *         description: Пользователь не найден
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.get('/sessions', authenticateToken, async (req, res) => {
     try {
@@ -1034,12 +1596,26 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/sessions/available
-   * Получает список доступных сессий для игрока
-   * Доступны сессии с allow_join_by_code = 1 или сессии мастера-друга
-   * Для мастера возвращает пустой массив
-   * @requires authenticateToken
-   * @returns {object} Массив доступных сессий в поле data
+   * @swagger
+   * /api/sessions/available:
+   *   get:
+   *     summary: Получает список доступных сессий для игрока
+   *     description: Доступны сессии с allow_join_by_code = 1 или сессии мастера-друга. Для мастера возвращает пустой массив.
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: Список доступных сессий
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 data:
+   *                   type: array
+   *                   items:
+   *                     $ref: '#/components/schemas/Session'
    */
   router.get('/sessions/available', authenticateToken, async (req, res) => {
     try {
@@ -1090,15 +1666,38 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/sessions/invites
-   * Получает список приглашений в сессии для текущего пользователя
-   * Возвращает только приглашения со статусом 'pending'
-   * @requires authenticateToken
-   * @returns {object} Массив приглашений в поле data
-   * @returns {number} data[].session_id - ID сессии
-   * @returns {string} data[].session_name - Название сессии
-   * @returns {string} data[].from - Логин пользователя, отправившего приглашение
-   * @returns {string} data[].status - Статус приглашения
+   * @swagger
+   * /api/sessions/invites:
+   *   get:
+   *     summary: Получает список приглашений в сессии
+   *     description: Возвращает только приглашения со статусом 'pending'
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: Список приглашений
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 data:
+   *                   type: array
+   *                   items:
+   *                     type: object
+   *                     properties:
+   *                       session_id:
+   *                         type: integer
+   *                       session_name:
+   *                         type: string
+   *                       from:
+   *                         type: string
+   *                       status:
+   *                         type: string
+   *                       created_at:
+   *                         type: string
+   *                         format: date-time
    */
   router.get('/sessions/invites', authenticateToken, async (req, res) => {
     try {
@@ -1136,14 +1735,52 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/sessions
-   * Создает новую игровую сессию (только для мастера)
-   * @requires authenticateToken, requireMaster
-   * @param {string} name - Название сессии (обязательно)
-   * @param {string} description - Описание сессии (опционально)
-   * @param {boolean} allowJoinByCode - Разрешить вход по коду приглашения (опционально)
-   * @returns {object} Созданная сессия с информацией о количестве участников
-   * @throws {400} Если название не указано
+   * @swagger
+   * /api/sessions:
+   *   post:
+   *     summary: Создает новую игровую сессию
+   *     description: Только для мастера
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - name
+   *             properties:
+   *               name:
+   *                 type: string
+   *                 description: Название сессии
+   *               description:
+   *                 type: string
+   *                 nullable: true
+   *                 description: Описание сессии
+   *               allowJoinByCode:
+   *                 type: boolean
+   *                 description: Разрешить вход по коду приглашения
+   *     responses:
+   *       201:
+   *         description: Сессия создана
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Session'
+   *       400:
+   *         description: Ошибка валидации
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       403:
+   *         description: Доступ только для мастера
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/sessions', authenticateToken, requireMaster, async (req, res) => {
     try {
@@ -1182,16 +1819,57 @@ function createApiRouter(db) {
   });
 
   /**
-   * PUT /api/sessions/:id
-   * Обновляет информацию об игровой сессии (только для мастера, создавшего сессию)
-   * @requires authenticateToken, requireMaster
-   * @param {number} id - ID сессии (в URL параметре)
-   * @param {string} name - Новое название сессии (опционально)
-   * @param {string} description - Новое описание сессии (опционально)
-   * @param {boolean} allowJoinByCode - Новое значение разрешения входа по коду (опционально)
-   * @returns {object} Обновленная сессия с информацией о количестве участников
-   * @throws {403} Если текущий пользователь не является мастером сессии
-   * @throws {404} Если сессия не найдена
+   * @swagger
+   * /api/sessions/{id}:
+   *   put:
+   *     summary: Обновляет информацию об игровой сессии
+   *     description: Только для мастера, создавшего сессию
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               name:
+   *                 type: string
+   *                 description: Новое название сессии
+   *               description:
+   *                 type: string
+   *                 nullable: true
+   *                 description: Новое описание сессии
+   *               allowJoinByCode:
+   *                 type: boolean
+   *                 description: Новое значение разрешения входа по коду
+   *     responses:
+   *       200:
+   *         description: Сессия обновлена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Session'
+   *       403:
+   *         description: Только владелец может изменять
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.put('/sessions/:id', authenticateToken, requireMaster, async (req, res) => {
     try {
@@ -1241,14 +1919,44 @@ function createApiRouter(db) {
   });
 
   /**
-   * DELETE /api/sessions/:id
-   * Удаляет игровую сессию и все связанные данные (только для мастера, создавшего сессию)
-   * Удаляет приглашения, участников и саму сессию
-   * @requires authenticateToken, requireMaster
-   * @param {number} id - ID сессии (в URL параметре)
-   * @returns {object} Сообщение об успешном удалении сессии
-   * @throws {403} Если текущий пользователь не является мастером сессии
-   * @throws {404} Если сессия не найдена
+   * @swagger
+   * /api/sessions/{id}:
+   *   delete:
+   *     summary: Удаляет игровую сессию
+   *     description: Удаляет приглашения, участников и саму сессию. Только для мастера, создавшего сессию.
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     responses:
+   *       200:
+   *         description: Сессия удалена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Сессия удалена"
+   *       403:
+   *         description: Только владелец может удалять
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.delete('/sessions/:id', authenticateToken, requireMaster, async (req, res) => {
     try {
@@ -1270,16 +1978,62 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/sessions/:id/invite
-   * Отправляет приглашение другу в игровую сессию (только для мастера)
-   * Можно приглашать только друзей со статусом 'accepted'
-   * @requires authenticateToken, requireMaster
-   * @param {number} id - ID сессии (в URL параметре)
-   * @param {number} friendId - ID друга для приглашения (обязательно)
-   * @returns {object} Сообщение об успешной отправке приглашения
-   * @throws {400} Если friendId не указан
-   * @throws {403} Если пользователь не является другом мастера или не является мастером сессии
-   * @throws {404} Если сессия не найдена
+   * @swagger
+   * /api/sessions/{id}/invite:
+   *   post:
+   *     summary: Отправляет приглашение другу в игровую сессию
+   *     description: Только для мастера. Можно приглашать только друзей со статусом 'accepted'.
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - friendId
+   *             properties:
+   *               friendId:
+   *                 type: integer
+   *                 description: ID друга для приглашения
+   *     responses:
+   *       200:
+   *         description: Приглашение отправлено
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Приглашение отправлено"
+   *       400:
+   *         description: friendId обязателен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       403:
+   *         description: Ошибка доступа
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/sessions/:id/invite', authenticateToken, requireMaster, async (req, res) => {
     try {
@@ -1312,15 +2066,55 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/sessions/join
-   * Присоединяет текущего пользователя к сессии по коду приглашения
-   * Доступ разрешен если: сессия разрешает вход по коду, есть активное приглашение, или пользователь друг мастера
-   * @requires authenticateToken
-   * @param {string} inviteCode - Код приглашения в сессию (обязательно)
-   * @returns {object} Сообщение об успешном присоединении к сессии
-   * @throws {400} Если inviteCode не указан
-   * @throws {403} Если нет доступа к сессии
-   * @throws {404} Если сессия не найдена
+   * @swagger
+   * /api/sessions/join:
+   *   post:
+   *     summary: Присоединяет пользователя к сессии по коду приглашения
+   *     description: Доступ разрешен если сессия разрешает вход по коду, есть активное приглашение, или пользователь друг мастера
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - inviteCode
+   *             properties:
+   *               inviteCode:
+   *                 type: string
+   *                 description: Код приглашения в сессию
+   *     responses:
+   *       200:
+   *         description: Пользователь присоединился к сессии
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Вы присоединились к сессии"
+   *       400:
+   *         description: inviteCode обязателен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       403:
+   *         description: Нет доступа к сессии
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/sessions/join', authenticateToken, async (req, res) => {
     try {
@@ -1334,8 +2128,6 @@ function createApiRouter(db) {
 
       const session = sRows[0];
 
-      // Запрещаем пользователю присоединяться к своей же сессии
-      // (даже если у него мультироль "Мастер + Игрок").
       if (session.master_id === userId) {
         return res.status(403).json({ error: 'Нельзя присоединиться к своей сессии' });
       }
@@ -1379,14 +2171,44 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/sessions/:id/join
-   * Присоединяет текущего пользователя к сессии по ID
-   * Доступ разрешен если: сессия разрешает вход по коду, есть активное приглашение, или пользователь друг мастера
-   * @requires authenticateToken
-   * @param {number} id - ID сессии (в URL параметре)
-   * @returns {object} Сообщение об успешном присоединении к сессии
-   * @throws {403} Если нет доступа к сессии
-   * @throws {404} Если сессия не найдена
+   * @swagger
+   * /api/sessions/{id}/join:
+   *   post:
+   *     summary: Присоединяет пользователя к сессии по ID
+   *     description: Доступ разрешен если сессия разрешает вход по коду, есть активное приглашение, или пользователь друг мастера
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     responses:
+   *       200:
+   *         description: Пользователь присоединился к сессии
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Вы присоединились к сессии"
+   *       403:
+   *         description: Нет доступа к сессии
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/sessions/:id/join', authenticateToken, async (req, res) => {
     try {
@@ -1398,8 +2220,6 @@ function createApiRouter(db) {
 
       const session = sRows[0];
 
-      // Запрещаем пользователю присоединяться к своей же сессии
-      // (даже если у него мультироль "Мастер + Игрок").
       if (session.master_id === userId) {
         return res.status(403).json({ error: 'Нельзя присоединиться к своей сессии' });
       }
@@ -1443,20 +2263,50 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/sessions/:id/invites/accept
-   * Принимает приглашение в игровую сессию
-   * Обновляет статус приглашения на 'accepted' и добавляет пользователя в участники
-   * @requires authenticateToken
-   * @param {number} id - ID сессии (в URL параметре)
-   * @returns {object} Сообщение об успешном принятии приглашения
-   * @throws {404} Если приглашение не найдено или не в статусе 'pending'
+   * @swagger
+   * /api/sessions/{id}/invites/accept:
+   *   post:
+   *     summary: Принимает приглашение в игровую сессию
+   *     description: Обновляет статус приглашения на 'accepted' и добавляет пользователя в участники
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     responses:
+   *       200:
+   *         description: Приглашение принято
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Приглашение принято"
+   *       403:
+   *         description: Нельзя присоединиться к своей сессии
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Приглашение не найдено
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/sessions/:id/invites/accept', authenticateToken, async (req, res) => {
     try {
       const userId = req.user.userId;
       const sessionId = Number(req.params.id);
 
-      // Подстраховка: пользователь не может "присоединиться" к собственной сессии.
       const [sRows] = await db.promise().query('SELECT master_id FROM sessions WHERE id = ?', [sessionId]);
       if (sRows.length === 0) return res.status(404).json({ error: 'Сессия не найдена' });
       if (sRows[0].master_id === userId) {
@@ -1490,14 +2340,44 @@ function createApiRouter(db) {
   });
 
   /**
-   * DELETE /api/sessions/:id/leave
-   * Покидает игровую сессию (удаляет пользователя из участников)
-   * Мастер не может покинуть сессию таким образом - он должен удалить сессию
-   * @requires authenticateToken
-   * @param {number} id - ID сессии (в URL параметре)
-   * @returns {object} Сообщение об успешном выходе из сессии
-   * @throws {403} Если пользователь является мастером сессии
-   * @throws {404} Если сессия не найдена или пользователь не является участником
+   * @swagger
+   * /api/sessions/{id}/leave:
+   *   delete:
+   *     summary: Покидает игровую сессию
+   *     description: Удаляет пользователя из участников. Мастер не может покинуть сессию таким образом - он должен удалить сессию.
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     responses:
+   *       200:
+   *         description: Пользователь покинул сессию
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Вы покинули сессию"
+   *       403:
+   *         description: Мастер не может покинуть сессию
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена или пользователь не является участником
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.delete('/sessions/:id/leave', authenticateToken, async (req, res) => {
     try {
@@ -1517,7 +2397,6 @@ function createApiRouter(db) {
         [sessionId, userId]
       );
 
-      // Если пользователь участник — удаляем из участников.
       if (partRows.length > 0) {
         await db.promise().query(
           'DELETE FROM session_participants WHERE session_id = ? AND user_id = ?',
@@ -1525,8 +2404,6 @@ function createApiRouter(db) {
         );
       }
 
-      // Если у пользователя было приглашение (pending/accepted) — помечаем как declined.
-      // Это позволяет "покинуть" сессию даже если приглашение еще не было принято.
       const [invRows] = await db.promise().query(
         `SELECT status FROM session_invites WHERE session_id = ? AND user_id = ? AND status IN ('pending','accepted') LIMIT 1`,
         [sessionId, userId]
@@ -1549,13 +2426,38 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/sessions/:id/invites/decline
-   * Отклоняет приглашение в игровую сессию
-   * Обновляет статус приглашения на 'declined'
-   * @requires authenticateToken
-   * @param {number} id - ID сессии (в URL параметре)
-   * @returns {object} Сообщение об успешном отклонении приглашения
-   * @throws {404} Если приглашение не найдено или не в статусе 'pending'
+   * @swagger
+   * /api/sessions/{id}/invites/decline:
+   *   post:
+   *     summary: Отклоняет приглашение в игровую сессию
+   *     description: Обновляет статус приглашения на 'declined'
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     responses:
+   *       200:
+   *         description: Приглашение отклонено
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Приглашение отклонено"
+   *       404:
+   *         description: Приглашение не найдено
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/sessions/:id/invites/decline', authenticateToken, async (req, res) => {
     try {
@@ -1580,35 +2482,64 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/sessions/:id/participants
-   * Получает список участников сессии
-   * @requires authenticateToken
-   * @param {number} id - ID сессии
-   * @returns {object} Массив участников в поле data
+   * @swagger
+   * /api/sessions/{id}/participants:
+   *   get:
+   *     summary: Получает список участников сессии
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     responses:
+   *       200:
+   *         description: Список участников
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 data:
+   *                   type: array
+   *                   items:
+   *                     $ref: '#/components/schemas/Participant'
+   *       403:
+   *         description: Нет доступа к сессии
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.get('/sessions/:id/participants', authenticateToken, async (req, res) => {
     try {
       const sessionId = Number(req.params.id);
       const userId = req.user.userId;
 
-      // Проверка доступа
       const [sessionRows] = await db.promise().query('SELECT master_id, allow_join_by_code FROM sessions WHERE id = ?', [sessionId]);
       if (sessionRows.length === 0) return res.status(404).json({ error: 'Сессия не найдена' });
 
       const session = sessionRows[0];
       const isMaster = session.master_id === userId;
       
-      // Проверяем, есть ли игрок в участниках
       const [participantRows] = await db.promise().query(
         `SELECT 1 FROM session_participants WHERE session_id = ? AND user_id = ?`,
         [sessionId, userId]
       );
       
-      // Если игрок не мастер и не в участниках, проверяем приглашения
       if (!isMaster && participantRows.length === 0) {
         let hasAccess = false;
         
-        // Проверяем приглашения
         const [inviteRows] = await db.promise().query(
           `SELECT 1 FROM session_invites WHERE session_id = ? AND user_id = ? AND status IN ('pending', 'accepted') LIMIT 1`,
           [sessionId, userId]
@@ -1624,16 +2555,13 @@ function createApiRouter(db) {
             `,
             [sessionId, userId]
           );
-          // Обновляем статус приглашения на accepted
           await db.promise().query(
             `UPDATE session_invites SET status = 'accepted' WHERE session_id = ? AND user_id = ?`,
             [sessionId, userId]
           );
         } else if (session.allow_join_by_code === 1) {
-          // Если сессия публичная, разрешаем доступ
           hasAccess = true;
         } else {
-          // Проверяем, друг ли мастера
           hasAccess = await isFriendOf(session.master_id, userId);
         }
         
@@ -1665,7 +2593,6 @@ function createApiRouter(db) {
       );
 
       const data = rows.map(r => {
-        // Для игроков с персонажем используем данные персонажа
         const isPlayerWithCharacter = r.role === 'player' && r.character_id != null;
         return {
           id: r.id,
@@ -1677,7 +2604,7 @@ function createApiRouter(db) {
           character_id: r.character_id,
           character_name: isPlayerWithCharacter 
             ? r.character_name_from_char 
-            : r.character_name, // Для NPC/монстров используем character_name
+            : r.character_name,
           current_hp: isPlayerWithCharacter 
             ? (r.character_current_hp ?? r.current_hp)
             : r.current_hp,
@@ -1690,7 +2617,6 @@ function createApiRouter(db) {
           initiative: r.initiative || 0,
           is_active: r.is_active || 0,
           created_at: r.created_at,
-          // Дополнительные данные персонажа
           character_level: r.character_level,
           character_race: r.character_race,
           character_class: r.character_class
@@ -1704,16 +2630,75 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/sessions/:id/participants
-   * Добавляет NPC или монстра в сессию (только для мастера)
-   * @requires authenticateToken, requireMaster
-   * @param {number} id - ID сессии
-   * @param {string} role - 'npc' или 'monster'
-   * @param {string} name - Имя персонажа
-   * @param {number} hp - Текущее HP
-   * @param {number} ac - Класс брони
-   * @param {number} initiative - Инициатива
-   * @returns {object} Созданный участник
+   * @swagger
+   * /api/sessions/{id}/participants:
+   *   post:
+   *     summary: Добавляет NPC или монстра в сессию
+   *     description: Только для мастера
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - role
+   *               - name
+   *             properties:
+   *               role:
+   *                 type: string
+   *                 enum: [npc, monster]
+   *                 description: Роль участника
+   *               name:
+   *                 type: string
+   *                 description: Имя персонажа
+   *               hp:
+   *                 type: integer
+   *                 default: 10
+   *                 description: Текущее HP
+   *               ac:
+   *                 type: integer
+   *                 default: 10
+   *                 description: Класс брони
+   *               initiative:
+   *                 type: integer
+   *                 default: 0
+   *                 description: Инициатива
+   *     responses:
+   *       201:
+   *         description: Участник создан
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Participant'
+   *       400:
+   *         description: Неверные параметры
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       403:
+   *         description: Только мастер может добавлять участников
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/sessions/:id/participants', authenticateToken, requireMaster, async (req, res) => {
     try {
@@ -1761,14 +2746,50 @@ function createApiRouter(db) {
   });
 
   /**
-   * DELETE /api/sessions/:id/participants/:participantId
-   * Удаляет участника из сессии (только для мастера)
-   * @requires authenticateToken, requireMaster
-   * @param {number} id - ID сессии (в URL параметре)
-   * @param {number} participantId - ID участника (в URL параметре)
-   * @returns {object} Сообщение об успешном удалении участника
-   * @throws {403} Если текущий пользователь не является мастером сессии
-   * @throws {404} Если сессия или участник не найдены
+   * @swagger
+   * /api/sessions/{id}/participants/{participantId}:
+   *   delete:
+   *     summary: Удаляет участника из сессии
+   *     description: Только для мастера
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *       - in: path
+   *         name: participantId
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID участника
+   *     responses:
+   *       200:
+   *         description: Участник удален
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Участник удален из сессии"
+   *       403:
+   *         description: Только мастер может удалять участников
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия или участник не найдены
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.delete('/sessions/:id/participants/:participantId', authenticateToken, requireMaster, async (req, res) => {
     try {
@@ -1776,12 +2797,10 @@ function createApiRouter(db) {
       const sessionId = Number(req.params.id);
       const participantId = Number(req.params.participantId);
 
-      // Проверяем, что сессия существует и пользователь является мастером
       const [sessionRows] = await db.promise().query('SELECT * FROM sessions WHERE id = ?', [sessionId]);
       if (sessionRows.length === 0) return res.status(404).json({ error: 'Сессия не найдена' });
       if (sessionRows[0].master_id !== masterId) return res.status(403).json({ error: 'Только мастер может удалять участников' });
 
-      // Проверяем, что участник существует
       const [participantRows] = await db.promise().query(
         'SELECT * FROM session_participants WHERE id = ? AND session_id = ?',
         [participantId, sessionId]
@@ -1790,13 +2809,10 @@ function createApiRouter(db) {
 
       const participant = participantRows[0];
       
-      // Не позволяем удалить мастера (только если это игрок, а не NPC/монстр)
-      // NPC и монстры могут иметь user_id = masterId, но это нормально - их можно удалять
       if (participant.role === 'player' && participant.user_id === masterId) {
         return res.status(403).json({ error: 'Нельзя удалить мастера из сессии' });
       }
 
-      // Удаляем участника
       await db.promise().query(
         'DELETE FROM session_participants WHERE id = ? AND session_id = ?',
         [participantId, sessionId]
@@ -1809,9 +2825,62 @@ function createApiRouter(db) {
   });
 
   /**
-   * PUT /api/sessions/:id/participants/:participantId/hp
-   * Обновляет HP участника (только для мастера)
-   * @requires authenticateToken, requireMaster
+   * @swagger
+   * /api/sessions/{id}/participants/{participantId}/hp:
+   *   put:
+   *     summary: Обновляет HP участника
+   *     description: Только для мастера
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *       - in: path
+   *         name: participantId
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID участника
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - hp
+   *             properties:
+   *               hp:
+   *                 type: integer
+   *                 description: Новое значение HP
+   *     responses:
+   *       200:
+   *         description: HP обновлено
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "HP обновлено"
+   *       403:
+   *         description: Только мастер может обновлять HP
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.put('/sessions/:id/participants/:participantId/hp', authenticateToken, requireMaster, async (req, res) => {
     try {
@@ -1836,9 +2905,45 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/sessions/:id/current-turn
-   * Получает текущий активный ход
-   * @requires authenticateToken
+   * @swagger
+   * /api/sessions/{id}/current-turn:
+   *   get:
+   *     summary: Получает текущий активный ход
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     responses:
+   *       200:
+   *         description: Текущий активный ход
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 data:
+   *                   nullable: true
+   *                   oneOf:
+   *                     - $ref: '#/components/schemas/Participant'
+   *                     - type: null
+   *       403:
+   *         description: Нет доступа к сессии
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.get('/sessions/:id/current-turn', authenticateToken, async (req, res) => {
     try {
@@ -1914,9 +3019,43 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/sessions/:id/round
-   * Получает текущий раунд
-   * @requires authenticateToken
+   * @swagger
+   * /api/sessions/{id}/round:
+   *   get:
+   *     summary: Получает текущий раунд
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     responses:
+   *       200:
+   *         description: Текущий раунд
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 round:
+   *                   type: integer
+   *                   example: 1
+   *       403:
+   *         description: Нет доступа к сессии
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.get('/sessions/:id/round', authenticateToken, async (req, res) => {
     try {
@@ -1942,9 +3081,59 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/sessions/:id/turns
-   * Выполняет ход участника
-   * @requires authenticateToken
+   * @swagger
+   * /api/sessions/{id}/turns:
+   *   post:
+   *     summary: Выполняет ход участника
+   *     description: Игрок может делать ход только за себя, мастер может делать ход за любого участника
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - participant_id
+   *             properties:
+   *               participant_id:
+   *                 type: integer
+   *                 description: ID участника
+   *               action:
+   *                 type: string
+   *                 description: Описание действия
+   *     responses:
+   *       200:
+   *         description: Ход выполнен
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Ход выполнен"
+   *       403:
+   *         description: Ошибка доступа
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия или участник не найдены
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/sessions/:id/turns', authenticateToken, async (req, res) => {
     try {
@@ -1964,12 +3153,10 @@ function createApiRouter(db) {
       const participant = participantRows[0];
       const isMaster = sessionRows[0].master_id === userId;
       
-      // Игрок может делать ход только за себя
       if (!isMaster && participant.user_id !== userId) {
         return res.status(403).json({ error: 'Вы можете делать ход только за себя' });
       }
 
-      // Сохраняем ход
       await db.promise().query(
         `
         INSERT INTO session_turns (session_id, participant_id, round_number, turn_order, action, created_at)
@@ -1985,9 +3172,50 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/sessions/:id/next-turn
-   * Переходит к следующему ходу (только для мастера)
-   * @requires authenticateToken, requireMaster
+   * @swagger
+   * /api/sessions/{id}/next-turn:
+   *   post:
+   *     summary: Переходит к следующему ходу
+   *     description: Только для мастера. Переключает активного участника по инициативе.
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *     responses:
+   *       200:
+   *         description: Следующий ход
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Следующий ход"
+   *       400:
+   *         description: Нет участников в сессии
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       403:
+   *         description: Только мастер может управлять ходами
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Сессия не найдена
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/sessions/:id/next-turn', authenticateToken, requireMaster, async (req, res) => {
     try {
@@ -1998,7 +3226,6 @@ function createApiRouter(db) {
       if (sessionRows.length === 0) return res.status(404).json({ error: 'Сессия не найдена' });
       if (sessionRows[0].master_id !== userId) return res.status(403).json({ error: 'Только мастер может управлять ходами' });
 
-      // Получаем всех участников, отсортированных по инициативе
       const [participants] = await db.promise().query(
         `SELECT * FROM session_participants WHERE session_id = ? ORDER BY initiative DESC, created_at ASC`,
         [sessionId]
@@ -2008,12 +3235,10 @@ function createApiRouter(db) {
         return res.status(400).json({ error: 'Нет участников в сессии' });
       }
 
-      // Находим текущего активного участника
       const currentIndex = participants.findIndex(p => p.is_active === 1);
       let nextIndex;
 
       if (currentIndex === -1 || currentIndex === participants.length - 1) {
-        // Начинаем новый раунд
         nextIndex = 0;
         const newRound = (sessionRows[0].current_round || 1) + 1;
         await db.promise().query('UPDATE sessions SET current_round = ? WHERE id = ?', [newRound, sessionId]);
@@ -2023,7 +3248,6 @@ function createApiRouter(db) {
         await db.promise().query('UPDATE session_participants SET is_active = 0 WHERE session_id = ?', [sessionId]);
       }
 
-      // Активируем следующего участника
       await db.promise().query(
         'UPDATE session_participants SET is_active = 1 WHERE id = ?',
         [participants[nextIndex].id]
@@ -2036,11 +3260,69 @@ function createApiRouter(db) {
   });
 
   /**
-   * POST /api/characters/sync
-   * Синхронизирует персонажа с сервером (создает или обновляет)
-   * Используется для синхронизации локальных персонажей с MySQL
-   * @requires authenticateToken
-   * @body {object} character - Полные данные персонажа
+   * @swagger
+   * /api/characters/sync:
+   *   post:
+   *     summary: Синхронизирует персонажа с сервером
+   *     description: Создает или обновляет персонажа. Используется для синхронизации локальных персонажей с MySQL.
+   *     tags: [Characters]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - name
+   *             properties:
+   *               id:
+   *                 type: integer
+   *                 nullable: true
+   *                 description: ID персонажа (если указан, обновляет существующего)
+   *               name:
+   *                 type: string
+   *                 description: Имя персонажа
+   *               level:
+   *                 type: integer
+   *                 default: 1
+   *               experience:
+   *                 type: integer
+   *                 default: 0
+   *               race:
+   *                 type: string
+   *                 default: "Человек"
+   *               characterClass:
+   *                 type: string
+   *                 default: "Воин"
+   *               maxHp:
+   *                 type: integer
+   *                 default: 10
+   *               currentHp:
+   *                 type: integer
+   *               armorClass:
+   *                 type: integer
+   *                 default: 10
+   *     responses:
+   *       200:
+   *         description: Персонаж синхронизирован
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 id:
+   *                   type: integer
+   *                 message:
+   *                   type: string
+   *                   example: "Персонаж обновлен"
+   *       400:
+   *         description: Неверные данные персонажа
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.post('/characters/sync', authenticateToken, async (req, res) => {
     try {
@@ -2051,7 +3333,6 @@ function createApiRouter(db) {
         return res.status(400).json({ error: 'Неверные данные персонажа' });
       }
 
-      // Проверяем, существует ли персонаж с таким ID у этого пользователя
       let characterId = character.id;
       if (characterId) {
         const [existing] = await db.promise().query(
@@ -2060,12 +3341,10 @@ function createApiRouter(db) {
         );
 
         if (existing.length === 0) {
-          // Персонаж с таким ID не найден - создаем новый
           characterId = null;
         }
       }
 
-      // Подготавливаем данные для вставки/обновления
       const characterData = {
         user_id: userId,
         name: character.name,
@@ -2118,14 +3397,12 @@ function createApiRouter(db) {
       };
 
       if (characterId) {
-        // Обновляем существующего персонажа
         await db.promise().query(
           `UPDATE characters SET ? WHERE id = ? AND user_id = ?`,
           [characterData, characterId, userId]
         );
         res.json({ id: characterId, message: 'Персонаж обновлен' });
       } else {
-        // Создаем нового персонажа
         const [result] = await db.promise().query(
           `INSERT INTO characters SET ?`,
           [characterData]
@@ -2139,10 +3416,34 @@ function createApiRouter(db) {
   });
 
   /**
-   * GET /api/characters/:id
-   * Получает персонажа по ID (для просмотра персонажей других пользователей в сессиях)
-   * @requires authenticateToken
-   * @returns {object} Данные персонажа
+   * @swagger
+   * /api/characters/{id}:
+   *   get:
+   *     summary: Получает персонажа по ID
+   *     description: Для просмотра персонажей других пользователей в сессиях
+   *     tags: [Characters]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID персонажа
+   *     responses:
+   *       200:
+   *         description: Данные персонажа
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Character'
+   *       404:
+   *         description: Персонаж не найден
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.get('/characters/:id', authenticateToken, async (req, res) => {
     try {
@@ -2164,10 +3465,63 @@ function createApiRouter(db) {
   });
 
   /**
-   * PUT /api/sessions/:id/participants/:participantId/character
-   * Выбирает или удаляет персонажа для участника-игрока
-   * @requires authenticateToken
-   * @body {number|null} character_id - ID персонажа (должен существовать в MySQL) или null для удаления
+   * @swagger
+   * /api/sessions/{id}/participants/{participantId}/character:
+   *   put:
+   *     summary: Выбирает или удаляет персонажа для участника-игрока
+   *     tags: [Sessions]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID сессии
+   *       - in: path
+   *         name: participantId
+   *         required: true
+   *         schema:
+   *           type: integer
+   *         description: ID участника
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               character_id:
+   *                 type: integer
+   *                 nullable: true
+   *                 description: ID персонажа (должен существовать в MySQL) или null для удаления
+   *     responses:
+   *       200:
+   *         description: Персонаж выбран или удален
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Персонаж выбран"
+   *                 character_id:
+   *                   type: integer
+   *                   nullable: true
+   *       403:
+   *         description: Персонаж не найден или нет прав
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
+   *       404:
+   *         description: Участник не найден
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/Error'
    */
   router.put('/sessions/:id/participants/:participantId/character', authenticateToken, async (req, res) => {
     try {
@@ -2176,7 +3530,6 @@ function createApiRouter(db) {
       const userId = req.user.userId;
       const { character_id } = req.body;
 
-      // Проверяем, что участник существует и принадлежит текущему пользователю
       const [participantRows] = await db.promise().query(
         `SELECT * FROM session_participants WHERE id = ? AND session_id = ? AND user_id = ? AND role = 'player'`,
         [participantId, sessionId, userId]
@@ -2186,7 +3539,6 @@ function createApiRouter(db) {
         return res.status(404).json({ error: 'Участник не найден или у вас нет прав' });
       }
 
-      // Если character_id = null, удаляем персонажа
       if (character_id === null || character_id === undefined) {
         await db.promise().query(
           `
@@ -2205,7 +3557,6 @@ function createApiRouter(db) {
         return;
       }
 
-      // Проверяем, что персонаж принадлежит пользователю и существует в MySQL
       const [characterRows] = await db.promise().query(
         `SELECT * FROM characters WHERE id = ? AND user_id = ?`,
         [character_id, userId]
@@ -2217,7 +3568,6 @@ function createApiRouter(db) {
 
       const character = characterRows[0];
 
-      // Обновляем участника с данными персонажа
       await db.promise().query(
         `
         UPDATE session_participants 
