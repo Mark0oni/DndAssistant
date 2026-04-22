@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+/// Роль пользователя.
 class UserRole {
   static const master = 'Мастер';
   static const player = 'Игрок';
@@ -10,6 +11,7 @@ class User {
   final String username;
   final String role;
   final List<String> roles;
+  final String? email;
   final String? avatarUrl;
   final String? experience;
   final String? realName;
@@ -21,6 +23,7 @@ class User {
     required this.username,
     required this.role,
     List<String>? roles,
+    this.email,
     this.avatarUrl,
     this.experience,
     this.realName,
@@ -28,8 +31,10 @@ class User {
     this.createdAt,
   }) : roles = roles ?? const [];
 
-  bool get isMaster => roles.contains(UserRole.master) || role == UserRole.master;
-  bool get isPlayer => roles.contains(UserRole.player) || role == UserRole.player;
+  bool get isMaster =>
+      roles.contains(UserRole.master) || role == UserRole.master;
+  bool get isPlayer =>
+      roles.contains(UserRole.player) || role == UserRole.player;
   bool get hasMultipleRoles => roles.length > 1;
 
   Map<String, dynamic> toMap() {
@@ -38,6 +43,7 @@ class User {
       'username': username,
       'role': role,
       'roles': roles,
+      if (email != null) 'email': email,
       if (avatarUrl != null) 'avatar_url': avatarUrl,
       if (experience != null) 'experience': experience,
       if (realName != null) 'real_name': realName,
@@ -46,9 +52,26 @@ class User {
     };
   }
 
+  static int _parseUserId(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    if (raw is String) {
+      final v = int.tryParse(raw.trim());
+      if (v != null) return v;
+    }
+    throw const FormatException('user id');
+  }
+
+  static String? _nullableString(dynamic v) {
+    if (v == null) return null;
+    if (v is String) return v;
+    return v.toString();
+  }
+
   factory User.fromMap(Map<String, dynamic> map) {
-    final preferredRole = (map['role'] ?? map['preferred_role'] ?? UserRole.player).toString();
-    
+    final preferredRole =
+        (map['role'] ?? map['preferred_role'] ?? UserRole.player).toString();
+
     List<String> rolesList = [];
     if (map['roles'] != null) {
       if (map['roles'] is String) {
@@ -67,7 +90,7 @@ class User {
         rolesList = (map['roles'] as List).map((e) => e.toString()).toList();
       }
     }
-    
+
     if (rolesList.isEmpty) {
       rolesList = [preferredRole];
     }
@@ -99,23 +122,25 @@ class User {
     }
 
     return User(
-      id: (map['id'] as num).toInt(),
+      id: _parseUserId(map['id']),
       username: (map['username'] ?? map['login'] ?? '').toString(),
       role: preferredRole,
       roles: rolesList,
-      avatarUrl: map['avatar_url'] as String?,
-      experience: map['experience'] as String?,
-      realName: map['real_name'] as String?,
+      email: _nullableString(map['email']),
+      avatarUrl: _nullableString(map['avatar_url']),
+      experience: _nullableString(map['experience']),
+      realName: _nullableString(map['real_name']),
       age: age,
       createdAt: createdAt,
     );
   }
-  
+
   User copyWith({
     int? id,
     String? username,
     String? role,
     List<String>? roles,
+    String? email,
     String? avatarUrl,
     String? experience,
     String? realName,
@@ -127,6 +152,7 @@ class User {
       username: username ?? this.username,
       role: role ?? this.role,
       roles: roles ?? this.roles,
+      email: email ?? this.email,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       experience: experience ?? this.experience,
       realName: realName ?? this.realName,

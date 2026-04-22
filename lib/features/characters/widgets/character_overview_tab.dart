@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/character/character_model.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/character_constants.dart';
 import '../../../core/utils/character_calculations.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_surface.dart';
 
 /// Виджет таба обзора персонажа
 class CharacterOverviewTab extends StatelessWidget {
@@ -35,6 +37,7 @@ class CharacterOverviewTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final secondary = AppStyles.textSecondary(isDark);
     final skillBonus = CharacterCalculations.skillBonus(
       character,
@@ -49,102 +52,84 @@ class CharacterOverviewTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FantasyCard(
+        AppSurface(
           isDark: isDark,
-          padding: const EdgeInsets.all(20),
+          variant: AppSurfaceVariant.card,
+          padding: AppSpacing.large,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: AppSpacing.all10,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppStyles.primary.withOpacity(isDark ? 0.3 : 0.2),
-                          AppStyles.primary.withOpacity(isDark ? 0.2 : 0.12),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppStyles.sectionLeadIconBackground(isDark),
+                      borderRadius: AppRadii.smallRadius,
                       border: Border.all(
-                        color: AppStyles.primary.withOpacity(0.3),
+                        color: AppStyles.sectionLeadIconBorder(isDark),
                         width: 1.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppStyles.primary.withOpacity(0.2),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      
                     ),
                     child: Icon(Icons.info_outline,
-                        color: AppStyles.primary, size: 22),
+                        color: AppStyles.sectionLeadIconTint(isDark), size: 22),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.w12,
                   Expanded(
                     child: Text(
                       AppStrings.characterInfo,
-                      style: AppStyles.titleMedium(isDark).copyWith(
-                        fontSize: 18,
+                      style: textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
+                        color: AppStyles.text(isDark),
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              AppSpacing.gap16,
               Text(
                 '${character.race} • ${character.characterClass}',
-                style: AppStyles.body(isDark).copyWith(
+                style: textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w800,
-                  fontSize: 16,
+                  color: AppStyles.text(isDark),
                 ),
               ),
-              const SizedBox(height: 6),
+              AppSpacing.gap6,
               Text(
                 '${AppStrings.level} ${character.level} • ${AppStrings.proficiencyBonus} ${CharacterCalculations.formatModifier(CharacterCalculations.proficiencyBonus(character))}',
-                style: TextStyle(color: secondary),
+                style: textTheme.bodySmall?.copyWith(color: secondary),
               ),
-              const SizedBox(height: 6),
+              AppSpacing.gap6,
               Text(
                 '${AppStrings.background}: ${character.background} • ${AppStrings.alignment}: ${character.alignment}',
-                style: TextStyle(color: secondary),
+                style: textTheme.bodySmall?.copyWith(color: secondary),
               ),
-              const SizedBox(height: 10),
+              AppSpacing.gap10,
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: AppSpacing.small,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppStyles.primary.withOpacity(isDark ? 0.25 : 0.18),
-                      AppStyles.primary.withOpacity(isDark ? 0.15 : 0.1),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppStyles.sectionLeadIconBackground(isDark),
+                  borderRadius: AppRadii.largeRadius,
                   border: Border.all(
-                    color: AppStyles.primary.withOpacity(0.3),
+                    color: AppStyles.sectionLeadIconBorder(isDark),
                     width: 1,
                   ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.remove_red_eye,
-                      color: AppStyles.primary,
+                      color: AppStyles.sectionLeadIconTint(isDark),
                       size: 20,
                     ),
-                    const SizedBox(width: 10),
+                    AppSpacing.w10,
                     Expanded(
                       child: Text(
                         '${AppStrings.passivePerception}: $passivePerception',
-                        style: AppStyles.body(isDark).copyWith(
+                        style: textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w800,
+                          color: AppStyles.text(isDark),
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -155,10 +140,11 @@ class CharacterOverviewTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        FantasyCard(
+        AppSpacing.gap12,
+        AppSurface(
           isDark: isDark,
-          padding: const EdgeInsets.all(20),
+          variant: AppSurfaceVariant.card,
+          padding: AppSpacing.large,
           child: Column(
             children: [
               Row(
@@ -172,7 +158,7 @@ class CharacterOverviewTab extends StatelessWidget {
                       isDark: isDark,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  AppSpacing.w10,
                   Expanded(
                     child: _StatTile(
                       label: AppStrings.speed,
@@ -184,7 +170,7 @@ class CharacterOverviewTab extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              AppSpacing.gap10,
               Row(
                 children: [
                   Expanded(
@@ -196,7 +182,7 @@ class CharacterOverviewTab extends StatelessWidget {
                       isDark: isDark,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  AppSpacing.w10,
                   Expanded(
                     child: _StatTile(
                       label: AppStrings.hitDice,
@@ -212,59 +198,47 @@ class CharacterOverviewTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        FantasyCard(
+        AppSpacing.gap12,
+        AppSurface(
           isDark: isDark,
-          padding: const EdgeInsets.all(20),
+          variant: AppSurfaceVariant.card,
+          padding: AppSpacing.large,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: AppSpacing.all10,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppStyles.primary.withOpacity(isDark ? 0.3 : 0.2),
-                          AppStyles.primary.withOpacity(isDark ? 0.2 : 0.12),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppStyles.sectionLeadIconBackground(isDark),
+                      borderRadius: AppRadii.smallRadius,
                       border: Border.all(
-                        color: AppStyles.primary.withOpacity(0.3),
+                        color: AppStyles.sectionLeadIconBorder(isDark),
                         width: 1.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppStyles.primary.withOpacity(0.2),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      
                     ),
                     child: Icon(Icons.fitness_center,
-                        color: AppStyles.primary, size: 22),
+                        color: AppStyles.sectionLeadIconTint(isDark), size: 22),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.w12,
                   Text(
                     AppStrings.abilities,
-                    style: AppStyles.titleMedium(isDark).copyWith(
-                      fontSize: 18,
+                    style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
+                      color: AppStyles.text(isDark),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              AppSpacing.gap16,
               LayoutBuilder(builder: (ctx, cst) {
-                final crossAxisCount = 3;
-                final itemCount = 6;
+                const crossAxisCount = 3;
+                const itemCount = 6;
                 final rowCount = (itemCount / crossAxisCount).ceil();
-                final crossAxisSpacing = 6.0;
-                final mainAxisSpacing = 6.0;
+                const crossAxisSpacing = AppSpacing.gridGap6;
+                const mainAxisSpacing = AppSpacing.gridGap6;
 
                 final availableWidth = (cst.maxWidth -
                         (crossAxisSpacing * (crossAxisCount - 1))) /
@@ -301,37 +275,19 @@ class CharacterOverviewTab extends StatelessWidget {
                         color: Colors.transparent,
                         child: InkWell(
                           onTap: readOnly ? null : () => onEditAbility(abilityKey),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: AppRadii.smallRadius,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 6,
-                              horizontal: 4,
-                            ),
+                            padding: AppSpacing.gridCellTight,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  (isDark ? Colors.white : Colors.black)
-                                      .withOpacity(0.12),
-                                  (isDark ? Colors.white : Colors.black)
-                                      .withOpacity(0.06),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(10),
+                              color: (isDark ? Colors.white : Colors.black)
+                                  .withOpacity(0.08),
+                              borderRadius: AppRadii.smallRadius,
                               border: Border.all(
                                 color: (isDark ? Colors.white : Colors.black)
                                     .withOpacity(0.18),
                                 width: 1,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: (isDark ? Colors.black : Colors.white)
-                                      .withOpacity(0.05),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
+                              
                             ),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -340,8 +296,7 @@ class CharacterOverviewTab extends StatelessWidget {
                               children: [
                                 Text(
                                   abilityName,
-                                  style: AppStyles.bodySmall(isDark).copyWith(
-                                    fontSize: 11,
+                                  style: textTheme.labelSmall?.copyWith(
                                     fontWeight: FontWeight.w800,
                                     color: AppStyles.textSecondary(isDark),
                                     height: 1.0,
@@ -351,53 +306,40 @@ class CharacterOverviewTab extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 2),
+                                AppSpacing.gap2,
                                 Text(
                                   '$score',
-                                  style: AppStyles.body(isDark).copyWith(
-                                    fontSize: 16,
+                                  style: textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w900,
                                     height: 1.0,
                                     color: AppStyles.text(isDark),
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
-                                const SizedBox(height: 1),
+                                AppSpacing.gap1,
                                 Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
+                                  padding: AppSpacing.modifierPill,
                                   decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: mod >= 0
-                                          ? [
-                                              AppStyles.success
-                                                  .withOpacity(0.25),
-                                              AppStyles.success
-                                                  .withOpacity(0.15),
-                                            ]
-                                          : [
-                                              AppStyles.error.withOpacity(0.25),
-                                              AppStyles.error.withOpacity(0.15),
-                                            ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: (mod >= 0
+                                            ? AppStyles.success
+                                            : AppStyles.gameHighlightRed(isDark))
+                                        .withOpacity(0.18),
+                                    borderRadius: AppRadii.smallRadius,
                                     border: Border.all(
                                       color: mod >= 0
                                           ? AppStyles.success.withOpacity(0.3)
-                                          : AppStyles.error.withOpacity(0.3),
+                                          : AppStyles.gameHighlightRed(isDark)
+                                              .withOpacity(0.3),
                                       width: 1,
                                     ),
                                   ),
                                   child: Text(
                                     modifierText,
-                                    style: TextStyle(
-                                      fontSize: 10,
+                                    style: textTheme.labelSmall?.copyWith(
                                       fontWeight: FontWeight.w800,
                                       color: mod >= 0
                                           ? AppStyles.success
-                                          : AppStyles.error,
+                                          : AppStyles.gameHighlightRed(isDark),
                                       height: 1.0,
                                     ),
                                     textAlign: TextAlign.center,
@@ -415,52 +357,41 @@ class CharacterOverviewTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        FantasyCard(
+        AppSpacing.gap12,
+        AppSurface(
           isDark: isDark,
-          padding: const EdgeInsets.all(20),
+          variant: AppSurfaceVariant.card,
+          padding: AppSpacing.large,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: AppSpacing.all10,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppStyles.primary.withOpacity(isDark ? 0.3 : 0.2),
-                          AppStyles.primary.withOpacity(isDark ? 0.2 : 0.12),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppStyles.sectionLeadIconBackground(isDark),
+                      borderRadius: AppRadii.smallRadius,
                       border: Border.all(
-                        color: AppStyles.primary.withOpacity(0.3),
+                        color: AppStyles.sectionLeadIconBorder(isDark),
                         width: 1.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppStyles.primary.withOpacity(0.2),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      
                     ),
-                    child: Icon(Icons.save, color: AppStyles.primary, size: 22),
+                    child: Icon(Icons.save,
+                        color: AppStyles.sectionLeadIconTint(isDark), size: 22),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.w12,
                   Text(
                     AppStrings.savingThrows,
-                    style: AppStyles.titleMedium(isDark).copyWith(
-                      fontSize: 18,
+                    style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
+                      color: AppStyles.text(isDark),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              AppSpacing.gap10,
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -479,38 +410,18 @@ class CharacterOverviewTab extends StatelessWidget {
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: readOnly ? null : () => onToggleSaveProf(abilityKey),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: AppRadii.pillRadius,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
+                        padding: AppSpacing.horizontalSmall,
                         decoration: BoxDecoration(
-                          gradient: prof
-                              ? LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppStyles.primary
-                                        .withOpacity(isDark ? 0.25 : 0.18),
-                                    AppStyles.primary
-                                        .withOpacity(isDark ? 0.15 : 0.1),
-                                  ],
-                                )
-                              : LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppStyles.steel
-                                        .withOpacity(isDark ? 0.3 : 0.2),
-                                    AppStyles.steel
-                                        .withOpacity(isDark ? 0.2 : 0.12),
-                                  ],
-                                ),
-                          borderRadius: BorderRadius.circular(999),
+                          color: (prof
+                                  ? AppStyles.primaryAccent(isDark)
+                                  : AppStyles.steel)
+                              .withOpacity(isDark ? 0.18 : 0.12),
+                          borderRadius: AppRadii.pillRadius,
                           border: Border.all(
                             color: prof
-                                ? AppStyles.primary.withOpacity(0.3)
+                                ? AppStyles.primaryAccent(isDark).withOpacity(0.3)
                                 : AppStyles.steel.withOpacity(0.3),
                             width: 1,
                           ),
@@ -520,20 +431,19 @@ class CharacterOverviewTab extends StatelessWidget {
                           children: [
                             Text(
                               '$abilityName $modifierText',
-                              style: AppStyles.bodySmall(isDark).copyWith(
-                                fontSize: 12,
+                              style: textTheme.labelMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: prof
-                                    ? AppStyles.primary
+                                    ? AppStyles.primaryAccent(isDark)
                                     : AppStyles.text(isDark),
                               ),
                             ),
                             if (prof) ...[
-                              const SizedBox(width: 6),
+                              AppSpacing.w6,
                               Icon(
                                 Icons.check_circle,
                                 size: 16,
-                                color: AppStyles.primary,
+                                color: AppStyles.primaryAccent(isDark),
                               ),
                             ],
                           ],
@@ -546,53 +456,41 @@ class CharacterOverviewTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        FantasyCard(
+        AppSpacing.gap12,
+        AppSurface(
           isDark: isDark,
-          padding: const EdgeInsets.all(20),
+          variant: AppSurfaceVariant.card,
+          padding: AppSpacing.large,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: AppSpacing.all10,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppStyles.primary.withOpacity(isDark ? 0.3 : 0.2),
-                          AppStyles.primary.withOpacity(isDark ? 0.2 : 0.12),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppStyles.sectionLeadIconBackground(isDark),
+                      borderRadius: AppRadii.smallRadius,
                       border: Border.all(
-                        color: AppStyles.primary.withOpacity(0.3),
+                        color: AppStyles.sectionLeadIconBorder(isDark),
                         width: 1.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppStyles.primary.withOpacity(0.2),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      
                     ),
                     child: Icon(Icons.medical_services,
-                        color: AppStyles.primary, size: 22),
+                        color: AppStyles.sectionLeadIconTint(isDark), size: 22),
                   ),
-                  const SizedBox(width: 12),
+                  AppSpacing.w12,
                   Text(
                     AppStrings.conditions,
-                    style: AppStyles.titleMedium(isDark).copyWith(
-                      fontSize: 18,
+                    style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
+                      color: AppStyles.text(isDark),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              AppSpacing.gap10,
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -602,49 +500,29 @@ class CharacterOverviewTab extends StatelessWidget {
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: readOnly ? null : () => onToggleCondition(condition),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: AppRadii.pillRadius,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
+                        padding: AppSpacing.horizontalSmall,
                         decoration: BoxDecoration(
-                          gradient: selected
-                              ? LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppStyles.error
-                                        .withOpacity(isDark ? 0.25 : 0.18),
-                                    AppStyles.error
-                                        .withOpacity(isDark ? 0.15 : 0.1),
-                                  ],
-                                )
-                              : LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppStyles.steel
-                                        .withOpacity(isDark ? 0.3 : 0.2),
-                                    AppStyles.steel
-                                        .withOpacity(isDark ? 0.2 : 0.12),
-                                  ],
-                                ),
-                          borderRadius: BorderRadius.circular(999),
+                          color: (selected
+                                  ? AppStyles.primaryAccent(isDark)
+                                  : AppStyles.steel)
+                              .withOpacity(isDark ? 0.18 : 0.12),
+                          borderRadius: AppRadii.pillRadius,
                           border: Border.all(
                             color: selected
-                                ? AppStyles.error.withOpacity(0.3)
+                                ? AppStyles.primaryAccent(isDark)
+                                    .withOpacity(0.3)
                                 : AppStyles.steel.withOpacity(0.3),
                             width: 1,
                           ),
                         ),
                         child: Text(
                           condition,
-                          style: AppStyles.bodySmall(isDark).copyWith(
-                            fontSize: 12,
+                          style: textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: selected
-                                ? AppStyles.error
+                                ? AppStyles.primaryAccent(isDark)
                                 : AppStyles.text(isDark),
                           ),
                         ),
@@ -682,33 +560,17 @@ class _StatTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadii.smallRadius,
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            vertical: 8,
-            horizontal: 6,
-          ),
+          padding: AppSpacing.levelStepperPanel,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                (isDark ? Colors.white : Colors.black).withOpacity(0.12),
-                (isDark ? Colors.white : Colors.black).withOpacity(0.06),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(10),
+            color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
+            borderRadius: AppRadii.smallRadius,
             border: Border.all(
               color: (isDark ? Colors.white : Colors.black).withOpacity(0.18),
               width: 1,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: (isDark ? Colors.black : Colors.white).withOpacity(0.05),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
-              ),
-            ],
+            
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -719,14 +581,13 @@ class _StatTile extends StatelessWidget {
                 Icon(
                   icon,
                   size: 20,
-                  color: AppStyles.primary,
+                  color: AppStyles.primaryAccent(isDark),
                 ),
-                const SizedBox(height: 4),
+                AppSpacing.gap4,
               ],
               Text(
                 label,
-                style: AppStyles.bodySmall(isDark).copyWith(
-                  fontSize: 11,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: AppStyles.textSecondary(isDark),
                   height: 1.0,
@@ -736,11 +597,10 @@ class _StatTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2),
+              AppSpacing.gap2,
               Text(
                 value,
-                style: AppStyles.body(isDark).copyWith(
-                  fontSize: 16,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                   height: 1.0,
                   color: AppStyles.text(isDark),

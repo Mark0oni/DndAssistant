@@ -16,8 +16,11 @@ class AppConstants {
 
   // Лимиты
   static const int maxUsernameLength = 50;
-  static const int minPasswordLength = 6;
+  static const int minPasswordLength = 10;
   static const int maxAvatarSizeBytes = 1024 * 1024; // 1MB
+  /// Допустимый диапазон возраста в профиле (согласован с `AppStrings.ageRange`).
+  static const int minUserAge = 13;
+  static const int maxUserAge = 120;
 
   // Пути
   static const String envDevelopment = '.env.development';

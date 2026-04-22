@@ -6,10 +6,13 @@ import '../../domain/models/reference/reference_favorite_model.dart';
 
 /// Репозиторий для "Избранного" справочника (SQLite)
 class ReferenceFavoritesRepository {
+  /// Помощник для работы с базой данных.
   final DBHelper _dbHelper = DBHelper.instance;
 
+  /// Получает базу данных.
   Future<Database> get _db async => _dbHelper.database;
 
+  /// Создает или обновляет избранное.
   Future<void> upsert(ReferenceFavorite favorite) async {
     final db = await _db;
     await db.insert(
@@ -19,6 +22,7 @@ class ReferenceFavoritesRepository {
     );
   }
 
+  /// Удаляет избранное.
   Future<void> remove({
     required String categoryId,
     required String itemId,
@@ -31,6 +35,7 @@ class ReferenceFavoritesRepository {
     );
   }
 
+  /// Проверяет, существует ли избранное.
   Future<bool> exists({
     required String categoryId,
     required String itemId,
@@ -46,6 +51,7 @@ class ReferenceFavoritesRepository {
     return rows.isNotEmpty;
   }
 
+  /// Получает все избранное.
   Future<List<ReferenceFavorite>> getAll({String? search}) async {
     final db = await _db;
 
@@ -68,5 +74,3 @@ class ReferenceFavoritesRepository {
     return rows.map((r) => ReferenceFavorite.fromMap(r)).toList();
   }
 }
-
-

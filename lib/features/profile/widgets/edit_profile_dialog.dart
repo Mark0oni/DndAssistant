@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/extensions/context_extensions.dart';
 import '../../../core/utils/error_handler.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_dialog.dart';
 import 'profile_sections/password_change_section.dart';
 import 'profile_sections/roles_management_section.dart';
 
@@ -12,6 +18,7 @@ import 'profile_sections/roles_management_section.dart';
 class EditProfileDialog extends StatefulWidget {
   final bool isDark;
   final String currentUsername;
+  final String currentEmail;
   final List<String> currentRoles;
   final String? currentRealName;
   final int? currentAge;
@@ -21,6 +28,7 @@ class EditProfileDialog extends StatefulWidget {
     super.key,
     required this.isDark,
     required this.currentUsername,
+    required this.currentEmail,
     required this.currentRoles,
     this.currentRealName,
     this.currentAge,
@@ -33,6 +41,7 @@ class EditProfileDialog extends StatefulWidget {
 
 class _EditProfileDialogState extends State<EditProfileDialog> {
   late TextEditingController _usernameController;
+  late TextEditingController _emailController;
   late TextEditingController _realNameController;
   late TextEditingController _ageController;
   late TextEditingController _oldPasswordController;
@@ -45,18 +54,21 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
   bool _obscureOldPassword = true;
   bool _obscureNewPassword = true;
   bool _obscureConfirmPassword = true;
+  Timer? _usernameDebounce;
+  bool _isCheckingUsername = false;
+  bool? _isUsernameAvailable;
 
   final _experiences = [
     AppStrings.beginner,
-    AppStrings.intermediate,
-    AppStrings.veteran,
-    AppStrings.masterExperience,
+    AppStrings.amateur,
+    AppStrings.experienced,
   ];
 
   @override
   void initState() {
     super.initState();
     _usernameController = TextEditingController(text: widget.currentUsername);
+    _emailController = TextEditingController(text: widget.currentEmail);
     _realNameController =
         TextEditingController(text: widget.currentRealName ?? '');
     _ageController = TextEditingController(
@@ -75,6 +87,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       // Если значения нет в списке, устанавливаем null (будет показано "Выберите опцию")
       _selectedExperience = null;
     }
+    _usernameController.addListener(_onUsernameChanged);
   }
 
   bool get _canRemoveMaster => _isMaster && _isPlayer;
@@ -83,12 +96,40 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
   @override
   void dispose() {
     _usernameController.dispose();
+    _emailController.dispose();
     _realNameController.dispose();
     _ageController.dispose();
     _oldPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
+    _usernameDebounce?.cancel();
     super.dispose();
+  }
+
+  void _onUsernameChanged() {
+    final username = _usernameController.text.trim();
+    if (username.isEmpty || username == widget.currentUsername) {
+      if (mounted) {
+        setState(() {
+          _isUsernameAvailable = null;
+          _isCheckingUsername = false;
+        });
+      }
+      return;
+    }
+
+    _usernameDebounce?.cancel();
+    // Ограничиваем частоту запросов, чтобы не перегружать API.
+    _usernameDebounce = Timer(const Duration(milliseconds: 400), () async {
+      if (!mounted) return;
+      setState(() => _isCheckingUsername = true);
+      final available = await context.read<AuthProvider>().checkUsernameAvailable(username);
+      if (!mounted) return;
+      setState(() {
+        _isCheckingUsername = false;
+        _isUsernameAvailable = available;
+      });
+    });
   }
 
   bool _validatePasswordChange() {
@@ -103,51 +144,49 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
 
     // Если хотя бы одно поле заполнено, все должны быть заполнены
     if (oldPassword.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.enterOldPassword),
-          backgroundColor: AppStyles.error,
-        ),
+      context.showAppToast(
+        AppStrings.enterOldPassword,
+        kind: AppToastKind.error,
       );
       return false;
     }
 
     if (newPassword.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.enterNewPassword),
-          backgroundColor: AppStyles.error,
-        ),
+      context.showAppToast(
+        AppStrings.enterNewPassword,
+        kind: AppToastKind.error,
       );
       return false;
     }
 
-    if (newPassword.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.newPasswordMinLength),
-          backgroundColor: AppStyles.error,
-        ),
+    if (newPassword.length < AppConstants.minPasswordLength) {
+      context.showAppToast(
+        AppStrings.newPasswordMinLength,
+        kind: AppToastKind.error,
       );
       return false;
     }
 
     if (confirmPassword.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.repeatNewPassword),
-          backgroundColor: AppStyles.error,
-        ),
+      context.showAppToast(
+        AppStrings.repeatNewPassword,
+        kind: AppToastKind.error,
       );
       return false;
     }
 
     if (newPassword != confirmPassword) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.passwordsDoNotMatchError),
-          backgroundColor: AppStyles.error,
-        ),
+      context.showAppToast(
+        AppStrings.passwordsDoNotMatchError,
+        kind: AppToastKind.error,
+      );
+      return false;
+    }
+
+    if (newPassword == oldPassword) {
+      context.showAppToast(
+        AppStrings.newPasswordMustDifferFromOld,
+        kind: AppToastKind.error,
       );
       return false;
     }
@@ -161,11 +200,38 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     final username = _usernameController.text.trim();
     if (username.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(AppStrings.usernameCannotBeEmpty),
-            backgroundColor: AppStyles.error,
-          ),
+        context.showAppToast(
+          AppStrings.usernameCannotBeEmpty,
+          kind: AppToastKind.error,
+        );
+      }
+      return;
+    }
+    if (_isUsernameAvailable == false) {
+      if (mounted) {
+        context.showAppToast(
+          'Этот логин уже занят',
+          kind: AppToastKind.error,
+        );
+      }
+      return;
+    }
+
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      if (mounted) {
+        context.showAppToast(
+          AppStrings.emailRequired,
+          kind: AppToastKind.error,
+        );
+      }
+      return;
+    }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      if (mounted) {
+        context.showAppToast(
+          AppStrings.emailInvalid,
+          kind: AppToastKind.error,
         );
       }
       return;
@@ -175,13 +241,9 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     final finalRoleCount = (_isMaster ? 1 : 0) + (_isPlayer ? 1 : 0);
     if (finalRoleCount < 1) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-                'Нельзя убрать последнюю роль. У вас должна быть хотя бы одна роль.'),
-            backgroundColor: AppStyles.error,
-            duration: Duration(seconds: 3),
-          ),
+        context.showAppToast(
+          AppStrings.cannotRemoveLastRole,
+          kind: AppToastKind.error,
         );
       }
       return;
@@ -198,6 +260,29 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       return;
     }
 
+    final ageStr = _ageController.text.trim();
+    if (ageStr.isNotEmpty) {
+      final parsed = int.tryParse(ageStr);
+      if (parsed == null) {
+        if (mounted) {
+          context.showAppToast(
+            AppStrings.ageMustBeInteger,
+            kind: AppToastKind.error,
+          );
+        }
+        return;
+      }
+      if (parsed < AppConstants.minUserAge || parsed > AppConstants.maxUserAge) {
+        if (mounted) {
+          context.showAppToast(
+            AppStrings.ageRange,
+            kind: AppToastKind.error,
+          );
+        }
+        return;
+      }
+    }
+
     setState(() => _isLoading = true);
 
     try {
@@ -205,12 +290,12 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
 
       // Получаем значения для обновления
       final realName = _realNameController.text.trim();
-      final ageStr = _ageController.text.trim();
-      final age = ageStr.isNotEmpty ? int.tryParse(ageStr) : null;
+      final age = ageStr.isNotEmpty ? int.parse(ageStr) : null;
 
       // Обновляем профиль
       final success = await auth.updateProfile(
         username: username,
+        email: email.toLowerCase(),
         realName: realName.isNotEmpty ? realName : null,
         age: age,
         experience: _selectedExperience,
@@ -220,11 +305,12 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
 
       if (!success) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(AppStrings.profileUpdateError),
-            backgroundColor: AppStyles.error,
-          ),
+        final detail = auth.error?.trim();
+        context.showAppToast(
+          (detail != null && detail.isNotEmpty)
+              ? detail
+              : AppStrings.profileUpdateError,
+          kind: AppToastKind.error,
         );
         return;
       }
@@ -242,11 +328,12 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         );
         if (!roleSuccess && mounted) {
           setState(() => _isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ошибка при обновлении роли'),
-              backgroundColor: AppStyles.error,
-            ),
+          final detail = auth.error?.trim();
+          context.showAppToast(
+            (detail != null && detail.isNotEmpty)
+                ? detail
+                : AppStrings.roleUpdateError,
+            kind: AppToastKind.error,
           );
           return;
         }
@@ -259,11 +346,12 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         );
         if (!roleSuccess && mounted) {
           setState(() => _isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ошибка при обновлении роли'),
-              backgroundColor: AppStyles.error,
-            ),
+          final detail = auth.error?.trim();
+          context.showAppToast(
+            (detail != null && detail.isNotEmpty)
+                ? detail
+                : AppStrings.roleUpdateError,
+            kind: AppToastKind.error,
           );
           return;
         }
@@ -277,11 +365,12 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         );
         if (!roleSuccess && mounted) {
           setState(() => _isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ошибка при обновлении роли'),
-              backgroundColor: AppStyles.error,
-            ),
+          final detail = auth.error?.trim();
+          context.showAppToast(
+            (detail != null && detail.isNotEmpty)
+                ? detail
+                : AppStrings.roleUpdateError,
+            kind: AppToastKind.error,
           );
           return;
         }
@@ -294,11 +383,12 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         );
         if (!roleSuccess && mounted) {
           setState(() => _isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ошибка при обновлении роли'),
-              backgroundColor: AppStyles.error,
-            ),
+          final detail = auth.error?.trim();
+          context.showAppToast(
+            (detail != null && detail.isNotEmpty)
+                ? detail
+                : AppStrings.roleUpdateError,
+            kind: AppToastKind.error,
           );
           return;
         }
@@ -315,11 +405,12 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
 
         if (!passwordSuccess) {
           setState(() => _isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(AppStrings.passwordChangeError),
-              backgroundColor: AppStyles.error,
-            ),
+          final detail = auth.error?.trim();
+          context.showAppToast(
+            (detail != null && detail.isNotEmpty)
+                ? detail
+                : AppStrings.passwordChangeError,
+            kind: AppToastKind.error,
           );
           return;
         }
@@ -327,70 +418,33 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
 
       if (!mounted) return;
 
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(shouldChangePassword
-              ? AppStrings.profileAndPasswordUpdated
-              : AppStrings.profileUpdated),
-          backgroundColor: AppStyles.success,
-        ),
+      AppMessenger.popRouteAndShow(
+        context,
+        message: shouldChangePassword
+            ? AppStrings.profileAndPasswordUpdated
+            : AppStrings.profileUpdated,
+        kind: AppToastKind.success,
       );
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${AppStrings.errorPrefix} ${ErrorHandler.message(e)}'),
-          backgroundColor: AppStyles.error,
-        ),
+      context.showAppToast(
+        '${AppStrings.errorPrefix} ${ErrorHandler.message(e)}',
+        kind: AppToastKind.error,
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-          maxWidth: 400,
-        ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppStyles.card(widget.isDark),
-              AppStyles.card(widget.isDark).withOpacity(0.98),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(widget.isDark ? 0.5 : 0.2),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DialogHeader(
-              icon: Icons.edit,
-              title: AppStrings.profileEditTitle,
-              subtitle: AppStrings.profileEditSubtitle,
-              isDark: widget.isDark,
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+    return AppDialog(
+      title: AppStrings.profileEditTitle,
+      subtitle: AppStrings.profileEditSubtitle,
+      icon: Icons.edit,
+      isDark: widget.isDark,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
                     TextField(
                       controller: _usernameController,
                       enabled: !_isLoading,
@@ -398,9 +452,40 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                           AppStyles.inputDecoration(widget.isDark).copyWith(
                         labelText: AppStrings.usernameLabel,
                         prefixIcon: const Icon(Icons.person_outline),
+                        suffixIcon: _isCheckingUsername
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                              )
+                            : (_isUsernameAvailable == null
+                                ? null
+                                : Icon(
+                                    _isUsernameAvailable!
+                                        ? Icons.check_circle
+                                        : Icons.error,
+                                    color: _isUsernameAvailable!
+                                        ? Colors.green
+                                        : Colors.red,
+                                  )),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    AppSpacing.gap24,
+                    TextField(
+                      controller: _emailController,
+                      enabled: !_isLoading,
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      decoration:
+                          AppStyles.inputDecoration(widget.isDark).copyWith(
+                        labelText: AppStrings.emailLabel,
+                        prefixIcon: const Icon(Icons.email_outlined),
+                      ),
+                    ),
+                    AppSpacing.gap24,
                     TextField(
                       controller: _realNameController,
                       enabled: !_isLoading,
@@ -410,7 +495,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                         prefixIcon: const Icon(Icons.badge_outlined),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    AppSpacing.gap24,
                     TextField(
                       controller: _ageController,
                       enabled: !_isLoading,
@@ -421,7 +506,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                         prefixIcon: const Icon(Icons.cake_outlined),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    AppSpacing.gap24,
                     DropdownButtonFormField<String>(
                       value: _selectedExperience,
                       isExpanded: true,
@@ -433,9 +518,9 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                       ),
                       hint: Text(
                         AppStrings.selectOption,
-                        style: TextStyle(
-                          color: AppStyles.textSecondary(widget.isDark),
-                        ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: AppStyles.textSecondary(widget.isDark),
+                            ),
                         overflow: TextOverflow.ellipsis,
                       ),
                       items: _experiences
@@ -451,7 +536,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                           ? null
                           : (v) => setState(() => _selectedExperience = v),
                     ),
-                    const SizedBox(height: 24),
+                    AppSpacing.gap24,
                     PasswordChangeSection(
                       oldPasswordController: _oldPasswordController,
                       newPasswordController: _newPasswordController,
@@ -468,7 +553,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                       isLoading: _isLoading,
                       isDark: widget.isDark,
                     ),
-                    const SizedBox(height: 24),
+                    AppSpacing.gap24,
                     RolesManagementSection(
                       isMaster: _isMaster,
                       isPlayer: _isPlayer,
@@ -481,74 +566,38 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                       isLoading: _isLoading,
                       isDark: widget.isDark,
                     ),
-                    if (_isLoading)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 16),
-                        child: Center(
-                          child: CircularProgressIndicator(),
-                        ),
-                      ),
-                  ],
-                ),
+          if (_isLoading)
+            Padding(
+              padding: AppSpacing.padTop16,
+              child: const Center(
+                child: CircularProgressIndicator(),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed:
-                          _isLoading ? null : () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppStyles.text(widget.isDark),
-                        side: BorderSide(
-                          color: AppStyles.primary.withOpacity(0.5),
-                          width: 2,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: AppStyles.borderRadiusRoundValue,
-                        ),
-                      ),
-                      child: Text(
-                        AppStrings.cancel,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _saveProfile,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppStyles.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: AppStyles.borderRadiusRoundValue,
-                        ),
-                        elevation: 4,
-                        shadowColor: AppStyles.primary.withOpacity(0.4),
-                      ),
-                      child: const Text(
-                        AppStrings.save,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+        ],
+      ),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                label: AppStrings.cancel,
+                onPressed: _isLoading ? null : () => Navigator.pop(context),
+                type: AppButtonType.secondaryOutlined,
+                size: AppButtonSize.compact,
+              ),
+            ),
+            AppSpacing.w12,
+            Expanded(
+              child: AppButton(
+                label: AppStrings.save,
+                onPressed: _saveProfile,
+                isLoading: _isLoading,
+                size: AppButtonSize.compact,
               ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }

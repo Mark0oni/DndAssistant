@@ -1,10 +1,46 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_strings.dart';
-import '../theme/app_styles.dart';
-import 'auto_fit_text.dart';
-import 'fantasy_decorations.dart';
 
-/// Базовый диалог приложения с единым стилем
+import '../constants/app_strings.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_styles.dart';
+import 'app_button.dart';
+import 'app_dialog_hero_header.dart';
+import 'app_overlay_toast.dart';
+
+/// Выровнять кнопки диалога в одну строку на всю ширину (как в эталонных модалках).
+Widget _layoutAppDialogActions(List<Widget> actions) {
+  if (actions.isEmpty) return const SizedBox.shrink();
+  if (actions.length == 1) {
+    final only = actions.first;
+    if (only is Row) {
+      return SizedBox(width: double.infinity, child: only);
+    }
+    if (only is AppButton) {
+      return Row(
+        children: [Expanded(child: only)],
+      );
+    }
+    return SizedBox(width: double.infinity, child: only);
+  }
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      for (final w in actions)
+        if (w is AppButton) Expanded(child: w) else w,
+    ],
+  );
+}
+
+/// Тон кнопки подтверждения в [AppConfirmDialog].
+enum AppConfirmTone {
+  /// Красная заливка: удаление, выход, отмена подписки и т.п.
+  destructive,
+
+  /// Зелёная заливка: присоединиться, принять, подтвердить безопасное действие.
+  positive,
+}
+
+/// Базовый диалог приложения: красная hero-шапка + кремовое тело + действия.
 class AppDialog extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -12,6 +48,12 @@ class AppDialog extends StatelessWidget {
   final List<Widget>? actions;
   final IconData? icon;
   final bool isDark;
+  final bool showClose;
+  final Color? headerColor;
+  /// Ограничение ширины карточки; по умолчанию почти на всю ширину экрана с учётом inset.
+  final double? maxWidth;
+  /// Ограничение высоты; по умолчанию 90% высоты экрана.
+  final double? maxHeight;
 
   const AppDialog({
     super.key,
@@ -21,73 +63,104 @@ class AppDialog extends StatelessWidget {
     this.actions,
     this.icon,
     required this.isDark,
+    this.showClose = true,
+    this.headerColor,
+    this.maxWidth,
+    this.maxHeight,
   });
+
+  /// Прокручиваемый диалог в стиле приложения (как старые диалоги персонажа).
+  static Future<T?> show<T>(
+    BuildContext context, {
+    required String title,
+    required Widget content,
+    required List<Widget> actions,
+    double maxHeightFactor = 0.72,
+    String? subtitle,
+    IconData? icon,
+    bool showClose = true,
+    Color? headerColor,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final size = MediaQuery.sizeOf(context);
+    final maxH = size.height * maxHeightFactor;
+    final maxW = size.width * 0.92;
+
+    return showDialog<T>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) {
+        return AppDialog(
+          title: title,
+          subtitle: subtitle,
+          icon: icon,
+          content: content,
+          actions: actions,
+          isDark: isDark,
+          showClose: showClose,
+          headerColor: headerColor,
+          maxWidth: maxW,
+          maxHeight: maxH,
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final dialogTheme = Theme.of(context).dialogTheme;
+    final screenW = MediaQuery.sizeOf(context).width;
+    // `DialogThemeData.insetPadding` nullable — как у дефолтного Material-диалога.
+    const fallbackInsets =
+        EdgeInsets.symmetric(horizontal: 40, vertical: 24);
+    final insetPadding = dialogTheme.insetPadding ?? fallbackInsets;
+    final defaultMaxW =
+        (screenW - insetPadding.horizontal).clamp(280.0, 560.0);
+    final maxW = maxWidth ?? defaultMaxW;
+    final maxH = maxHeight ?? MediaQuery.sizeOf(context).height * 0.9;
+
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      child: Container(
+      insetPadding: insetPadding,
+      child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: 400,
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
+          maxWidth: maxW,
+          maxHeight: maxH,
         ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppStyles.card(isDark),
-              AppStyles.card(isDark).withOpacity(0.98),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(isDark ? 0.5 : 0.2),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null || subtitle != null)
-              DialogHeader(
-                icon: icon ?? Icons.info,
+        child: ClipRRect(
+          borderRadius: AppStyles.borderRadiusLargeValue,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppDialogHeroHeader(
+                icon: icon ?? Icons.article_outlined,
                 title: title,
                 subtitle: subtitle,
                 isDark: isDark,
-              )
-            else
-              Padding(
-                padding: AppStyles.paddingDialog,
-                child: AutoFitText(
-                  title,
-                  maxLines: 3,
-                  minFontSize: 14,
-                  style: AppStyles.titleMedium(isDark),
+                color: headerColor,
+                showClose: showClose,
+              ),
+              Flexible(
+                child: ColoredBox(
+                  color: AppStyles.card(isDark),
+                  child: SingleChildScrollView(
+                    padding: AppSpacing.screen,
+                    child: content,
+                  ),
                 ),
               ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: content,
-              ),
-            ),
-            if (actions != null && actions!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: actions!,
+              if (actions != null && actions!.isNotEmpty)
+                ColoredBox(
+                  color: AppStyles.card(isDark),
+                  child: Padding(
+                    padding: AppSpacing.dialogBottom,
+                    child: _layoutAppDialogActions(actions!),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -97,56 +170,75 @@ class AppDialog extends StatelessWidget {
 /// Диалог подтверждения действия
 class AppConfirmDialog extends StatelessWidget {
   final String title;
-  final String message;
+  final String? message;
   final String confirmText;
   final String cancelText;
-  final VoidCallback onConfirm;
   final bool isDark;
+  final AppConfirmTone confirmTone;
+  final IconData? icon;
 
   const AppConfirmDialog({
     super.key,
     required this.title,
-    required this.message,
+    this.message,
     this.confirmText = AppStrings.delete,
     this.cancelText = AppStrings.cancel,
-    required this.onConfirm,
     required this.isDark,
+    this.confirmTone = AppConfirmTone.destructive,
+    this.icon,
   });
+
+  IconData get _effectiveIcon {
+    if (icon != null) return icon!;
+    return confirmTone == AppConfirmTone.positive
+        ? Icons.check_circle_outline
+        : Icons.warning_amber_rounded;
+  }
+
+  AppButtonType get _confirmButtonType {
+    switch (confirmTone) {
+      case AppConfirmTone.destructive:
+        return AppButtonType.destructive;
+      case AppConfirmTone.positive:
+        return AppButtonType.positive;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final bodyText = message?.trim() ?? '';
+    final hasBody = bodyText.isNotEmpty;
+
     return AppDialog(
       title: title,
-      content: Text(
-        message,
-        style: AppStyles.body(isDark),
-      ),
+      icon: _effectiveIcon,
+      content: hasBody
+          ? Text(
+              bodyText,
+              style: AppStyles.body(isDark),
+            )
+          : const SizedBox.shrink(),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(cancelText),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            Navigator.of(context).pop(true);
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppStyles.error,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                label: cancelText,
+                onPressed: () => Navigator.of(context).pop(false),
+                type: AppButtonType.secondaryOutlined,
+                size: AppButtonSize.compact,
+              ),
             ),
-            elevation: 4,
-            shadowColor: AppStyles.error.withOpacity(0.4),
-          ),
-          child: Text(
-            confirmText,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
+            AppSpacing.w12,
+            Expanded(
+              child: AppButton(
+                label: confirmText,
+                onPressed: () => Navigator.of(context).pop(true),
+                type: _confirmButtonType,
+                size: AppButtonSize.compact,
+              ),
             ),
-          ),
+          ],
         ),
       ],
       isDark: isDark,
@@ -156,10 +248,12 @@ class AppConfirmDialog extends StatelessWidget {
   static Future<bool?> show(
     BuildContext context, {
     required String title,
-    required String message,
+    String? message,
     String confirmText = AppStrings.delete,
     String cancelText = AppStrings.cancel,
     required bool isDark,
+    AppConfirmTone confirmTone = AppConfirmTone.destructive,
+    IconData? icon,
   }) {
     return showDialog<bool>(
       context: context,
@@ -168,8 +262,9 @@ class AppConfirmDialog extends StatelessWidget {
         message: message,
         confirmText: confirmText,
         cancelText: cancelText,
-        onConfirm: () => Navigator.of(context).pop(true),
         isDark: isDark,
+        confirmTone: confirmTone,
+        icon: icon,
       ),
     );
   }
@@ -194,14 +289,16 @@ class AppInfoDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppDialog(
       title: title,
+      icon: Icons.info_outline,
       content: Text(
         message,
         style: AppStyles.body(isDark),
       ),
       actions: [
-        ElevatedButton(
+        AppButton(
+          label: buttonText,
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(buttonText),
+          size: AppButtonSize.compact,
         ),
       ],
       isDark: isDark,
@@ -227,35 +324,21 @@ class AppInfoDialog extends StatelessWidget {
   }
 }
 
-/// Утилита для показа SnackBar с единым стилем
+/// Утилита для показа уведомлений с единым стилем (плашка под вырезом камеры).
 class AppSnackBar {
   static void showSuccess(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppStyles.green,
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    AppMessenger.showSuccess(context, message);
   }
 
   static void showError(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppStyles.error,
-        duration: const Duration(seconds: 3),
-      ),
-    );
+    AppMessenger.showError(context, message);
   }
 
   static void showInfo(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppStyles.primary,
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    AppMessenger.showInfo(context, message);
+  }
+
+  static void showWarning(BuildContext context, String message) {
+    AppMessenger.showWarning(context, message);
   }
 }

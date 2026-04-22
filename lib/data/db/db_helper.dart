@@ -6,17 +6,21 @@ import '../../domain/models/reference/monster_model.dart';
 import 'dart:convert';
 import 'db_constants.dart';
 
+/// Помощник для работы с базой данных.
 class DBHelper {
+  /// Экземпляр DBHelper.
   static final DBHelper instance = DBHelper._init();
   static Database? _database;
 
   DBHelper._init();
 
+  /// Получает экземпляр базы данных.
   Future<Database> get database async {
     _database ??= await _initDB('dnd_assistant.db');
     return _database!;
   }
 
+  /// Инициализирует базу данных.
   Future<Database> _initDB(String fileName) async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, fileName);
@@ -32,17 +36,20 @@ class DBHelper {
     );
   }
 
+  /// Создает базу данных.
   Future<void> _createDB(Database db, int version) async {
     await db.execute(DbConstants.createCharactersTable);
     await db.execute(DbConstants.createSessionsTable);
   }
 
+  /// Обновляет базу данных.
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     await _ensureSchema(db);
   }
 
+  /// Убеждается, что схема базы данных соответствует текущей версии.
   Future<void> _ensureSchema(Database db) async {
-    // ... existing characters schema checks ...
+    // Проверки/добавление колонок схемы персонажей (миграции SQLite)
     final columns = await _getColumns(db, 'characters');
 
     Future<void> addCol(String name, String sqlTypeWithDefault) async {
@@ -94,36 +101,37 @@ class DBHelper {
     await addCol('updatedAt', 'INTEGER NOT NULL DEFAULT 0');
     await addCol('userId', 'INTEGER');
     await addCol('isFavorite', 'INTEGER DEFAULT 0');
+    await addCol('portraitUrl', 'TEXT');
 
-    // SESSIONS TABLE
+    // Таблица сессий
     final tables = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='${DbConstants.tableSessions}'");
     if (tables.isEmpty) {
       await db.execute(DbConstants.createSessionsTable);
     }
 
-    // SPELLS TABLE
+    // Таблица заклинаний (кэш)
     final spellsTable = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='${DbConstants.tableSpells}'");
     if (spellsTable.isEmpty) {
       await db.execute(DbConstants.createSpellsTable);
     }
 
-    // MONSTERS TABLE
+    // Таблица монстров (кэш)
     final monstersTable = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='${DbConstants.tableMonsters}'");
     if (monstersTable.isEmpty) {
       await db.execute(DbConstants.createMonstersTable);
     }
 
-    // REFERENCE CACHE TABLE
+    // Таблица кэша справочника
     final referenceCacheTable = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='${DbConstants.tableReferenceCache}'");
     if (referenceCacheTable.isEmpty) {
       await db.execute(DbConstants.createReferenceCacheTable);
     }
 
-    // REFERENCE FAVORITES TABLE
+    // Таблица избранного справочника
     final referenceFavoritesTable = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='${DbConstants.tableReferenceFavorites}'");
     if (referenceFavoritesTable.isEmpty) {
@@ -131,24 +139,26 @@ class DBHelper {
     }
   }
 
+  /// Получает список колонок таблицы.
   Future<Set<String>> _getColumns(Database db, String table) async {
     final rows = await db.rawQuery('PRAGMA table_info($table)');
     final names = rows.map((r) => (r['name'] as String)).toSet();
     return names;
   }
 
-  // --- CRUD ---
+  // --- CRUD персонажей ---
   Future<List<Character>> getAllCharacters({int? userId}) async {
     final db = await database;
     final result = await db.query(
       DbConstants.tableCharacters,
       where: userId != null ? '${DbConstants.colUserId} = ?' : null,
       whereArgs: userId != null ? [userId] : null,
-      orderBy: '${DbConstants.colName} ASC',
+      orderBy: 'isFavorite DESC, ${DbConstants.colName} COLLATE NOCASE ASC',
     );
     return result.map((json) => Character.fromMap(json)).toList();
   }
 
+  /// Получает персонажа по ID.
   Future<Character?> getById(int id, {int? userId}) async {
     final db = await database;
     String? where;
@@ -172,15 +182,20 @@ class DBHelper {
     return Character.fromMap(rows.first);
   }
 
+  /// Вставляет персонажа в базу данных.
   Future<Character> insert(Character character) async {
     final db = await database;
+    final map = Map<String, dynamic>.from(character.toMap());
+    map.remove('id');
+    map.removeWhere((_, v) => v == null);
     final id = await db.insert(
       DbConstants.tableCharacters,
-      character.toMap(),
+      map,
     );
     return character.copyWith(id: id);
   }
 
+  /// Обновляет персонажа в базу данных.
   Future<int> update(Character character) async {
     final db = await database;
     return await db.update(
@@ -191,6 +206,7 @@ class DBHelper {
     );
   }
 
+  /// Удаляет персонажа из базы данных.
   Future<int> delete(int id, {int? userId}) async {
     final db = await database;
     String? where;
@@ -211,7 +227,7 @@ class DBHelper {
     );
   }
 
-  // --- Session CRUD ---
+  // --- CRUD сессий (локально) ---
   Future<List<Map<String, dynamic>>> getAllSessions() async {
     final db = await database;
     return await db.query(
@@ -244,7 +260,7 @@ class DBHelper {
     );
   }
 
-  // --- Reference Cache ---
+  // --- Кэш справочника ---
   Future<void> cacheSpells(List<Spell> spells) async {
     final db = await database;
     final batch = db.batch();

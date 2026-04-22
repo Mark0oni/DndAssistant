@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/character/character_model.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/app_surface.dart';
 
 /// Виджет таба инвентаря персонажа
 class CharacterInventoryTab extends StatelessWidget {
@@ -32,9 +34,10 @@ class CharacterInventoryTab extends StatelessWidget {
         (character.currency['pp'] ?? 0) > 0;
     final isEmpty = character.equipment.isEmpty && !hasCurrency;
 
-    return FantasyCard(
+    return AppSurface(
       isDark: isDark,
-      padding: const EdgeInsets.all(20),
+      variant: AppSurfaceVariant.card,
+      padding: AppSpacing.large,
       child: isEmpty
           ? EmptyState(
               icon: Icons.backpack,
@@ -48,53 +51,34 @@ class CharacterInventoryTab extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Currency section
+                // Блок валюты
                 if (hasCurrency) ...[
                   ..._buildCurrencyItems(),
-                  if (character.equipment.isNotEmpty)
-                    const SizedBox(height: 8),
+                  if (character.equipment.isNotEmpty) AppSpacing.gap8,
                 ],
-                // Equipment section
+                // Блок снаряжения
                 ...character.equipment.asMap().entries.map((entry) {
                   final index = entry.key;
                   final item = entry.value;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: AppSpacing.padBottom8,
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
                         onTap: readOnly ? null : () => onRemoveEquipment(index),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: AppRadii.smallRadius,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 12,
-                          ),
+                          padding: AppSpacing.dropdownFieldContent,
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                (isDark ? Colors.white : Colors.black)
-                                    .withOpacity(0.12),
-                                (isDark ? Colors.white : Colors.black)
-                                    .withOpacity(0.06),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(10),
+                            color: (isDark ? Colors.white : Colors.black)
+                                .withOpacity(0.08),
+                            borderRadius: AppRadii.smallRadius,
                             border: Border.all(
                               color: (isDark ? Colors.white : Colors.black)
                                   .withOpacity(0.18),
                               width: 1,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (isDark ? Colors.black : Colors.white)
-                                    .withOpacity(0.05),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
+                            
                           ),
                           child: Row(
                             children: [
@@ -139,40 +123,23 @@ class CharacterInventoryTab extends StatelessWidget {
         .map((type) {
       final value = character.currency[type['key']] ?? 0;
       return Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: AppSpacing.padBottom8,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: readOnly ? null : onEditCurrency,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppRadii.smallRadius,
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 12,
-              ),
+              padding: AppSpacing.dropdownFieldContent,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    (isDark ? Colors.white : Colors.black).withOpacity(0.12),
-                    (isDark ? Colors.white : Colors.black).withOpacity(0.06),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(10),
+                color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
+                borderRadius: AppRadii.smallRadius,
                 border: Border.all(
                   color: (isDark ? Colors.white : Colors.black)
                       .withOpacity(0.18),
                   width: 1,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: (isDark ? Colors.black : Colors.white)
-                        .withOpacity(0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
+                
               ),
               child: Row(
                 children: [
@@ -187,7 +154,7 @@ class CharacterInventoryTab extends StatelessWidget {
                             fontSize: 15,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        AppSpacing.gap4,
                         Text(
                           '${type['short']}: $value',
                           style: AppStyles.bodySmall(isDark),

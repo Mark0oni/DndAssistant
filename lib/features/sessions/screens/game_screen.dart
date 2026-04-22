@@ -5,12 +5,12 @@ import '../../../providers/theme_provider.dart';
 import '../../../providers/session_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/friend_provider.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
-import '../../../core/widgets/widgets.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
-import 'session_create_screen.dart';
-import '../../../domain/models/session/session_model.dart';
-import '../../dice/widgets/dice_roller_card.dart';
+import '../../../core/widgets/section_toolbar.dart';
+import '../../game_tools/game_tools_registry.dart';
+import '../../game_tools/models/game_tool_definition.dart';
+import '../../game_tools/widgets/game_tools_grid.dart';
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key});
@@ -34,82 +34,44 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
-  Future<void> _navigateToCreateSession() async {
-    final session = await Navigator.of(context).push<Session>(
-      MaterialPageRoute(
-        builder: (context) => const SessionCreateScreen(),
-      ),
-    );
-    if (session != null && mounted) {
-      await context.read<SessionProvider>().loadSessions();
-    }
-  }
-
-  void _showJoinByCodeDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => const JoinByCodeDialog(),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = context.watch<ThemeProvider>().isDark;
     final authProvider = context.watch<AuthProvider>();
-    final isMaster = authProvider.isMaster;
-    final isPlayer = authProvider.isPlayer;
+
+    final tools = GameToolsRegistry.all().where((t) {
+      switch (t.audience) {
+        case GameToolAudience.all:
+          return true;
+        case GameToolAudience.masterOnly:
+          return authProvider.isMaster;
+        case GameToolAudience.playerOnly:
+          return authProvider.isPlayer;
+      }
+    }).toList(growable: false);
+
     return SafeArea(
       child: SingleChildScrollView(
         padding: AppStyles.paddingScreen,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (isMaster) ...[
-              SectionHeader(
-                title: 'Мои сессии',
-                subtitle: isPlayer
-                    ? 'Сессии, которые вы ведёте как мастер'
-                    : 'Список ваших игровых сессий',
-                icon: Icons.group,
-                isDark: isDark,
-                trailing: FantasyIconButton(
-                  icon: Icons.add,
-                  onPressed: _navigateToCreateSession,
-                  tooltip: 'Добавить',
-                  isDark: isDark,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SessionsCard(isDark: isDark),
-              const SizedBox(height: 32),
-            ],
-            if (isPlayer) ...[
-              SectionHeader(
-                title: 'Приглашения в сессии',
-                subtitle: isMaster
-                    ? 'Сессии, где вы участвуете как игрок'
-                    : 'Сессии, в которые вы приглашены',
-                icon: Icons.group,
-                isDark: isDark,
-                trailing: FantasyIconButton(
-                  icon: Icons.vpn_key,
-                  onPressed: () => _showJoinByCodeDialog(context),
-                  tooltip: 'Войти по коду',
-                  isDark: isDark,
-                ),
-              ),
-              const SizedBox(height: 12),
-              PlayerSessionsCard(isDark: isDark),
-              const SizedBox(height: 32),
-            ],
-            SectionHeader(
-              title: 'Dice Roller',
-              subtitle: 'Быстрые броски и история прямо в приложении',
-              icon: Icons.casino,
+            SectionToolbar(
+              title: 'Инструменты',
+              subtitle: 'Быстрое управление игрой',
+              icon: Icons.grid_view_rounded,
               isDark: isDark,
             ),
-            const SizedBox(height: 12),
-            DiceRollerCard(isDark: isDark),
+            AppSpacing.gap12,
+            GameToolsGrid(
+              tools: tools,
+              isDark: isDark,
+              onToolTap: (tool) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => tool.buildScreen()),
+                );
+              },
+            ),
           ],
         ),
       ),

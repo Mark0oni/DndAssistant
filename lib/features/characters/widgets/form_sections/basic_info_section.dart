@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/widgets/section_header.dart';
-import '../../../../core/widgets/fantasy_decorations.dart';
+import '../../../../core/widgets/section_toolbar.dart';
+import '../../../../core/widgets/app_surface.dart';
 
 /// Секция базовой информации (имя и уровень)
 class BasicInfoSection extends StatelessWidget {
@@ -21,19 +23,21 @@ class BasicInfoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
+        SectionToolbar(
           title: AppStrings.basicInfo,
           subtitle: AppStrings.basicInfoSubtitle,
           icon: Icons.person,
           isDark: isDark,
         ),
-        const SizedBox(height: 12),
-        FantasyCard(
+        AppSpacing.gap12,
+        AppSurface(
           isDark: isDark,
-          padding: const EdgeInsets.all(20),
+          variant: AppSurfaceVariant.card,
+          padding: AppStyles.paddingLarge,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -46,35 +50,18 @@ class BasicInfoSection extends StatelessWidget {
                 validator: (v) =>
                     (v?.trim().isEmpty ?? true) ? AppStrings.enterName : null,
               ),
-              const SizedBox(height: 16),
+              AppSpacing.gap16,
               Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 8,
-                  horizontal: 6,
-                ),
+                padding: AppSpacing.levelStepperPanel,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      (isDark ? Colors.white : Colors.black).withOpacity(0.12),
-                      (isDark ? Colors.white : Colors.black).withOpacity(0.06),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(10),
+                  color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
+                  borderRadius: AppRadii.smallRadius,
                   border: Border.all(
                     color: (isDark ? Colors.white : Colors.black)
                         .withOpacity(0.18),
                     width: 1,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: (isDark ? Colors.black : Colors.white)
-                          .withOpacity(0.05),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
+                  
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -84,8 +71,7 @@ class BasicInfoSection extends StatelessWidget {
                     Flexible(
                       child: Text(
                         'Уровень',
-                        style: AppStyles.bodySmall(isDark).copyWith(
-                          fontSize: 12,
+                        style: textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: AppStyles.textSecondary(isDark),
                           height: 1.0,
@@ -96,12 +82,11 @@ class BasicInfoSection extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    AppSpacing.gap3,
                     Flexible(
                       child: Text(
                         '$level',
-                        style: AppStyles.body(isDark).copyWith(
-                          fontSize: 18,
+                        style: textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w900,
                           height: 1.0,
                           color: AppStyles.text(isDark),
@@ -109,7 +94,7 @@ class BasicInfoSection extends StatelessWidget {
                         textAlign: TextAlign.center,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    AppSpacing.gap2,
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -120,26 +105,19 @@ class BasicInfoSection extends StatelessWidget {
                             onTap: level > 1
                                 ? () => onLevelChanged(level - 1)
                                 : null,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: AppRadii.pillRadius,
                             child: Container(
                               width: 32,
                               height: 32,
-                              padding: const EdgeInsets.all(4),
+                              padding: AppSpacing.inkIconInsetMedium,
                               decoration: BoxDecoration(
-                                gradient: level > 1
-                                    ? LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [
-                                          AppStyles.primary.withOpacity(0.25),
-                                          AppStyles.primary.withOpacity(0.15),
-                                        ],
-                                      )
-                                    : null,
-                                borderRadius: BorderRadius.circular(20),
+                                color: level > 1
+                                    ? AppStyles.primaryAccent(isDark).withOpacity(0.18)
+                                    : Colors.transparent,
+                                borderRadius: AppRadii.pillRadius,
                                 border: Border.all(
                                   color: level > 1
-                                      ? AppStyles.primary.withOpacity(0.3)
+                                      ? AppStyles.primaryAccent(isDark).withOpacity(0.3)
                                       : AppStyles.steel.withOpacity(0.3),
                                   width: 1,
                                 ),
@@ -147,40 +125,33 @@ class BasicInfoSection extends StatelessWidget {
                               child: Icon(
                                 Icons.remove,
                                 color: level > 1
-                                    ? AppStyles.primary
+                                    ? AppStyles.primaryAccent(isDark)
                                     : AppStyles.textSecondary(isDark),
                                 size: 18,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        AppSpacing.w8,
                         Material(
                           color: Colors.transparent,
                           child: InkWell(
                             onTap: level < 20
                                 ? () => onLevelChanged(level + 1)
                                 : null,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: AppRadii.pillRadius,
                             child: Container(
                               width: 32,
                               height: 32,
-                              padding: const EdgeInsets.all(4),
+                              padding: AppSpacing.inkIconInsetMedium,
                               decoration: BoxDecoration(
-                                gradient: level < 20
-                                    ? LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [
-                                          AppStyles.primary.withOpacity(0.25),
-                                          AppStyles.primary.withOpacity(0.15),
-                                        ],
-                                      )
-                                    : null,
-                                borderRadius: BorderRadius.circular(20),
+                                color: level < 20
+                                    ? AppStyles.primaryAccent(isDark).withOpacity(0.18)
+                                    : Colors.transparent,
+                                borderRadius: AppRadii.pillRadius,
                                 border: Border.all(
                                   color: level < 20
-                                      ? AppStyles.primary.withOpacity(0.3)
+                                      ? AppStyles.primaryAccent(isDark).withOpacity(0.3)
                                       : AppStyles.steel.withOpacity(0.3),
                                   width: 1,
                                 ),
@@ -188,7 +159,7 @@ class BasicInfoSection extends StatelessWidget {
                               child: Icon(
                                 Icons.add,
                                 color: level < 20
-                                    ? AppStyles.primary
+                                    ? AppStyles.primaryAccent(isDark)
                                     : AppStyles.textSecondary(isDark),
                                 size: 18,
                               ),

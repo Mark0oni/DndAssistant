@@ -11,7 +11,8 @@ class JsonDecoder {
       if (raw == null) return fallback;
       final decoded = jsonDecode(raw);
       if (decoded is Map) {
-        return decoded.map((k, v) => MapEntry(k.toString(), (v as num).toInt()));
+        return decoded
+            .map((k, v) => MapEntry(k.toString(), (v as num).toInt()));
       }
     } catch (_) {
       // Игнорируем ошибки декодирования и возвращаем fallback
@@ -101,5 +102,3 @@ class JsonDecoder {
     return {};
   }
 }
-
-

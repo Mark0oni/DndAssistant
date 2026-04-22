@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/friend/friend_model.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
-import 'request_tile.dart';
+import '../../../core/widgets/app_surface.dart';
+import 'profile_collapsible_section_header.dart';
+import '../../shared/widgets/request_tile.dart';
 
 /// Карточка входящих заявок в друзья
 class IncomingRequestsCard extends StatefulWidget {
@@ -25,125 +27,32 @@ class _IncomingRequestsCardState extends State<IncomingRequestsCard> {
 
   @override
   Widget build(BuildContext context) {
-    return FantasyCard(
+    return AppSurface(
       isDark: widget.isDark,
-      padding: const EdgeInsets.all(16),
+      variant: AppSurfaceVariant.card,
+      padding: AppStyles.paddingMedium,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: () {
-              setState(() {
-                _isExpanded = !_isExpanded;
-              });
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppStyles.primary.withOpacity(widget.isDark ? 0.3 : 0.2),
-                        AppStyles.primary.withOpacity(widget.isDark ? 0.2 : 0.12),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppStyles.primary.withOpacity(0.3),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppStyles.primary.withOpacity(0.2),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Icon(Icons.inbox,
-                      color: AppStyles.primary, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    AppStrings.incomingRequests,
-                    style: AppStyles.titleMedium(widget.isDark).copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: AppStyles.primary,
-                      shadows: [
-                        Shadow(
-                          color: AppStyles.primary.withOpacity(0.3),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppStyles.primary.withOpacity(widget.isDark ? 0.3 : 0.2),
-                        AppStyles.primary.withOpacity(widget.isDark ? 0.2 : 0.12),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(
-                      color: AppStyles.primary.withOpacity(0.4),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppStyles.primary.withOpacity(0.2),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    '${widget.requests.length}',
-                    style: TextStyle(
-                      color: AppStyles.primary,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13,
-                      shadows: [
-                        Shadow(
-                          color: AppStyles.primary.withOpacity(0.3),
-                          blurRadius: 2,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  _isExpanded ? Icons.expand_less : Icons.expand_more,
-                  color: AppStyles.primary.withOpacity(0.7),
-                  size: 24,
-                ),
-              ],
-            ),
+          ProfileCollapsibleSectionHeader(
+            isDark: widget.isDark,
+            title: AppStrings.incomingRequests,
+            leadingIcon: Icons.inbox_outlined,
+            count: widget.requests.length,
+            expanded: _isExpanded,
+            onTap: () => setState(() => _isExpanded = !_isExpanded),
           ),
-            if (_isExpanded) ...[
-              const SizedBox(height: 12),
-              ...widget.requests.map((request) => RequestTile(
-                    request: request,
-                    isDark: widget.isDark,
-                    isIncoming: true,
-                  )),
-            ],
+          if (_isExpanded) ...[
+            AppSpacing.gap12,
+            ...widget.requests.map(
+              (request) => RequestTile(
+                request: request,
+                isDark: widget.isDark,
+                isIncoming: true,
+              ),
+            ),
           ],
+        ],
       ),
     );
   }

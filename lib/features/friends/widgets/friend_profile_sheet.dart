@@ -1,14 +1,81 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import '../../../domain/models/friend/friend_model.dart';
-import '../../../core/theme/app_styles.dart';
+import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_strings.dart';
-import '../../profile/widgets/avatar_widget.dart';
-import 'friend_info_row.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_styles.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_surface.dart';
+import '../../../core/widgets/expandable_section.dart';
+import '../../../domain/models/chat/conversation_ref.dart';
+import '../../../domain/models/friend/friend_model.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../providers/chat_inbox_provider.dart';
+import '../../../providers/friend_provider.dart';
+import '../../chat/screens/chat_screen.dart';
+import '../../profile/widgets/user_profile_details.dart';
+import '../../profile/widgets/user_profile_header.dart';
+import '../../profile/widgets/profile_stats_row.dart';
+import 'friend_presence_caption.dart';
 import 'remove_friend_button.dart';
 
-/// Модальный лист профиля друга
-class FriendProfileSheet extends StatelessWidget {
+/// Строка под ником: точка + полный текст статуса (время последнего визита и т.д.).
+class _FriendPresenceStrip extends StatelessWidget {
+  final Friend friend;
+  final bool isDark;
+
+  const _FriendPresenceStrip({
+    required this.friend,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final presence = friend.presence;
+    final statusColor = switch (presence) {
+      FriendPresence.online => AppStyles.success,
+      FriendPresence.away => AppStyles.warning,
+      FriendPresence.offline => AppStyles.textSecondary(isDark),
+    };
+    final statusText = friendPresenceCaption(friend);
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: statusColor,
+            shape: BoxShape.circle,
+          ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 280),
+          child: Text(
+            statusText,
+            style: textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: statusColor,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            softWrap: true,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Модальный лист профиля друга (оформление как карточка профиля).
+class FriendProfileSheet extends StatefulWidget {
   final Friend friend;
   final bool isDark;
 
@@ -18,315 +85,205 @@ class FriendProfileSheet extends StatelessWidget {
     required this.isDark,
   });
 
-  String _formatDate(DateTime date) {
-    final formatter = DateFormat('dd.MM.yyyy');
-    return formatter.format(date);
-  }
+  @override
+  State<FriendProfileSheet> createState() => _FriendProfileSheetState();
+}
+
+class _FriendProfileSheetState extends State<FriendProfileSheet> {
+  bool _detailsExpanded = false;
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final isDark = widget.isDark;
     final borderColor = isDark ? Colors.grey.shade700 : Colors.grey.shade300;
-    final bgGradient = isDark
-        ? [
-            Colors.grey.shade900,
-            Colors.grey.shade800.withOpacity(0.95),
-          ]
-        : [
-            Colors.grey.shade50,
-            Colors.white,
-          ];
+    final auth = context.watch<AuthProvider>();
+    final friendProvider = context.watch<FriendProvider>();
+    Friend? latestFriend;
+    for (final item in friendProvider.friends) {
+      if (item.id == widget.friend.id) {
+        latestFriend = item;
+        break;
+      }
+    }
+    final friend = latestFriend ?? widget.friend;
+    final me = auth.user;
+    final resolvedUserId =
+        me != null ? _extractFriendUserId(me.id, friend.id) : null;
+    final inbox = context.read<ChatInboxProvider>();
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      builder: (context, scrollController) {
-        return Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: bgGradient,
+    final isMaster = friend.role == AppStrings.master;
+
+    final hasExpandableContent =
+        (friend.realName != null && friend.realName!.trim().isNotEmpty) ||
+        friend.age != null ||
+        friend.createdAt != null;
+
+    final stats = <UserProfileStat>[
+      if (friend.mutualFriendsCount != null)
+        UserProfileStat(
+          label: AppStrings.mutualFriends,
+          value: friend.mutualFriendsCount!,
+        ),
+      if (friend.charactersCount != null)
+        UserProfileStat(
+          label: AppStrings.characters,
+          value: friend.charactersCount!,
+        ),
+    ];
+
+    final maxH = MediaQuery.sizeOf(context).height * 0.92;
+
+    return Material(
+      color: Colors.transparent,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxH),
+          child: ClipRRect(
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppRadii.large),
             ),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(28),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(isDark ? 0.4 : 0.1),
-                blurRadius: 24,
-                spreadRadius: 0,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              // Handle
-              Container(
-                margin: const EdgeInsets.only(top: 12),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: borderColor,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Expanded(
+            child: ColoredBox(
+              color: AppStyles.background(isDark),
+              child: SafeArea(
+                top: false,
                 child: SingleChildScrollView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.all(24),
+                  padding: AppSpacing.screen,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const SizedBox(height: 20),
-                      // Avatar с круглой рамкой
-                      Container(
-                        padding: const EdgeInsets.all(4),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        margin: AppSpacing.sheetHandleMarginTop,
+                        width: 40,
+                        height: 4,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: isDark
-                                ? [
-                                    Colors.grey.shade700,
-                                    Colors.grey.shade600,
-                                  ]
-                                : [
-                                    Colors.grey.shade300,
-                                    Colors.grey.shade200,
-                                  ],
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
+                          color: borderColor,
+                          borderRadius:
+                              const BorderRadius.all(Radius.circular(2)),
+                        ),
+                      ),
+                    ),
+                    AppSpacing.gap12,
+                    AppSurface(
+                      isDark: isDark,
+                      variant: AppSurfaceVariant.card,
+                      padding: AppSpacing.large,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          UserProfileHeader(
+                            isDark: isDark,
+                            username: friend.username,
+                            userId: resolvedUserId,
+                            isMaster: isMaster,
+                            avatarUrl: friend.avatarUrl,
+                            isUploadingAvatar: false,
+                            allowAvatarEdit: false,
+                            onAvatarTap: () {},
+                            allowEdit: false,
+                            onEditTap: () {},
+                            roles: friend.roles,
+                            experience: friend.experience,
+                            stats: stats,
+                            betweenUsernameAndRoles: _FriendPresenceStrip(
+                              friend: friend,
+                              isDark: isDark,
                             ),
-                          ],
-                        ),
-                        child: AvatarWidget(
-                          avatarUrl: friend.avatarUrl,
-                          username: friend.username,
-                          radius: 50,
-                          isMaster: friend.role == AppStrings.master,
-                          isDark: isDark,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      // Username
-                      Text(
-                        friend.username,
-                        style: AppStyles.titleMedium(isDark).copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 24,
-                          color: AppStyles.text(isDark),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      // Бейджи ролей и опыта
-                      if (friend.roles.isNotEmpty || friend.experience != null) ...[
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.center,
-                          children: [
-                            ...friend.roles.map((role) => Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        AppStyles.primary
-                                            .withOpacity(isDark ? 0.35 : 0.25),
-                                        AppStyles.primary
-                                            .withOpacity(isDark ? 0.25 : 0.15),
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: AppStyles.primary.withOpacity(0.5),
-                                      width: 1.5,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: AppStyles.primary.withOpacity(0.25),
-                                        blurRadius: 6,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        role == AppStrings.master
-                                            ? Icons.stars
-                                            : Icons.person_outline,
-                                        size: 16,
-                                        color: AppStyles.primary,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        role,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w800,
-                                          color: AppStyles.primary,
-                                          shadows: [
-                                            Shadow(
-                                              color: AppStyles.primary.withOpacity(0.3),
-                                              blurRadius: 2,
-                                              offset: const Offset(0, 1),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )),
-                            if (friend.experience != null &&
-                                friend.experience!.isNotEmpty)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      AppStyles.gold
-                                          .withOpacity(isDark ? 0.4 : 0.3),
-                                      AppStyles.gold
-                                          .withOpacity(isDark ? 0.3 : 0.2),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: AppStyles.gold.withOpacity(0.6),
-                                    width: 1.5,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppStyles.gold.withOpacity(0.25),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.star_outline,
-                                      size: 16,
-                                      color: AppStyles.gold,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      friend.experience!,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppStyles.gold,
-                                        shadows: [
-                                          Shadow(
-                                            color: AppStyles.gold.withOpacity(0.3),
-                                            blurRadius: 2,
-                                            offset: const Offset(0, 1),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                          ),
+                          if (hasExpandableContent) ...[
+                            AppSpacing.gap18,
+                            ExpandableSection(
+                              isExpanded: _detailsExpanded,
+                              onToggle: () => setState(
+                                () => _detailsExpanded = !_detailsExpanded,
+                              ),
+                              title: Text(
+                                AppStrings.details,
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: AppStyles.text(isDark),
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
+                              child: UserProfileDetails(
+                                isDark: isDark,
+                                realName: friend.realName,
+                                age: friend.age,
+                                createdAt: friend.createdAt,
+                              ),
+                            ),
                           ],
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                      // Info rows
-                      if (friend.realName != null && friend.realName!.isNotEmpty ||
-                          friend.age != null ||
-                          friend.createdAt != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppStyles.textSecondary(isDark)
-                                    .withOpacity(isDark ? 0.15 : 0.08),
-                                AppStyles.textSecondary(isDark)
-                                    .withOpacity(isDark ? 0.1 : 0.05),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: AppStyles.textSecondary(isDark)
-                                  .withOpacity(0.2),
-                              width: 1,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (friend.realName != null &&
-                                  friend.realName!.isNotEmpty) ...[
-                                FriendInfoRow(
-                                  icon: Icons.badge_outlined,
-                                  label: AppStrings.realName,
-                                  value: friend.realName!,
-                                  isDark: isDark,
-                                ),
-                                if (friend.age != null || friend.createdAt != null)
-                                  const SizedBox(height: 12),
-                              ],
-                              if (friend.age != null) ...[
-                                FriendInfoRow(
-                                  icon: Icons.cake_outlined,
-                                  label: AppStrings.age,
-                                  value: '${friend.age}',
-                                  isDark: isDark,
-                                ),
-                                if (friend.createdAt != null)
-                                  const SizedBox(height: 12),
-                              ],
-                              if (friend.createdAt != null)
-                                FriendInfoRow(
-                                  icon: Icons.calendar_today_outlined,
-                                  label: AppStrings.registrationDate,
-                                  value: _formatDate(friend.createdAt!),
-                                  isDark: isDark,
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                      // Remove friend button
-                      const SizedBox(height: 8),
-                      RemoveFriendButton(
-                        friendId: friend.id,
-                        isDark: isDark,
+                        ],
                       ),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
+                    ),
+                    AppSpacing.gap16,
+                    if (me != null && resolvedUserId != null)
+                      StreamBuilder<void>(
+                        stream: inbox.updates,
+                        builder: (_, __) {
+                          final unread = inbox.unreadForFriend(resolvedUserId);
+                          final unreadSuffix =
+                              unread > 0 ? ' ($unread)' : '';
+                          return AppButton(
+                            label:
+                                '${AppStrings.friendProfileSendMessage}$unreadSuffix',
+                            icon: Icons.chat_bubble_outline,
+                            isFullWidth: true,
+                            type: AppButtonType.positive,
+                            onPressed: () {
+                              Navigator.pop(context);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ChatScreen(
+                                    conversation: ConversationRef.dm(
+                                      userIdA: me.id,
+                                      userIdB: resolvedUserId,
+                                    ),
+                                    memberUserIds: [me.id, resolvedUserId],
+                                    title: friend.username,
+                                    dmPeerUserId: resolvedUserId,
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    AppSpacing.gap8,
+                    RemoveFriendButton(
+                      friendId: widget.friend.id,
+                      isDark: isDark,
+                    ),
+                    AppSpacing.gap12,
+                  ],
+                ),
                 ),
               ),
-            ],
+            ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
+}
+
+int? _extractFriendUserId(int myId, String friendId) {
+  final raw = friendId.trim();
+  final direct = int.tryParse(raw);
+  if (direct != null) return direct;
+
+  final parts = raw
+      .split('_')
+      .map((p) => int.tryParse(p))
+      .whereType<int>()
+      .toList();
+  if (parts.isEmpty) return null;
+  if (parts.length == 1) return parts.first;
+  if (parts[0] == myId && parts.length >= 2) return parts[1];
+  if (parts.length >= 2 && parts[1] == myId) return parts[0];
+  return parts.last;
 }

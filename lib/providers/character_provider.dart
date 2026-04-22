@@ -10,8 +10,25 @@ class CharacterProvider extends BaseProvider {
   int? _userId;
 
   List<Character> _characters = [];
+  bool _isInitialLoading = false;
+  bool _isRefreshing = false;
+  DateTime? _lastFetchedAt;
 
-  List<Character> get characters => _characters;
+  List<Character> get characters {
+    final sorted = List<Character>.from(_characters);
+    sorted.sort(_compareCharacters);
+    return sorted;
+  }
+  bool get isInitialLoading => _isInitialLoading;
+  bool get isRefreshing => _isRefreshing;
+  DateTime? get lastFetchedAt => _lastFetchedAt;
+
+  int _compareCharacters(Character a, Character b) {
+    if (a.isFavorite != b.isFavorite) {
+      return a.isFavorite ? -1 : 1;
+    }
+    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  }
 
   void setUserId(int? userId) {
     if (_userId != userId) {
@@ -22,16 +39,32 @@ class CharacterProvider extends BaseProvider {
     }
   }
 
-  Future<void> loadAll() async {
-    await executeWithLoading(() async {
+  Future<void> loadAll({bool force = false}) async {
+    if (!force && _isFresh(_lastFetchedAt)) return;
+    final firstLoad = _characters.isEmpty;
+    _setLoadingPhase(firstLoad: firstLoad, loading: true);
+    try {
+      clearError();
       _characters = await _repo.getAll();
-    });
+      _lastFetchedAt = DateTime.now();
+      notifyListeners();
+    } catch (e) {
+      setError(e.toString());
+    } finally {
+      _setLoadingPhase(firstLoad: firstLoad, loading: false);
+    }
+  }
+
+  Future<void> ensureFresh({Duration maxAge = const Duration(seconds: 20)}) async {
+    if (_isFresh(_lastFetchedAt, maxAge: maxAge)) return;
+    await loadAll(force: true);
   }
 
   Future<bool> add(Character character) async {
     final created = await execute(() async {
       final result = await _repo.create(character);
       _characters.add(result);
+      _lastFetchedAt = DateTime.now();
       notifyListeners();
       return result;
     });
@@ -45,6 +78,7 @@ class CharacterProvider extends BaseProvider {
       if (index != -1) {
         _characters[index] = character;
       }
+      _lastFetchedAt = DateTime.now();
       notifyListeners();
       return character;
     });
@@ -67,6 +101,7 @@ class CharacterProvider extends BaseProvider {
       if (index != -1) {
         _characters[index] = updatedCharacter;
       }
+      _lastFetchedAt = DateTime.now();
       notifyListeners();
       return true;
     });
@@ -96,6 +131,7 @@ class CharacterProvider extends BaseProvider {
       } else {
         _characters.add(created);
       }
+      _lastFetchedAt = DateTime.now();
 
       notifyListeners();
       return true;
@@ -120,6 +156,7 @@ class CharacterProvider extends BaseProvider {
 
       await _repo.delete(id);
       _characters.removeWhere((c) => c.id == id);
+      _lastFetchedAt = DateTime.now();
       notifyListeners();
       return true;
     });
@@ -239,6 +276,9 @@ class CharacterProvider extends BaseProvider {
           ? _parseDateTime(serverData['updated_at'])
           : DateTime.now().millisecondsSinceEpoch,
       'isFavorite': serverData['is_favorite'] ?? 0,
+      'portraitUrl': serverData['portrait_url'] ??
+          serverData['portraitUrl'] ??
+          serverData['avatar_url'],
     };
   }
 
@@ -254,5 +294,26 @@ class CharacterProvider extends BaseProvider {
       }
     }
     return 0;
+  }
+
+  bool _isFresh(DateTime? moment, {Duration maxAge = const Duration(seconds: 20)}) {
+    if (moment == null) return false;
+    return DateTime.now().difference(moment) <= maxAge;
+  }
+
+  void _setLoadingPhase({required bool firstLoad, required bool loading}) {
+    var changed = false;
+    if (firstLoad) {
+      if (_isInitialLoading != loading) {
+        _isInitialLoading = loading;
+        changed = true;
+      }
+    } else {
+      if (_isRefreshing != loading) {
+        _isRefreshing = loading;
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
   }
 }

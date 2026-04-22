@@ -8,7 +8,8 @@ export 'fantasy_decorations.dart';
 export 'favorite_star_button.dart';
 export 'loading_widget.dart';
 export 'section_header.dart';
-// Game widgets
+export 'section_toolbar.dart';
+// Виджеты игровых экранов (сессии)
 export '../../features/sessions/widgets/join_by_code_dialog.dart';
 export '../../features/sessions/widgets/player_sessions_card.dart';
 export '../../features/sessions/widgets/session_tile.dart';

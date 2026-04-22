@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_styles.dart';
+import '../../../core/theme/app_spacing.dart';
 
 /// Переиспользуемый dropdown для фильтров
 class ReferenceFilterDropdown<T> extends StatelessWidget {
@@ -21,12 +22,12 @@ class ReferenceFilterDropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: AppSpacing.horizontalSmall,
       decoration: BoxDecoration(
         color: AppStyles.card(isDark),
         borderRadius: AppStyles.borderRadiusSmallValue,
         border: Border.all(
-          color: AppStyles.primary.withOpacity(0.3),
+          color: AppStyles.primaryAccent(isDark).withOpacity(0.3),
           width: 1,
         ),
       ),

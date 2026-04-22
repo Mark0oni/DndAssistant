@@ -3,8 +3,11 @@ import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
+    // START: FlutterFire Configuration
+    id("com.google.gms.google-services")
+    // END: FlutterFire Configuration
     id("kotlin-android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    // Плагин Flutter Gradle — после плагинов Android и Kotlin.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -30,10 +33,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // TODO: задайте свой applicationId (см. https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.dnd"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        // Ниже minSdk/targetSdk/version — при необходимости измените под проект.
+        // См. также: https://flutter.dev/to/review-gradle-config
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

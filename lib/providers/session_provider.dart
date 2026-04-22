@@ -6,10 +6,14 @@ import '../domain/models/session/session_message_model.dart';
 import '../domain/models/session/session_journal_model.dart';
 import '../data/repositories/session_repository.dart';
 import '../data/repositories/character_repository.dart';
+import '../data/repositories/chat/firestore_chat_repository.dart';
 import '../core/base_provider.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/error_handler.dart';
+import '../services/in_app_notifications/in_app_notifications_scheduler.dart';
 import 'character_provider.dart';
+import '../domain/models/chat/conversation_ref.dart';
+import '../domain/models/chat/conversation_settings.dart';
 
 class SessionProvider extends BaseProvider {
   final SessionRepository _repo = SessionRepository();
@@ -17,27 +21,75 @@ class SessionProvider extends BaseProvider {
 
   List<Session> _sessions = [];
   List<Session> _availableSessions = [];
+  DateTime? _lastSessionsFetchedAt;
+  DateTime? _lastAvailableFetchedAt;
+  bool _isInitialLoading = false;
+  bool _isRefreshing = false;
+  int _sessionsRequestVersion = 0;
+  int _availableRequestVersion = 0;
+  int _sessionDataRevision = 0;
 
   List<Session> get sessions => _sessions;
   List<Session> get availableSessions => _availableSessions;
+  bool get isInitialLoading => _isInitialLoading;
+  bool get isRefreshing => _isRefreshing;
+  DateTime? get lastSessionsFetchedAt => _lastSessionsFetchedAt;
+  DateTime? get lastAvailableFetchedAt => _lastAvailableFetchedAt;
+  int get sessionDataRevision => _sessionDataRevision;
 
-  Future<void> loadSessions() async {
+  Future<void> loadSessions({bool force = false}) async {
+    if (!force && _isFresh(_lastSessionsFetchedAt)) return;
+    final int requestVersion = ++_sessionsRequestVersion;
+    final bool firstLoad = _sessions.isEmpty;
+    _setLoadingPhase(firstLoad: firstLoad, loading: true);
     try {
       clearError();
-      _sessions = await _repo.getSessions();
+      final next = await _repo.getSessions();
+      if (requestVersion != _sessionsRequestVersion) return;
+      _sessions = next;
+      _lastSessionsFetchedAt = DateTime.now();
       notifyListeners();
     } catch (e) {
       setError(ErrorHandler.message(e));
+    } finally {
+      if (requestVersion == _sessionsRequestVersion) {
+        _setLoadingPhase(firstLoad: firstLoad, loading: false);
+      }
     }
   }
 
-  Future<void> loadAvailableSessions() async {
+  Future<void> loadAvailableSessions({bool force = false}) async {
+    if (!force && _isFresh(_lastAvailableFetchedAt)) return;
+    final int requestVersion = ++_availableRequestVersion;
+    final bool firstLoad = _availableSessions.isEmpty;
+    _setLoadingPhase(firstLoad: firstLoad, loading: true);
     try {
       clearError();
-      _availableSessions = await _repo.getAvailableSessions();
+      final next = await _repo.getAvailableSessions();
+      if (requestVersion != _availableRequestVersion) return;
+      _availableSessions = next;
+      _lastAvailableFetchedAt = DateTime.now();
       notifyListeners();
     } catch (e) {
       setError(ErrorHandler.message(e));
+    } finally {
+      if (requestVersion == _availableRequestVersion) {
+        _setLoadingPhase(firstLoad: firstLoad, loading: false);
+      }
+    }
+  }
+
+  Future<void> ensureFresh({Duration maxAge = const Duration(seconds: 20)}) async {
+    final now = DateTime.now();
+    final sessionsFresh = _lastSessionsFetchedAt != null &&
+        now.difference(_lastSessionsFetchedAt!) <= maxAge;
+    final availableFresh = _lastAvailableFetchedAt != null &&
+        now.difference(_lastAvailableFetchedAt!) <= maxAge;
+    if (!sessionsFresh) {
+      await loadSessions(force: true);
+    }
+    if (!availableFresh) {
+      await loadAvailableSessions(force: true);
     }
   }
 
@@ -45,6 +97,7 @@ class SessionProvider extends BaseProvider {
     required String name,
     String? description,
     required bool allowJoinByCode,
+    bool showRoleLevelInChatMessages = true,
   }) async {
     final result = await executeWithLoading(() async {
       final session = await _repo.createSession(
@@ -59,7 +112,19 @@ class SessionProvider extends BaseProvider {
       }
 
       // Фоновая синхронизация (подтянет актуальные поля и порядок).
-      unawaited(loadSessions());
+      unawaited(loadSessions(force: true));
+
+      // Настройки чата кампании в Firestore (по возможности).
+      try {
+        final chatRepo = FirestoreChatRepository();
+        await chatRepo.ensureConversationExists(
+          conversation: ConversationRef.campaign(sessionId: session.id),
+          memberUserIds: [session.masterId],
+          settings: ConversationSettings(
+            showRoleLevelInMessages: showRoleLevelInChatMessages,
+          ),
+        );
+      } catch (_) {}
       return session;
     });
     return result;
@@ -78,7 +143,7 @@ class SessionProvider extends BaseProvider {
         description: description,
         allowJoinByCode: allowJoinByCode,
       );
-      await loadSessions();
+      await loadSessions(force: true);
       return true;
     });
     return result != null;
@@ -89,7 +154,8 @@ class SessionProvider extends BaseProvider {
       await _repo.deleteSession(id);
       // Оптимистично удаляем из локального списка сразу, чтобы UI обновился мгновенно.
       final nextSessions = _sessions.where((s) => s.id != id).toList();
-      final nextAvailable = _availableSessions.where((s) => s.id != id).toList();
+      final nextAvailable =
+          _availableSessions.where((s) => s.id != id).toList();
       final changed = nextSessions.length != _sessions.length ||
           nextAvailable.length != _availableSessions.length;
       _sessions = nextSessions;
@@ -97,8 +163,9 @@ class SessionProvider extends BaseProvider {
       if (changed) notifyListeners();
 
       // Фоновая синхронизация с сервером (на случай если что-то еще изменилось).
-      unawaited(loadSessions());
-      unawaited(loadAvailableSessions());
+      unawaited(loadSessions(force: true));
+      unawaited(loadAvailableSessions(force: true));
+      InAppNotificationsScheduler.instance.schedule();
       return true;
     });
     return result != null;
@@ -113,6 +180,7 @@ class SessionProvider extends BaseProvider {
         sessionId: sessionId,
         friendId: friendId,
       );
+      InAppNotificationsScheduler.instance.schedule();
       return true;
     });
     return result != null;
@@ -121,8 +189,9 @@ class SessionProvider extends BaseProvider {
   Future<bool> joinSession(String inviteCode) async {
     final result = await execute(() async {
       await _repo.joinSession(inviteCode);
-      await loadSessions();
-      await loadAvailableSessions();
+      await loadSessions(force: true);
+      await loadAvailableSessions(force: true);
+      InAppNotificationsScheduler.instance.schedule();
       return true;
     });
     return result != null;
@@ -131,8 +200,9 @@ class SessionProvider extends BaseProvider {
   Future<bool> joinSessionById(int sessionId) async {
     final result = await execute(() async {
       await _repo.joinSessionById(sessionId);
-      await loadSessions();
-      await loadAvailableSessions();
+      await loadSessions(force: true);
+      await loadAvailableSessions(force: true);
+      InAppNotificationsScheduler.instance.schedule();
       return true;
     });
     return result != null;
@@ -153,8 +223,9 @@ class SessionProvider extends BaseProvider {
 
       // Синхронизируемся с сервером в фоне (и обновляем доступные, т.к. после выхода
       // сессия может стать доступной по коду/дружбе).
-      unawaited(loadSessions());
-      unawaited(loadAvailableSessions());
+      unawaited(loadSessions(force: true));
+      unawaited(loadAvailableSessions(force: true));
+      InAppNotificationsScheduler.instance.schedule();
       return true;
     });
     return result != null;
@@ -169,6 +240,9 @@ class SessionProvider extends BaseProvider {
         sessionId: sessionId,
         participantId: participantId,
       );
+      _bumpSessionRevision();
+      unawaited(loadSessions(force: true));
+      unawaited(loadAvailableSessions(force: true));
       return true;
     });
     return result != null;
@@ -212,6 +286,8 @@ class SessionProvider extends BaseProvider {
         ac: ac,
         initiative: initiative,
       );
+      _bumpSessionRevision();
+      unawaited(loadSessions(force: true));
       return true;
     });
     return result != null;
@@ -228,6 +304,7 @@ class SessionProvider extends BaseProvider {
         participantId: participantId,
         action: action,
       );
+      _bumpSessionRevision();
       return true;
     });
     return result != null;
@@ -236,6 +313,7 @@ class SessionProvider extends BaseProvider {
   Future<bool> nextTurn(int sessionId) async {
     final result = await execute(() async {
       await _repo.nextTurn(sessionId);
+      _bumpSessionRevision();
       return true;
     });
     return result != null;
@@ -252,6 +330,7 @@ class SessionProvider extends BaseProvider {
         participantId: participantId,
         newHp: newHp,
       );
+      _bumpSessionRevision();
       return true;
     });
     return result != null;
@@ -282,6 +361,8 @@ class SessionProvider extends BaseProvider {
         participantId: participantId,
         characterId: serverCharacterId,
       );
+      _bumpSessionRevision();
+      unawaited(loadSessions(force: true));
       return true;
     });
     return result != null;
@@ -296,6 +377,8 @@ class SessionProvider extends BaseProvider {
         sessionId: sessionId,
         participantId: participantId,
       );
+      _bumpSessionRevision();
+      unawaited(loadSessions(force: true));
       return true;
     });
     return result != null;
@@ -351,6 +434,8 @@ class SessionProvider extends BaseProvider {
         sessionId: sessionId,
         isReady: isReady,
       );
+      _bumpSessionRevision();
+      unawaited(loadSessions(force: true));
       return true;
     });
     return result != null;
@@ -360,6 +445,8 @@ class SessionProvider extends BaseProvider {
   Future<bool> startGame(int sessionId) async {
     final result = await execute(() async {
       await _repo.startGame(sessionId);
+      _bumpSessionRevision();
+      unawaited(loadSessions(force: true));
       return true;
     });
     return result != null;
@@ -368,6 +455,8 @@ class SessionProvider extends BaseProvider {
   Future<bool> endCombat(int sessionId) async {
     final result = await execute(() async {
       await _repo.endCombat(sessionId);
+      _bumpSessionRevision();
+      unawaited(loadSessions(force: true));
       return true;
     });
     return result != null;
@@ -397,5 +486,31 @@ class SessionProvider extends BaseProvider {
       return true;
     });
     return result != null;
+  }
+
+  bool _isFresh(DateTime? moment, {Duration maxAge = const Duration(seconds: 20)}) {
+    if (moment == null) return false;
+    return DateTime.now().difference(moment) <= maxAge;
+  }
+
+  void _setLoadingPhase({required bool firstLoad, required bool loading}) {
+    var changed = false;
+    if (firstLoad) {
+      if (_isInitialLoading != loading) {
+        _isInitialLoading = loading;
+        changed = true;
+      }
+    } else {
+      if (_isRefreshing != loading) {
+        _isRefreshing = loading;
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  void _bumpSessionRevision() {
+    _sessionDataRevision++;
+    notifyListeners();
   }
 }

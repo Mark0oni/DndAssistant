@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/constants/reference_filter_data.dart';
 import '../../../core/constants/reference_constants.dart';
@@ -66,7 +67,7 @@ class _ReferenceFiltersWidgetState extends State<ReferenceFiltersWidget> {
               : null,
         ),
         if (_hasFilters()) ...[
-          const SizedBox(height: 12),
+          AppSpacing.gap12,
           _buildFilters(),
         ],
       ],

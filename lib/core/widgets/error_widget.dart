@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_styles.dart';
 import '../constants/app_strings.dart';
+import 'app_button.dart';
 import 'fantasy_decorations.dart';
 
 /// Виджет для отображения ошибки с возможностью повтора
@@ -36,26 +37,13 @@ class ErrorDisplayWidget extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppStyles.error.withOpacity(themeIsDark ? 0.25 : 0.2),
-                      AppStyles.error.withOpacity(themeIsDark ? 0.15 : 0.12),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppStyles.error.withOpacity(themeIsDark ? 0.16 : 0.10),
+                  borderRadius: AppStyles.borderRadiusLargeValue,
                   border: Border.all(
                     color: AppStyles.error.withOpacity(0.4),
                     width: 2,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppStyles.error.withOpacity(0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  
                 ),
                 child: Icon(
                   icon,
@@ -71,34 +59,15 @@ class ErrorDisplayWidget extends StatelessWidget {
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: AppStyles.error,
-                  shadows: [
-                    Shadow(
-                      color: AppStyles.error.withOpacity(0.3),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
                 ),
               ),
               if (onRetry != null) ...[
                 const SizedBox(height: 32),
-                ElevatedButton.icon(
+                AppButton(
+                  label: AppStrings.retry,
+                  icon: Icons.refresh,
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text(AppStrings.retry),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppStyles.error,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 16,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: AppStyles.borderRadiusRoundValue,
-                    ),
-                    elevation: 4,
-                    shadowColor: AppStyles.error.withOpacity(0.4),
-                  ),
+                  type: AppButtonType.destructive,
                 ),
               ],
             ],

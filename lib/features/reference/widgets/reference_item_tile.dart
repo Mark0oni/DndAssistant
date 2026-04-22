@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/reference/reference_item_model.dart';
 import '../../../core/theme/app_styles.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_chip.dart';
+import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/app_surface.dart';
 
 /// Виджет элемента справочника в списке
 class ReferenceItemTile extends StatelessWidget {
@@ -18,73 +22,46 @@ class ReferenceItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
+      padding: AppSpacing.padBottom12,
+      child: AppTile(
+        isDark: isDark,
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                (isDark ? Colors.white : Colors.black).withOpacity(0.12),
-                (isDark ? Colors.white : Colors.black).withOpacity(0.06),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: (isDark ? Colors.white : Colors.black).withOpacity(0.18),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: (isDark ? Colors.black : Colors.white).withOpacity(0.05),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
+        variant: AppSurfaceVariant.subtle,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              item.name,
+              style: AppStyles.titleMedium(isDark).copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                height: 1.3,
               ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Название элемента
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (item.description.isNotEmpty) ...[
+              AppStyles.spacingHeightMedium,
               Text(
-                item.name,
-                style: AppStyles.titleMedium(isDark).copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  height: 1.3,
+                item.description,
+                style: AppStyles.bodySmall(isDark).copyWith(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: AppStyles.textSecondary(isDark),
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              // Описание
-              if (item.description.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  item.description,
-                  style: AppStyles.bodySmall(isDark).copyWith(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: AppStyles.textSecondary(isDark),
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-              // Теги с метаданными
-              if (_hasMetadata()) ...[
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _buildMetadataChips(),
-                ),
-              ],
             ],
-          ),
+            if (_hasMetadata()) ...[
+              AppStyles.spacingSmall,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _buildMetadataChips(),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -139,51 +116,6 @@ class ReferenceItemTile extends StatelessWidget {
   }
 
   Widget _buildMetadataChip(String label, String value) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppStyles.primary.withOpacity(isDark ? 0.25 : 0.18),
-            AppStyles.primary.withOpacity(isDark ? 0.15 : 0.1),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppStyles.primary.withOpacity(0.4),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppStyles.primary.withOpacity(0.15),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$label: ',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppStyles.primary.withOpacity(0.9),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: AppStyles.primary,
-            ),
-          ),
-        ],
-      ),
-    );
+    return AppChip(isDark: isDark, label: label, value: value);
   }
 }

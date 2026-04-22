@@ -11,7 +11,7 @@ class DbConstants {
   static const String tableReferenceFavorites = 'reference_favorites';
 
   // Версия БД
-  static const int dbVersion = 9;
+  static const int dbVersion = 10;
 
   // SQL для создания таблицы characters
   static const String createCharactersTable = '''
@@ -58,7 +58,10 @@ class DbConstants {
       spellcastingAbility TEXT,
 
       createdAt INTEGER NOT NULL,
-      updatedAt INTEGER NOT NULL
+      updatedAt INTEGER NOT NULL,
+
+      isFavorite INTEGER DEFAULT 0,
+      portraitUrl TEXT
     )
   ''';
 
@@ -158,4 +161,5 @@ class DbConstants {
   static const String colSpellcastingAbility = 'spellcastingAbility';
   static const String colCreatedAt = 'createdAt';
   static const String colUpdatedAt = 'updatedAt';
+  static const String colPortraitUrl = 'portraitUrl';
 }

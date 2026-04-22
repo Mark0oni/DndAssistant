@@ -4,12 +4,11 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/character_provider.dart';
 import '../../../providers/friend_provider.dart';
 import '../../../providers/theme_provider.dart';
-import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/widgets/section_header.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../domain/models/friend/friend_model.dart';
-import '../../../features/characters/screens/character_create_edit_screen.dart';
+import '../../characters/screens/character_create_edit_screen.dart';
 import '../widgets/user_profile_card.dart';
 import '../widgets/characters_detail_card.dart';
 import '../widgets/add_friend_dialog.dart';
@@ -30,7 +29,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<CharacterProvider>().loadAll();
-      context.read<FriendProvider>().loadAll();
+      context.read<FriendProvider>().ensureFresh();
     });
   }
 
@@ -47,6 +46,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final isDark = context.watch<ThemeProvider>().isDark;
     final auth = context.watch<AuthProvider>();
+    final friendsCount = context.select<FriendProvider, int>(
+      (p) => p.friends.length,
+    );
+    final charactersCount = context.select<CharacterProvider, int>(
+      (p) => p.characters.length,
+    );
     final isMaster = auth.isMaster;
     final isPlayer = auth.isPlayer;
 
@@ -56,13 +61,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SectionHeader(
-              title: AppStrings.profile,
-              subtitle: AppStrings.profileSubtitle,
-              icon: Icons.person,
-              isDark: isDark,
-            ),
-            const SizedBox(height: 12),
             UserProfileCard(
               isDark: isDark,
               username: auth.user?.username ?? '',
@@ -71,46 +69,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
               roles: auth.user?.roles ?? [],
               experience: auth.user?.experience,
               isMaster: isMaster,
+              allowEdit: false,
+              allowAvatarEdit: true,
+              friendsCount: friendsCount,
+              charactersCount: charactersCount,
             ),
             if (isPlayer) ...[
-              const SizedBox(height: 20),
-              SectionHeader(
-                title: AppStrings.characters,
-                subtitle: AppStrings.charactersSubtitle,
-                icon: Icons.people,
+              AppSpacing.gap20,
+              CharactersDetailCard(
                 isDark: isDark,
-                trailing: FantasyIconButton(
-                  icon: Icons.add,
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const CharacterCreateEditScreen(),
-                      ),
-                    );
-                  },
-                  tooltip: AppStrings.addTooltip,
-                  isDark: isDark,
-                ),
+                onAddCharacter: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const CharacterCreateEditScreen(),
+                    ),
+                  );
+                },
               ),
-              const SizedBox(height: 12),
-              CharactersDetailCard(isDark: isDark),
             ],
-            const SizedBox(height: 20),
-            SectionHeader(
-              title: AppStrings.friends,
-              subtitle: AppStrings.friendsSubtitle,
-              icon: Icons.people,
+            AppSpacing.gap20,
+            FriendsListCard(
               isDark: isDark,
-              trailing: FantasyIconButton(
-                icon: Icons.add,
-                onPressed: () => _showAddFriendDialog(isDark),
-                tooltip: AppStrings.addFriend,
-                isDark: isDark,
-              ),
+              onAddFriend: () => _showAddFriendDialog(isDark),
             ),
-            const SizedBox(height: 12),
-            FriendsListCard(isDark: isDark),
+            Consumer<FriendProvider>(
+              builder: (context, friendProvider, _) {
+                final hasPartialError = friendProvider.friendsPartialError != null ||
+                    friendProvider.incomingPartialError != null ||
+                    friendProvider.outgoingPartialError != null;
+                if (!hasPartialError) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppStyles.warning.withOpacity(isDark ? 0.18 : 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppStyles.warning.withOpacity(0.35),
+                        width: 1,
+                      ),
+                    ),
+                    child: Text(
+                      AppStrings.partialDataWarning,
+                      style: AppStyles.bodySmall(isDark).copyWith(
+                        color: AppStyles.warning,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
             Consumer<FriendProvider>(
               builder: (context, friendProvider, _) {
                 final pendingIncoming = friendProvider.incomingRequests
@@ -130,14 +141,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 return Column(
                   children: [
                     if (hasIncoming) ...[
-                      const SizedBox(height: 20),
+                      AppSpacing.gap20,
                       IncomingRequestsCard(
                         isDark: isDark,
                         requests: pendingIncoming,
                       ),
                     ],
                     if (hasOutgoing) ...[
-                      const SizedBox(height: 20),
+                      AppSpacing.gap20,
                       OutgoingRequestsCard(
                         isDark: isDark,
                         requests: pendingOutgoing,

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/character/character_model.dart';
 import '../../../domain/models/session/session_participant_model.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_button.dart';
 
 /// Красивая карточка персонажа для лобби сессии (в стиле CharacterDetailTile)
 class SessionCharacterCard extends StatelessWidget {
@@ -26,17 +29,18 @@ class SessionCharacterCard extends StatelessWidget {
     this.isOwnCharacter = false,
   });
 
-  Color _getHpColor(int current, int max) {
+  Color _getHpColor(int current, int max, bool isDark) {
     final percentage = current / max;
     if (percentage > 0.5) return AppStyles.success;
     if (percentage > 0.25) return AppStyles.warning;
-    return AppStyles.error;
+    return AppStyles.gameHighlightRed(isDark);
   }
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final characterName = character.name;
-    final hpColor = _getHpColor(character.currentHp, character.maxHp);
+    final hpColor = _getHpColor(character.currentHp, character.maxHp, isDark);
 
     final abilityLabels = {
       'str': 'СИЛ',
@@ -57,35 +61,12 @@ class SessionCharacterCard extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               borderRadius: AppStyles.borderRadiusLargeValue,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppStyles.card(isDark),
-                  AppStyles.card(isDark).withOpacity(0.95),
-                ],
-              ),
+              color: AppStyles.card(isDark),
               border: isMaster
                   ? Border.all(
                       color: AppStyles.gold,
                       width: 3,
                     )
-                  : null,
-              boxShadow: isMaster
-                  ? [
-                      BoxShadow(
-                        color: AppStyles.gold.withOpacity(0.5),
-                        blurRadius: 16,
-                        spreadRadius: 2,
-                        offset: const Offset(0, 4),
-                      ),
-                      BoxShadow(
-                        color: AppStyles.gold.withOpacity(0.3),
-                        blurRadius: 8,
-                        spreadRadius: 1,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
                   : null,
             ),
             child: Padding(
@@ -94,29 +75,15 @@ class SessionCharacterCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    margin: EdgeInsets.only(
-                        bottom: AppStyles.spacingHeightXLarge.height!),
+                    margin: AppSpacing.marginBottom24,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppStyles.primary.withOpacity(isDark ? 0.15 : 0.1),
-                          AppStyles.primary.withOpacity(isDark ? 0.1 : 0.06),
-                        ],
-                      ),
+                      color: AppStyles.sectionLeadIconBackground(isDark),
                       borderRadius: AppStyles.borderRadiusLargeValue,
                       border: Border.all(
-                        color: AppStyles.primary.withOpacity(0.2),
+                        color: AppStyles.sectionLeadIconBorder(isDark),
                         width: 1.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppStyles.primary.withOpacity(0.15),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      
                     ),
                     child: Padding(
                       padding: AppStyles.paddingLarge,
@@ -128,7 +95,8 @@ class SessionCharacterCard extends StatelessWidget {
                               CustomPaint(
                                 size: const Size(16, 32),
                                 painter: OrnamentPainter(
-                                  color: AppStyles.primary.withOpacity(0.5),
+                                  color: AppStyles.sectionLeadIconTint(isDark)
+                                      .withOpacity(0.55),
                                 ),
                               ),
                               AppStyles.spacingWidthLarge,
@@ -146,14 +114,6 @@ class SessionCharacterCard extends StatelessWidget {
                                                     isDark)
                                                 .copyWith(
                                               height: 1.2,
-                                              shadows: [
-                                                Shadow(
-                                                  color: AppStyles.primary
-                                                      .withOpacity(0.4),
-                                                  blurRadius: 6,
-                                                  offset: const Offset(0, 2),
-                                                ),
-                                              ],
                                             ),
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
@@ -161,38 +121,20 @@ class SessionCharacterCard extends StatelessWidget {
                                           ),
                                         ),
                                         if (isMaster) ...[
-                                          const SizedBox(width: 8),
+                                          AppSpacing.w8,
                                           Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
+                                            padding: AppSpacing.pillBadgeTight,
                                             decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                begin: Alignment.topLeft,
-                                                end: Alignment.bottomRight,
-                                                colors: [
-                                                  AppStyles.gold
-                                                      .withOpacity(0.3),
-                                                  AppStyles.gold
-                                                      .withOpacity(0.2),
-                                                ],
-                                              ),
+                                              color: AppStyles.gold
+                                                  .withOpacity(0.18),
                                               borderRadius:
-                                                  BorderRadius.circular(8),
+                                                  AppRadii.smallRadius,
                                               border: Border.all(
                                                 color: AppStyles.gold
                                                     .withOpacity(0.6),
                                                 width: 1.5,
                                               ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: AppStyles.gold
-                                                      .withOpacity(0.3),
-                                                  blurRadius: 4,
-                                                  offset: const Offset(0, 2),
-                                                ),
-                                              ],
+                                              
                                             ),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
@@ -202,11 +144,10 @@ class SessionCharacterCard extends StatelessWidget {
                                                   size: 14,
                                                   color: AppStyles.gold,
                                                 ),
-                                                const SizedBox(width: 4),
+                                                AppSpacing.w4,
                                                 Text(
                                                   'Мастер',
-                                                  style: TextStyle(
-                                                    fontSize: 11,
+                                                  style: textTheme.labelSmall?.copyWith(
                                                     fontWeight: FontWeight.w800,
                                                     color: AppStyles.gold,
                                                     letterSpacing: 0.5,
@@ -234,7 +175,8 @@ class SessionCharacterCard extends StatelessWidget {
                               CustomPaint(
                                 size: const Size(16, 32),
                                 painter: OrnamentPainter(
-                                  color: AppStyles.primary.withOpacity(0.5),
+                                  color: AppStyles.sectionLeadIconTint(isDark)
+                                      .withOpacity(0.55),
                                 ),
                               ),
                             ],
@@ -248,7 +190,7 @@ class SessionCharacterCard extends StatelessWidget {
                             children: [
                               FantasyBadge(
                                 text: character.characterClass,
-                                color: AppStyles.primary,
+                                color: AppStyles.primaryAccent(isDark),
                                 isDark: isDark,
                                 padding: AppStyles.paddingHorizontalBadge,
                                 borderRadius: 12,
@@ -258,12 +200,7 @@ class SessionCharacterCard extends StatelessWidget {
                                 width: 6,
                                 height: 6,
                                 decoration: BoxDecoration(
-                                  gradient: RadialGradient(
-                                    colors: [
-                                      AppStyles.primary.withOpacity(0.7),
-                                      AppStyles.primary.withOpacity(0.3),
-                                    ],
-                                  ),
+                                  color: AppStyles.primaryAccent(isDark).withOpacity(0.6),
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -279,55 +216,27 @@ class SessionCharacterCard extends StatelessWidget {
                                 width: 6,
                                 height: 6,
                                 decoration: BoxDecoration(
-                                  gradient: RadialGradient(
-                                    colors: [
-                                      AppStyles.gold.withOpacity(0.7),
-                                      AppStyles.gold.withOpacity(0.3),
-                                    ],
-                                  ),
+                                  color: AppStyles.gold.withOpacity(0.6),
                                   shape: BoxShape.circle,
                                 ),
                               ),
                               Container(
                                 padding: AppStyles.paddingHorizontalBadge,
                                 decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      AppStyles.gold
-                                          .withOpacity(isDark ? 0.4 : 0.3),
-                                      AppStyles.gold
-                                          .withOpacity(isDark ? 0.3 : 0.2),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
+                                  color: AppStyles.gold.withOpacity(isDark ? 0.18 : 0.12),
+                                  borderRadius: AppRadii.smallRadius,
                                   border: Border.all(
                                     color: AppStyles.gold.withOpacity(0.6),
                                     width: 1.5,
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppStyles.gold.withOpacity(0.3),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
+                                  
                                 ),
                                 child: Text(
                                   '${AppStrings.levelPrefix}${character.level}',
-                                  style: TextStyle(
-                                    fontSize: 14,
+                                  style: textTheme.labelLarge?.copyWith(
                                     fontWeight: FontWeight.w900,
                                     color: AppStyles.gold,
                                     letterSpacing: 0.5,
-                                    shadows: [
-                                      Shadow(
-                                        color: AppStyles.gold.withOpacity(0.3),
-                                        blurRadius: 2,
-                                        offset: const Offset(0, 1),
-                                      ),
-                                    ],
                                   ),
                                 ),
                               ),
@@ -404,16 +313,11 @@ class SessionCharacterCard extends StatelessWidget {
                     },
                   ),
                   Container(
-                    margin: const EdgeInsets.symmetric(vertical: 12),
+                    margin: AppSpacing.marginSymmetricV12,
                     height: 1,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.transparent,
-                          isDark ? Colors.grey.shade700 : Colors.grey.shade300,
-                          Colors.transparent,
-                        ],
-                      ),
+                      color: (isDark ? Colors.grey.shade700 : Colors.grey.shade300)
+                          .withOpacity(0.75),
                     ),
                   ),
                   LayoutBuilder(
@@ -453,36 +357,17 @@ class SessionCharacterCard extends StatelessWidget {
                             final modifierText =
                                 modifier >= 0 ? '+$modifier' : '$modifier';
                             return Container(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 8,
-                                horizontal: 6,
-                              ),
+                              padding: AppSpacing.levelStepperPanel,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    (isDark ? Colors.white : Colors.black)
-                                        .withOpacity(0.12),
-                                    (isDark ? Colors.white : Colors.black)
-                                        .withOpacity(0.06),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(10),
+                                color: (isDark ? Colors.white : Colors.black)
+                                    .withOpacity(0.08),
+                                borderRadius: AppRadii.smallRadius,
                                 border: Border.all(
                                   color: (isDark ? Colors.white : Colors.black)
                                       .withOpacity(0.18),
                                   width: 1,
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color:
-                                        (isDark ? Colors.black : Colors.white)
-                                            .withOpacity(0.05),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
+                                
                               ),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -492,9 +377,7 @@ class SessionCharacterCard extends StatelessWidget {
                                   Flexible(
                                     child: Text(
                                       label,
-                                      style:
-                                          AppStyles.bodySmall(isDark).copyWith(
-                                        fontSize: 12,
+                                      style: textTheme.labelMedium?.copyWith(
                                         fontWeight: FontWeight.w800,
                                         color: AppStyles.textSecondary(isDark),
                                         height: 1.0,
@@ -505,12 +388,11 @@ class SessionCharacterCard extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const SizedBox(height: 3),
+                                  AppSpacing.gap3,
                                   Flexible(
                                     child: Text(
                                       '$score',
-                                      style: AppStyles.body(isDark).copyWith(
-                                        fontSize: 18,
+                                      style: textTheme.titleMedium?.copyWith(
                                         fontWeight: FontWeight.w900,
                                         height: 1.0,
                                         color: AppStyles.text(isDark),
@@ -518,47 +400,35 @@ class SessionCharacterCard extends StatelessWidget {
                                       textAlign: TextAlign.center,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  AppSpacing.gap2,
                                   Flexible(
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 3,
-                                      ),
+                                      padding: AppSpacing.modifierChipDense,
                                       decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: modifier >= 0
-                                              ? [
-                                                  AppStyles.success
-                                                      .withOpacity(0.25),
-                                                  AppStyles.success
-                                                      .withOpacity(0.15),
-                                                ]
-                                              : [
-                                                  AppStyles.error
-                                                      .withOpacity(0.25),
-                                                  AppStyles.error
-                                                      .withOpacity(0.15),
-                                                ],
-                                        ),
-                                        borderRadius: BorderRadius.circular(6),
+                                        color: (modifier >= 0
+                                                ? AppStyles.success
+                                                : AppStyles.gameHighlightRed(
+                                                    isDark))
+                                            .withOpacity(0.18),
+                                        borderRadius: AppRadii.smallRadius,
                                         border: Border.all(
                                           color: modifier >= 0
                                               ? AppStyles.success
                                                   .withOpacity(0.3)
-                                              : AppStyles.error
+                                              : AppStyles.gameHighlightRed(
+                                                      isDark)
                                                   .withOpacity(0.3),
                                           width: 1,
                                         ),
                                       ),
                                       child: Text(
                                         modifierText,
-                                        style: TextStyle(
-                                          fontSize: 11,
+                                        style: textTheme.labelSmall?.copyWith(
                                           fontWeight: FontWeight.w800,
                                           color: modifier >= 0
                                               ? AppStyles.success
-                                              : AppStyles.error,
+                                              : AppStyles.gameHighlightRed(
+                                                  isDark),
                                           height: 1.0,
                                         ),
                                         textAlign: TextAlign.center,
@@ -573,51 +443,31 @@ class SessionCharacterCard extends StatelessWidget {
                       );
                     },
                   ),
-                  const SizedBox(height: 18),
+                  AppSpacing.gap18,
                   Row(
                     children: [
                       if (isOwnCharacter && onChangeCharacter != null) ...[
                         SizedBox(
-                          width: 56,
-                          height: 48,
-                          child: OutlinedButton(
+                          width: AppSpacing.sessionCharacterSwapButtonWidth,
+                          height: AppSpacing.sessionCharacterSwapButtonHeight,
+                          child: AppButton(
+                            label: '',
+                            icon: Icons.swap_horiz,
                             onPressed: onChangeCharacter,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppStyles.primary,
-                              side: BorderSide(
-                                color: AppStyles.primary.withOpacity(0.5),
-                                width: 1.5,
-                              ),
-                              padding: EdgeInsets.zero,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: AppStyles.borderRadiusRoundValue,
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.swap_horiz,
-                              size: 20,
-                            ),
+                            type: AppButtonType.secondaryOutlined,
+                            size: AppButtonSize.compact,
+                            paddingOverride: EdgeInsets.zero,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        AppSpacing.w12,
                       ],
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: AppButton(
+                          label: 'Посмотреть лист',
+                          icon: Icons.description_outlined,
                           onPressed: onViewSheet,
-                          icon:
-                              const Icon(Icons.description_outlined, size: 18),
-                          label: const Text('Посмотреть лист'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppStyles.primary,
-                            side: BorderSide(
-                              color: AppStyles.primary.withOpacity(0.5),
-                              width: 1.5,
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: AppStyles.borderRadiusRoundValue,
-                            ),
-                          ),
+                          type: AppButtonType.secondaryOutlined,
+                          size: AppButtonSize.compact,
                         ),
                       ),
                     ],

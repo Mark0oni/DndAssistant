@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_surface.dart';
 import 'dice_chip.dart';
 import 'dice_stepper_tile.dart';
 import 'dice_result_panel.dart';
@@ -128,10 +131,12 @@ class _DiceRollerCardState extends State<DiceRollerCard> {
   @override
   Widget build(BuildContext context) {
     final secondary = AppStyles.textSecondary(widget.isDark);
+    final textTheme = Theme.of(context).textTheme;
 
-    return FantasyCard(
+    return AppSurface(
       isDark: widget.isDark,
-      padding: const EdgeInsets.all(20),
+      variant: AppSurfaceVariant.card,
+      padding: AppStyles.paddingLarge,
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -143,7 +148,7 @@ class _DiceRollerCardState extends State<DiceRollerCard> {
               rolls: _lastRolls,
               modifier: _modifier,
             ),
-            const SizedBox(height: 14),
+            AppSpacing.gap14,
             LayoutBuilder(builder: (context, constraints) {
               return Wrap(
                 spacing: 12,
@@ -159,7 +164,7 @@ class _DiceRollerCardState extends State<DiceRollerCard> {
                 ],
               );
             }),
-            const SizedBox(height: 16),
+            AppSpacing.gap16,
             Row(
               children: [
                 Expanded(
@@ -171,7 +176,7 @@ class _DiceRollerCardState extends State<DiceRollerCard> {
                     onChanged: (v) => setState(() => _diceCount = v),
                   ),
                 ),
-                const SizedBox(width: 12),
+                AppSpacing.w12,
                 Expanded(
                   child: DiceStepperTile(
                     title: 'Модиф.',
@@ -184,116 +189,70 @@ class _DiceRollerCardState extends State<DiceRollerCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: _isRolling ? null : _roll,
-              icon: _isRolling
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Icon(Icons.auto_awesome),
-              label: Text(
-                _isRolling ? 'Бросаем...' : 'Бросить',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppStyles.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: AppStyles.borderRadiusRoundValue,
-                ),
-                elevation: 4,
-                shadowColor: AppStyles.primary.withOpacity(0.4),
-              ),
+            AppSpacing.gap16,
+            AppButton(
+              label: _isRolling ? 'Бросаем...' : 'Бросить',
+              icon: Icons.auto_awesome,
+              onPressed: _roll,
+              isLoading: _isRolling,
+              isFullWidth: true,
             ),
-            const SizedBox(height: 12),
+            AppSpacing.gap12,
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: AppSpacing.tiny,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppStyles.primary.withOpacity(widget.isDark ? 0.3 : 0.2),
-                        AppStyles.primary.withOpacity(widget.isDark ? 0.2 : 0.12),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppStyles.primaryAccent(widget.isDark).withOpacity(widget.isDark ? 0.18 : 0.12),
+                    borderRadius: AppRadii.smallRadius,
                     border: Border.all(
-                      color: AppStyles.primary.withOpacity(0.3),
+                      color: AppStyles.primaryAccent(widget.isDark).withOpacity(0.3),
                       width: 1.5,
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.history,
-                    color: AppStyles.primary,
+                    color: AppStyles.primaryAccent(widget.isDark),
                     size: 18,
                   ),
                 ),
-                const SizedBox(width: 12),
+                AppSpacing.w12,
                 Expanded(
                   child: Text(
                     'История',
-                    style: TextStyle(
-                      fontSize: 16,
+                    style: textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w900,
-                      color: AppStyles.primary,
-                      shadows: [
-                        Shadow(
-                          color: AppStyles.primary.withOpacity(0.3),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      color: AppStyles.primaryAccent(widget.isDark),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.w8,
                 Text(
                   'последние 5',
-                  style: TextStyle(
-                    fontSize: 12,
+                  style: textTheme.bodySmall?.copyWith(
                     color: secondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(width: 8),
+                AppSpacing.w8,
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
                     onTap: _history.isEmpty ? null : _reset,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: AppRadii.pillRadius,
                     child: Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: AppSpacing.tiny,
                       decoration: BoxDecoration(
-                        gradient: _history.isEmpty
-                            ? null
-                            : LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  AppStyles.error.withOpacity(
-                                      widget.isDark ? 0.25 : 0.18),
-                                  AppStyles.error.withOpacity(
-                                      widget.isDark ? 0.15 : 0.1),
-                                ],
-                              ),
-                        borderRadius: BorderRadius.circular(20),
+                        color: _history.isEmpty
+                            ? Colors.transparent
+                            : AppStyles.gameHighlightRed(widget.isDark)
+                                .withOpacity(widget.isDark ? 0.18 : 0.12),
+                        borderRadius: AppRadii.pillRadius,
                         border: Border.all(
                           color: _history.isEmpty
                               ? AppStyles.steel.withOpacity(0.3)
-                              : AppStyles.error.withOpacity(0.3),
+                              : AppStyles.gameHighlightRed(widget.isDark)
+                                  .withOpacity(0.3),
                           width: 1,
                         ),
                       ),
@@ -301,7 +260,7 @@ class _DiceRollerCardState extends State<DiceRollerCard> {
                         Icons.refresh,
                         color: _history.isEmpty
                             ? AppStyles.textSecondary(widget.isDark)
-                            : AppStyles.error,
+                            : AppStyles.gameHighlightRed(widget.isDark),
                         size: 18,
                       ),
                     ),
@@ -309,22 +268,14 @@ class _DiceRollerCardState extends State<DiceRollerCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            AppSpacing.gap10,
             if (_history.isEmpty)
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: AppStyles.paddingMedium,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      (widget.isDark ? Colors.white : Colors.black)
-                          .withOpacity(0.08),
-                      (widget.isDark ? Colors.white : Colors.black)
-                          .withOpacity(0.04),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(16),
+                  color: (widget.isDark ? Colors.white : Colors.black)
+                      .withOpacity(0.06),
+                  borderRadius: AppRadii.mediumRadius,
                   border: Border.all(
                     color: (widget.isDark ? Colors.white : Colors.black)
                         .withOpacity(0.15),
@@ -333,9 +284,8 @@ class _DiceRollerCardState extends State<DiceRollerCard> {
                 ),
                 child: Text(
                   'Сделай первый бросок — здесь появятся результаты.',
-                  style: TextStyle(
+                  style: textTheme.bodyMedium?.copyWith(
                     color: secondary,
-                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
                   textAlign: TextAlign.center,
@@ -348,10 +298,10 @@ class _DiceRollerCardState extends State<DiceRollerCard> {
                     DiceHistoryRow(entry: e, isDark: widget.isDark),
                   if (_history.length > 6)
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: AppSpacing.padTop6,
                       child: Text(
                         'Ещё ${_history.length - 6}… (прокрути экран, чтобы увидеть всё)',
-                        style: TextStyle(fontSize: 12, color: secondary),
+                        style: textTheme.bodySmall?.copyWith(color: secondary),
                       ),
                     )
                 ],

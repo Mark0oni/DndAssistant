@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/reference/reference_category_model.dart';
 import '../../../core/constants/reference_constants.dart';
 import '../../../core/theme/app_styles.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_surface.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// Виджет карточки категории справочника
 class ReferenceCategoryTile extends StatelessWidget {
@@ -20,12 +22,14 @@ class ReferenceCategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isFavorites = category.id == ReferenceConstants.categoryFavorites;
-    final accentColor = isFavorites ? AppStyles.gold : AppStyles.primary;
+    final accentColor =
+        isFavorites ? AppStyles.gold : AppStyles.primaryAccent(isDark);
 
-    return FantasyCard(
+    return AppTile(
       isDark: isDark,
       onTap: onTap,
-      padding: const EdgeInsets.all(20),
+      variant: AppSurfaceVariant.card,
+      padding: AppSpacing.large,
       child: Row(
         children: [
           // Иконка категории
@@ -33,26 +37,13 @@ class ReferenceCategoryTile extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  accentColor.withOpacity(isDark ? 0.30 : 0.22),
-                  accentColor.withOpacity(isDark ? 0.20 : 0.16),
-                ],
-              ),
+              color: accentColor.withOpacity(isDark ? 0.20 : 0.14),
               borderRadius: AppStyles.borderRadiusMediumValue,
               border: Border.all(
                 color: accentColor.withOpacity(isDark ? 0.45 : 0.35),
                 width: 1.5,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: accentColor.withOpacity(isDark ? 0.25 : 0.22),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              
             ),
             child: Icon(
               _getIconData(category.icon),
@@ -60,7 +51,7 @@ class ReferenceCategoryTile extends StatelessWidget {
               size: 28,
             ),
           ),
-          const SizedBox(width: 16),
+          AppSpacing.w16,
           // Информация
           Expanded(
             child: Column(
@@ -73,7 +64,7 @@ class ReferenceCategoryTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 6),
+                AppSpacing.gap6,
                 Text(
                   category.description,
                   style: AppStyles.bodySmall(isDark).copyWith(
@@ -85,7 +76,7 @@ class ReferenceCategoryTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          AppSpacing.w12,
           Icon(
             Icons.chevron_right,
             color: AppStyles.textSecondary(isDark),

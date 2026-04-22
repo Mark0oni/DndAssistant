@@ -96,15 +96,29 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
     final isDark = context.watch<ThemeProvider>().isDark;
     final provider = context.watch<ReferenceProvider>();
 
-    // Получаем название категории
-    final category = provider.categories.firstWhere(
-      (cat) => cat.id == widget.categoryId,
-      orElse: () => provider.categories.first,
-    );
+    // Получаем название категории безопасно, даже если категории еще не загружены.
+    final category = provider.categories.where((cat) => cat.id == widget.categoryId).isNotEmpty
+        ? provider.categories.firstWhere((cat) => cat.id == widget.categoryId)
+        : null;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(category.name),
+        title: Text(category?.name ?? AppStrings.reference),
+        actions: [
+          if (provider.currentCategoryId == widget.categoryId &&
+              (provider.searchQuery.isNotEmpty || provider.filters.isNotEmpty))
+            IconButton(
+              tooltip: AppStrings.clear,
+              icon: const Icon(Icons.filter_alt_off_outlined),
+              onPressed: () {
+                _searchController.clear();
+                final ref = context.read<ReferenceProvider>();
+                ref.clearFilters();
+                ref.searchItems('');
+                setState(() {});
+              },
+            ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -127,7 +141,11 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
             ),
             // Список элементов
             Expanded(
-              child: _buildItemsList(provider, isDark, category.name),
+              child: _buildItemsList(
+                provider,
+                isDark,
+                category?.name ?? AppStrings.reference,
+              ),
             ),
           ],
         ),
@@ -140,7 +158,9 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
     // Показываем загрузку, если:
     // 1. Загружается и список пуст (начальная загрузка)
     // 2. Категория не совпадает с текущей (переход на новую категорию)
-    final isInitialLoad = provider.isLoading && provider.currentItems.isEmpty;
+    final isInitialLoad =
+        (provider.isInitialLoading || provider.isLoading) &&
+            provider.currentItems.isEmpty;
     final isCategoryMismatch = provider.currentCategoryId != widget.categoryId;
 
     if (isInitialLoad || isCategoryMismatch) {
@@ -160,10 +180,10 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
       if (widget.categoryId == ReferenceConstants.categoryFavorites) {
         return EmptyState(
           icon: Icons.star_border,
-          iconColor: AppStyles.gold,
-          title: 'Пока нет избранного',
-          subtitle:
-              'Откройте любой элемент справочника и нажмите на звездочку, чтобы добавить его сюда.',
+          accentColor: AppStyles.bronze,
+          iconColor: AppStyles.bronze,
+          title: AppStrings.referenceFavoritesEmptyTitle,
+          subtitle: AppStrings.referenceFavoritesEmptySubtitle,
           isDark: isDark,
         );
       }
@@ -175,9 +195,8 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
               provider.error?.contains('SocketException') == true)) {
         return EmptyState(
           icon: Icons.wifi_off,
-          title: 'Нет подключения к интернету',
-          subtitle:
-              'Подключитесь к интернету, чтобы загрузить новые данные. Ранее просмотренные элементы доступны офлайн.',
+          title: AppStrings.noInternetConnection,
+          subtitle: AppStrings.referenceOfflineBrowseHint,
           isDark: isDark,
         );
       }
@@ -185,19 +204,14 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
       return EmptyState(
         icon: Icons.search_off,
         title: AppStrings.nothingFound,
-        subtitle: 'Попробуйте изменить параметры поиска или фильтры',
+        subtitle: AppStrings.referenceSearchAdjustHint,
         isDark: isDark,
       );
     }
 
     return SingleChildScrollView(
       controller: _scrollController,
-      padding: EdgeInsets.only(
-        left: AppStyles.paddingScreen.left,
-        right: AppStyles.paddingScreen.right,
-        top: 8,
-        bottom: AppStyles.paddingScreen.bottom,
-      ),
+      padding: AppStyles.paddingScreen.copyWith(top: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -224,20 +238,23 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
             );
           }),
           // Индикатор загрузки следующей страницы
-          if (provider.isLoading && provider.currentItems.isNotEmpty)
+          if ((provider.isPaginating || provider.isLoading) &&
+              provider.currentItems.isNotEmpty)
             const Padding(
-              padding: EdgeInsets.all(16),
+              padding: AppStyles.paddingMedium,
               child: Center(
                 child: CircularProgressIndicator(),
               ),
             ),
           if (!provider.hasNextPage && provider.currentItems.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: AppStyles.paddingMedium,
               child: Text(
-                'Все элементы загружены',
+                AppStrings.referenceAllItemsLoaded,
                 textAlign: TextAlign.center,
-                style: AppStyles.bodySmall(isDark),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppStyles.textSecondary(isDark),
+                    ),
               ),
             ),
         ],

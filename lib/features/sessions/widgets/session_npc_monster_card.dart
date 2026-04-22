@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/session/session_participant_model.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_button.dart';
 
 /// Карточка NPC/монстра для лобби сессии
 class SessionNpcMonsterCard extends StatelessWidget {
@@ -25,11 +28,12 @@ class SessionNpcMonsterCard extends StatelessWidget {
     final percentage = current / max;
     if (percentage > 0.5) return AppStyles.success;
     if (percentage > 0.25) return AppStyles.warning;
-    return AppStyles.error;
+    return AppStyles.gameHighlightRed(isDark);
   }
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final displayName = participant.characterName ?? participant.username;
     final roleLabel =
         participant.role == 'npc' ? AppStrings.npc : AppStrings.monster;
@@ -45,35 +49,12 @@ class SessionNpcMonsterCard extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               borderRadius: AppStyles.borderRadiusLargeValue,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppStyles.card(isDark),
-                  AppStyles.card(isDark).withOpacity(0.95),
-                ],
-              ),
+              color: AppStyles.card(isDark),
               border: isMaster
                   ? Border.all(
                       color: AppStyles.gold,
                       width: 3,
                     )
-                  : null,
-              boxShadow: isMaster
-                  ? [
-                      BoxShadow(
-                        color: AppStyles.gold.withOpacity(0.5),
-                        blurRadius: 16,
-                        spreadRadius: 2,
-                        offset: const Offset(0, 4),
-                      ),
-                      BoxShadow(
-                        color: AppStyles.gold.withOpacity(0.3),
-                        blurRadius: 8,
-                        spreadRadius: 1,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
                   : null,
             ),
             child: Padding(
@@ -82,29 +63,15 @@ class SessionNpcMonsterCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    margin: EdgeInsets.only(
-                        bottom: AppStyles.spacingHeightXLarge.height!),
+                    margin: AppSpacing.marginBottom24,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppStyles.primary.withOpacity(isDark ? 0.15 : 0.1),
-                          AppStyles.primary.withOpacity(isDark ? 0.1 : 0.06),
-                        ],
-                      ),
+                      color: AppStyles.sectionLeadIconBackground(isDark),
                       borderRadius: AppStyles.borderRadiusLargeValue,
                       border: Border.all(
-                        color: AppStyles.primary.withOpacity(0.2),
+                        color: AppStyles.sectionLeadIconBorder(isDark),
                         width: 1.5,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppStyles.primary.withOpacity(0.15),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      
                     ),
                     child: Padding(
                       padding: AppStyles.paddingLarge,
@@ -116,10 +83,11 @@ class SessionNpcMonsterCard extends StatelessWidget {
                               CustomPaint(
                                 size: const Size(16, 32),
                                 painter: OrnamentPainter(
-                                  color: AppStyles.primary.withOpacity(0.5),
+                                  color: AppStyles.sectionLeadIconTint(isDark)
+                                      .withOpacity(0.55),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              AppSpacing.w12,
                               Expanded(
                                 child: Column(
                                   children: [
@@ -134,14 +102,6 @@ class SessionNpcMonsterCard extends StatelessWidget {
                                                     isDark)
                                                 .copyWith(
                                               height: 1.2,
-                                              shadows: [
-                                                Shadow(
-                                                  color: AppStyles.primary
-                                                      .withOpacity(0.4),
-                                                  blurRadius: 6,
-                                                  offset: const Offset(0, 2),
-                                                ),
-                                              ],
                                             ),
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
@@ -173,59 +133,35 @@ class SessionNpcMonsterCard extends StatelessWidget {
                                         ],
                                       ],
                                     ),
-                                    const SizedBox(height: 16),
+                                    AppSpacing.gap16,
                                     Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 8,
-                                      ),
+                                      padding: AppSpacing.horizontalBadge,
                                       decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: participant.role == 'npc'
-                                              ? [
-                                                  AppStyles.bronze.withOpacity(
-                                                      isDark ? 0.3 : 0.2),
-                                                  AppStyles.bronze.withOpacity(
-                                                      isDark ? 0.2 : 0.12),
-                                                ]
-                                              : [
-                                                  AppStyles.error.withOpacity(
-                                                      isDark ? 0.3 : 0.2),
-                                                  AppStyles.error.withOpacity(
-                                                      isDark ? 0.2 : 0.12),
-                                                ],
-                                        ),
-                                        borderRadius: BorderRadius.circular(12),
+                                        color: (participant.role == 'npc'
+                                                ? AppStyles.bronze
+                                                : AppStyles.primaryAccent(
+                                                    isDark))
+                                            .withOpacity(isDark ? 0.18 : 0.12),
+                                        borderRadius: AppRadii.smallRadius,
                                         border: Border.all(
                                           color: participant.role == 'npc'
                                               ? AppStyles.bronze
                                                   .withOpacity(0.4)
-                                              : AppStyles.error
+                                              : AppStyles.primaryAccent(
+                                                      isDark)
                                                   .withOpacity(0.4),
                                           width: 1.5,
                                         ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: participant.role == 'npc'
-                                                ? AppStyles.bronze
-                                                    .withOpacity(0.2)
-                                                : AppStyles.error
-                                                    .withOpacity(0.2),
-                                            blurRadius: 4,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
+                                        
                                       ),
                                       child: Text(
                                         roleLabel,
-                                        style: TextStyle(
-                                          fontSize: 14,
+                                        style: textTheme.labelLarge?.copyWith(
                                           fontWeight: FontWeight.w800,
                                           color: participant.role == 'npc'
                                               ? AppStyles.bronze
-                                              : AppStyles.error,
+                                              : AppStyles.primaryAccent(
+                                                  isDark),
                                           letterSpacing: 0.5,
                                         ),
                                       ),
@@ -237,7 +173,8 @@ class SessionNpcMonsterCard extends StatelessWidget {
                               CustomPaint(
                                 size: const Size(16, 32),
                                 painter: OrnamentPainter(
-                                  color: AppStyles.primary.withOpacity(0.5),
+                                  color: AppStyles.sectionLeadIconTint(isDark)
+                                      .withOpacity(0.55),
                                 ),
                               ),
                             ],
@@ -324,21 +261,13 @@ class SessionNpcMonsterCard extends StatelessWidget {
                   AppStyles.spacingHeightMedium,
                   SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton.icon(
+                    child: AppButton(
+                      label: AppStrings.delete,
+                      icon: Icons.delete_outline,
                       onPressed: onDelete,
-                      icon: const Icon(Icons.delete_outline, size: 18),
-                      label: const Text('Удалить'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppStyles.error,
-                        side: BorderSide(
-                          color: AppStyles.error.withOpacity(0.5),
-                          width: 1.5,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: AppStyles.borderRadiusRoundValue,
-                        ),
-                      ),
+                      type: AppButtonType.destructiveOutlined,
+                      isFullWidth: true,
+                      size: AppButtonSize.compact,
                     ),
                   ),
                 ],

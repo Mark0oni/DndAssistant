@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/widgets/section_header.dart';
+import '../../../../core/widgets/section_toolbar.dart';
 import '../../../../core/widgets/fantasy_decorations.dart';
+import '../../../../core/widgets/app_surface.dart';
 
 /// Секция характеристик
 class AbilitiesSection extends StatelessWidget {
   final Map<String, int> abilityScores;
   final VoidCallback onApplyStandardArray;
   final VoidCallback onRoll4d6;
-  final Function(String, int) onAbilityChanged; // (abilityName, newValue)
+  final Function(String, int) onAbilityChanged; // (имя характеристики, новое значение)
   final bool isDark;
 
   const AbilitiesSection({
@@ -25,10 +28,11 @@ class AbilitiesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
+        SectionToolbar(
           title: AppStrings.abilitiesTitle,
           subtitle: AppStrings.abilitiesSubtitle,
           icon: Icons.fitness_center,
@@ -42,7 +46,7 @@ class AbilitiesSection extends StatelessWidget {
                 tooltip: AppStrings.standardArrayTooltip,
                 isDark: isDark,
               ),
-              const SizedBox(width: 8),
+              AppSpacing.w8,
               FantasyIconButton(
                 icon: Icons.casino,
                 onPressed: onRoll4d6,
@@ -52,10 +56,11 @@ class AbilitiesSection extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        FantasyCard(
+        AppSpacing.gap12,
+        AppSurface(
           isDark: isDark,
-          padding: const EdgeInsets.all(20),
+          variant: AppSurfaceVariant.card,
+          padding: AppStyles.paddingLarge,
           child: LayoutBuilder(
             builder: (context, constraints) {
               final crossAxisCount = 3;
@@ -91,35 +96,17 @@ class AbilitiesSection extends StatelessWidget {
                     final modifierText = mod >= 0 ? '+$mod' : '$mod';
 
                     return Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 6,
-                        horizontal: 4,
-                      ),
+                      padding: AppSpacing.gridCellTight,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            (isDark ? Colors.white : Colors.black)
-                                .withOpacity(0.12),
-                            (isDark ? Colors.white : Colors.black)
-                                .withOpacity(0.06),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(10),
+                        color: (isDark ? Colors.white : Colors.black)
+                            .withOpacity(0.08),
+                        borderRadius: AppRadii.smallRadius,
                         border: Border.all(
                           color: (isDark ? Colors.white : Colors.black)
                               .withOpacity(0.18),
                           width: 1,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (isDark ? Colors.black : Colors.white)
-                                .withOpacity(0.05),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
+                        
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -128,8 +115,7 @@ class AbilitiesSection extends StatelessWidget {
                         children: [
                           Text(
                             name,
-                            style: AppStyles.bodySmall(isDark).copyWith(
-                              fontSize: 11,
+                            style: textTheme.labelSmall?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: AppStyles.textSecondary(isDark),
                               height: 1.0,
@@ -139,57 +125,46 @@ class AbilitiesSection extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 2),
+                          AppSpacing.gap2,
                           Text(
                             '$value',
-                            style: AppStyles.body(isDark).copyWith(
-                              fontSize: 16,
+                            style: textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w900,
                               height: 1.0,
                               color: AppStyles.text(isDark),
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 1),
+                          AppSpacing.gap1,
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
+                            padding: AppSpacing.modifierPill,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: mod >= 0
-                                    ? [
-                                        AppStyles.success.withOpacity(0.25),
-                                        AppStyles.success.withOpacity(0.15),
-                                      ]
-                                    : [
-                                        AppStyles.error.withOpacity(0.25),
-                                        AppStyles.error.withOpacity(0.15),
-                                      ],
-                              ),
-                              borderRadius: BorderRadius.circular(6),
+                              color: (mod >= 0
+                                      ? AppStyles.success
+                                      : AppStyles.gameHighlightRed(isDark))
+                                  .withOpacity(0.18),
+                              borderRadius: AppRadii.smallRadius,
                               border: Border.all(
                                 color: mod >= 0
                                     ? AppStyles.success.withOpacity(0.3)
-                                    : AppStyles.error.withOpacity(0.3),
+                                    : AppStyles.gameHighlightRed(isDark)
+                                        .withOpacity(0.3),
                                 width: 1,
                               ),
                             ),
                             child: Text(
                               modifierText,
-                              style: TextStyle(
-                                fontSize: 10,
+                              style: textTheme.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: mod >= 0
                                     ? AppStyles.success
-                                    : AppStyles.error,
+                                    : AppStyles.gameHighlightRed(isDark),
                                 height: 1.0,
                               ),
                               textAlign: TextAlign.center,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          AppSpacing.gap2,
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -201,28 +176,19 @@ class AbilitiesSection extends StatelessWidget {
                                       ? () => onAbilityChanged(
                                           name, (value - 1).clamp(1, 20))
                                       : null,
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: AppRadii.pillRadius,
                                   child: Container(
                                     width: 24,
                                     height: 24,
-                                    padding: const EdgeInsets.all(3),
+                                    padding: AppSpacing.inkIconInset,
                                     decoration: BoxDecoration(
-                                      gradient: value > 1
-                                          ? LinearGradient(
-                                              begin: Alignment.topLeft,
-                                              end: Alignment.bottomRight,
-                                              colors: [
-                                                AppStyles.primary
-                                                    .withOpacity(0.25),
-                                                AppStyles.primary
-                                                    .withOpacity(0.15),
-                                              ],
-                                            )
-                                          : null,
-                                      borderRadius: BorderRadius.circular(20),
+                                      color: value > 1
+                                          ? AppStyles.primaryAccent(isDark).withOpacity(0.18)
+                                          : Colors.transparent,
+                                      borderRadius: AppRadii.pillRadius,
                                       border: Border.all(
                                         color: value > 1
-                                            ? AppStyles.primary.withOpacity(0.3)
+                                            ? AppStyles.primaryAccent(isDark).withOpacity(0.3)
                                             : AppStyles.steel.withOpacity(0.3),
                                         width: 1,
                                       ),
@@ -230,14 +196,14 @@ class AbilitiesSection extends StatelessWidget {
                                     child: Icon(
                                       Icons.remove,
                                       color: value > 1
-                                          ? AppStyles.primary
+                                          ? AppStyles.primaryAccent(isDark)
                                           : AppStyles.textSecondary(isDark),
                                       size: 14,
                                     ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 4),
+                              AppSpacing.w4,
                               Material(
                                 color: Colors.transparent,
                                 child: InkWell(
@@ -245,28 +211,19 @@ class AbilitiesSection extends StatelessWidget {
                                       ? () => onAbilityChanged(
                                           name, (value + 1).clamp(1, 20))
                                       : null,
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: AppRadii.pillRadius,
                                   child: Container(
                                     width: 24,
                                     height: 24,
-                                    padding: const EdgeInsets.all(3),
+                                    padding: AppSpacing.inkIconInset,
                                     decoration: BoxDecoration(
-                                      gradient: value < 20
-                                          ? LinearGradient(
-                                              begin: Alignment.topLeft,
-                                              end: Alignment.bottomRight,
-                                              colors: [
-                                                AppStyles.primary
-                                                    .withOpacity(0.25),
-                                                AppStyles.primary
-                                                    .withOpacity(0.15),
-                                              ],
-                                            )
-                                          : null,
-                                      borderRadius: BorderRadius.circular(20),
+                                      color: value < 20
+                                          ? AppStyles.primaryAccent(isDark).withOpacity(0.18)
+                                          : Colors.transparent,
+                                      borderRadius: AppRadii.pillRadius,
                                       border: Border.all(
                                         color: value < 20
-                                            ? AppStyles.primary.withOpacity(0.3)
+                                            ? AppStyles.primaryAccent(isDark).withOpacity(0.3)
                                             : AppStyles.steel.withOpacity(0.3),
                                         width: 1,
                                       ),
@@ -274,7 +231,7 @@ class AbilitiesSection extends StatelessWidget {
                                     child: Icon(
                                       Icons.add,
                                       color: value < 20
-                                          ? AppStyles.primary
+                                          ? AppStyles.primaryAccent(isDark)
                                           : AppStyles.textSecondary(isDark),
                                       size: 14,
                                     ),

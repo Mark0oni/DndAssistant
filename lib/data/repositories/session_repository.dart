@@ -1,3 +1,4 @@
+import '../../domain/models/session/session_invite_model.dart';
 import '../../domain/models/session/session_model.dart';
 import '../../domain/models/session/session_participant_model.dart';
 import '../../domain/models/session/session_message_model.dart';
@@ -18,6 +19,15 @@ class SessionRepository {
     return list
         .whereType<Map<String, dynamic>>()
         .map((e) => Session.fromMap(e))
+        .toList();
+  }
+
+  Future<List<SessionInvite>> getSessionInvites() async {
+    final list = await ApiService.getSessionInvites();
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(SessionInvite.fromMap)
+        .where((e) => e.sessionId > 0)
         .toList();
   }
 

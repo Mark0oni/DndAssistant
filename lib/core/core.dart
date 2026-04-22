@@ -1,4 +1,4 @@
-// Core exports
+// Экспорт модуля core
 export 'theme/app_styles.dart';
 export 'constants/app_strings.dart';
 export 'constants/app_constants.dart';

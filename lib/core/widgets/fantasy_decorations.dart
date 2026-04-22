@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import '../theme/app_styles.dart';
+import 'app_dialog_hero_header.dart';
+import 'app_icon_button.dart';
 import 'auto_fit_text.dart';
 
-/// CustomClipper для создания эффекта свисающей ткани с волнистым нижним краем
+/// Синоним для обратной совместимости с [AppDialogHeroHeader].
+typedef DialogHeader = AppDialogHeroHeader;
+
+/// Клиппер для эффекта «свисающей ткани» с волнистым нижним краем.
 class FabricClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
@@ -51,7 +56,7 @@ class FabricClipper extends CustomClipper<Path> {
   bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }
 
-/// CustomPainter для декоративного орнамента
+/// Отрисовщик декоративного орнамента.
 class OrnamentPainter extends CustomPainter {
   final Color color;
 
@@ -136,33 +141,12 @@ class FantasyHeader extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 20),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    AppStyles.primary.withOpacity(0.2),
-                    AppStyles.primary.withOpacity(0.3),
-                    AppStyles.primary.withOpacity(0.2),
-                  ]
-                : [
-                    AppStyles.primary.withOpacity(0.12),
-                    AppStyles.primary.withOpacity(0.18),
-                    AppStyles.primary.withOpacity(0.12),
-                  ],
-            stops: const [0.0, 0.5, 1.0],
-          ),
+          color: AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.22 : 0.14),
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(16),
             topRight: Radius.circular(16),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: AppStyles.primary.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          
         ),
         child: Container(
           padding: padding ??
@@ -173,7 +157,7 @@ class FantasyHeader extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: AppStyles.primary.withOpacity(0.25),
+                color: AppStyles.primaryAccent(isDark).withOpacity(0.25),
                 width: 1.5,
               ),
             ),
@@ -184,7 +168,7 @@ class FantasyHeader extends StatelessWidget {
               CustomPaint(
                 size: const Size(20, 40),
                 painter: OrnamentPainter(
-                  color: AppStyles.primary.withOpacity(0.4),
+                  color: AppStyles.primaryAccent(isDark).withOpacity(0.4),
                 ),
               ),
               const SizedBox(width: 12),
@@ -200,25 +184,18 @@ class FantasyHeader extends StatelessWidget {
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
                     height: 1.2,
-                    color: AppStyles.primary,
-                    shadows: [
-                      Shadow(
-                        color: AppStyles.primary.withOpacity(0.3),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    color: AppStyles.primaryAccent(isDark),
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-              // Trailing виджет (например, кнопка)
+              // Виджет справа (например, кнопка)
               if (trailing != null) trailing!,
               if (trailing == null)
                 CustomPaint(
                   size: const Size(20, 40),
                   painter: OrnamentPainter(
-                    color: AppStyles.primary.withOpacity(0.4),
+                    color: AppStyles.primaryAccent(isDark).withOpacity(0.4),
                   ),
                 ),
             ],
@@ -246,33 +223,20 @@ class FantasyInfoBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blockColor = color ?? AppStyles.primary;
+    final blockColor = color ?? AppStyles.primaryAccent(isDark);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 8,
         vertical: 6,
       ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            blockColor.withOpacity(isDark ? 0.22 : 0.16),
-            blockColor.withOpacity(isDark ? 0.12 : 0.08),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(10),
+        color: blockColor.withOpacity(isDark ? 0.16 : 0.10),
+        borderRadius: AppStyles.borderRadiusSmallValue,
         border: Border.all(
           color: blockColor.withOpacity(0.25),
           width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: blockColor.withOpacity(0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
+        
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -343,14 +307,7 @@ class FantasyCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: AppStyles.borderRadiusLargeValue,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppStyles.card(isDark),
-              AppStyles.card(isDark).withOpacity(0.95),
-            ],
-          ),
+          color: AppStyles.card(isDark),
         ),
         child: content,
       ),
@@ -393,70 +350,42 @@ class FantasyIconButton extends StatelessWidget {
     this.padding,
   });
 
+  /// Соответствие старого параметра [color] семантике [AppIconButton].
+  static AppIconButtonVariant _variantForLegacyColor(Color? color) {
+    if (color == null) return AppIconButtonVariant.primary;
+    if (color == AppStyles.error) return AppIconButtonVariant.destructive;
+    if (color == AppStyles.success) return AppIconButtonVariant.positive;
+    if (color == AppStyles.warning) return AppIconButtonVariant.warning;
+    if (color == AppStyles.gold) return AppIconButtonVariant.accent;
+    if (color == AppStyles.bronze) return AppIconButtonVariant.bronze;
+    return AppIconButtonVariant.primary;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final buttonColor = color ?? AppStyles.primary;
     final buttonWidth = width ?? 40;
     final buttonHeight = height ?? 40;
+    final isSquare = buttonWidth == buttonHeight;
+    final sizeToken = isSquare && buttonWidth >= 48
+        ? AppIconButtonSize.s48
+        : AppIconButtonSize.s40;
 
-    final button = Container(
-      width: buttonWidth,
-      height: buttonHeight,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            buttonColor.withOpacity(isDark ? 0.9 : 0.85),
-            buttonColor.withOpacity(isDark ? 0.75 : 0.7),
-          ],
-        ),
-        borderRadius: AppStyles.borderRadiusMediumValue,
-        border: Border.all(
-          color: buttonColor.withOpacity(0.4),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: buttonColor.withOpacity(0.3),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: AppStyles.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: AppStyles.borderRadiusMediumValue,
-          child: padding != null
-              ? Padding(
-                  padding: padding!,
-                  child: Icon(
-                    icon,
-                    color: AppStyles.white,
-                    size: iconSize ?? 22,
-                  ),
-                )
-              : Center(
-                  child: Icon(
-                    icon,
-                    color: AppStyles.white,
-                    size: iconSize ?? 22,
-                  ),
-                ),
-        ),
-      ),
+    final btn = AppIconButton(
+      icon: icon,
+      isDark: isDark,
+      onPressed: onPressed,
+      tooltip: tooltip,
+      variant: _variantForLegacyColor(color),
+      size: sizeToken,
     );
 
-    if (tooltip != null && tooltip!.isNotEmpty) {
-      return Tooltip(
-        message: tooltip!,
-        child: button,
-      );
-    }
+    if (padding == null && isSquare) return btn;
 
-    return button;
+    return SizedBox(
+      width: buttonWidth,
+      height: buttonHeight,
+      child: padding == null ? btn : Padding(padding: padding!, child: btn),
+    );
   }
 }
 
@@ -489,14 +418,7 @@ class FantasyBadge extends StatelessWidget {
       padding:
           padding ?? const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.withOpacity(isDark ? 0.25 : 0.18),
-            color.withOpacity(isDark ? 0.15 : 0.1),
-          ],
-        ),
+        color: color.withOpacity(isDark ? 0.18 : 0.12),
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
           color: color.withOpacity(0.3),
@@ -511,120 +433,6 @@ class FantasyBadge extends StatelessWidget {
           color: color,
           letterSpacing: letterSpacing,
         ),
-      ),
-    );
-  }
-}
-
-/// Заголовок диалога в фэнтезийном стиле
-class DialogHeader extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final bool isDark;
-  final Color? color;
-
-  const DialogHeader({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    required this.isDark,
-    this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final headerColor = color ?? AppStyles.primary;
-    return Container(
-      padding: AppStyles.paddingDialog,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            headerColor,
-            headerColor.withOpacity(0.85),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(28),
-          topRight: Radius.circular(28),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: headerColor.withOpacity(0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: AppStyles.paddingSmall,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppStyles.white.withOpacity(0.25),
-                  AppStyles.white.withOpacity(0.15),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppStyles.white.withOpacity(0.3),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Icon(
-              icon,
-              color: AppStyles.white,
-              size: 24,
-            ),
-          ),
-          AppStyles.spacingWidthXLarge,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AutoFitText(
-                  title,
-                  maxLines: 3,
-                  minFontSize: 14,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppStyles.dialogTitle(isDark).copyWith(
-                    shadows: const [
-                      Shadow(
-                        color: Colors.black26,
-                        blurRadius: 4,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  AppStyles.spacingHeightTiny,
-                  AutoFitText(
-                    subtitle!,
-                    maxLines: 2,
-                    minFontSize: 10,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppStyles.dialogSubtitleStyle(isDark),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -653,26 +461,13 @@ class GradientIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.withOpacity(isDark ? 0.3 : 0.2),
-            color.withOpacity(isDark ? 0.2 : 0.12),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
+        color: color.withOpacity(isDark ? 0.16 : 0.10),
+        borderRadius: AppStyles.borderRadiusMediumValue,
         border: Border.all(
           color: color.withOpacity(0.4),
           width: 2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.2),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        
       ),
       child: IconButton(
         onPressed: onPressed,
@@ -708,26 +503,13 @@ class ValueDisplay extends StatelessWidget {
       padding:
           padding ?? const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.withOpacity(isDark ? 0.25 : 0.2),
-            color.withOpacity(isDark ? 0.15 : 0.12),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(20),
+        color: color.withOpacity(isDark ? 0.14 : 0.10),
+        borderRadius: AppStyles.borderRadiusLargeValue,
         border: Border.all(
           color: color.withOpacity(0.3),
           width: 2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.2),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        
       ),
       child: Text(
         value,

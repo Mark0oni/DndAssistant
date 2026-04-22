@@ -2,26 +2,31 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:jwt_decode/jwt_decode.dart';
 
 import 'api_exceptions.dart';
 import 'secure_storage.dart';
+import '../../core/config/app_config.dart';
 import '../../core/constants/app_strings.dart';
 
+/// Сервис для работы с API.
 class ApiService {
+  /// Базовый URL API.
   static String get baseUrl {
-    final url = dotenv.env['API_BASE_URL']?.trim() ??
-        dotenv.env['API_BASE_URI']?.trim();
-    if (url != null && url.isNotEmpty) {
+    final url = AppConfig.apiBaseUrl.trim();
+    if (url.isNotEmpty) {
       return url;
     }
-    return 'http://localhost:3000/api';
+    throw const NetworkException(
+      'API_BASE_URL не настроен. Запусти приложение с --dart-define=API_BASE_URL=...',
+    );
   }
 
+  /// Таймаут запроса.
   static const Duration _timeout = Duration(seconds: 15);
 
+  /// Сохраняет токены доступа и обновления.
   static Future<void> saveTokens({
     required String access,
     required String refresh,
@@ -32,9 +37,13 @@ class ApiService {
     );
   }
 
+  /// Получает токен доступа.
   static Future<String?> getAccessToken() => SecureStorage.getAccessToken();
+
+  /// Получает токен обновления.
   static Future<String?> getRefreshToken() => SecureStorage.getRefreshToken();
 
+  /// Декодирует JSON строку.
   static dynamic _decode(String body) {
     if (body.isEmpty) return null;
     try {
@@ -44,6 +53,7 @@ class ApiService {
     }
   }
 
+  /// Получает сообщение об ошибке.
   static String _errorMessage(dynamic decoded, int status) {
     if (decoded is Map) {
       final msg = decoded['error'] ?? decoded['message'];
@@ -53,6 +63,7 @@ class ApiService {
     return '${AppStrings.serverError} ($status)';
   }
 
+  /// Преобразует ошибку в ApiException.
   static ApiException _mapError(int status, dynamic decoded) {
     final msg = _errorMessage(decoded, status);
     switch (status) {
@@ -72,6 +83,7 @@ class ApiService {
     }
   }
 
+  /// Проверяет, истек ли токен доступа.
   static bool _isTokenExpired(String token) {
     try {
       final payload = Jwt.parseJwt(token);
@@ -87,6 +99,7 @@ class ApiService {
     }
   }
 
+  /// Требует токен доступа.
   static Future<String> _requireAccessToken({bool allowRefresh = true}) async {
     var token = await getAccessToken();
 
@@ -124,6 +137,7 @@ class ApiService {
     return token;
   }
 
+  /// Обновляет токен доступа.
   static Future<String> _refreshAccessToken() async {
     final refresh = await getRefreshToken();
     if (refresh == null || refresh.isEmpty) {
@@ -164,6 +178,7 @@ class ApiService {
     return access;
   }
 
+  /// Обновляет токен доступа, если он истек.
   static Future<void> refreshTokenIfNeeded() async {
     final refresh = await getRefreshToken();
     if (refresh == null || refresh.isEmpty) {
@@ -171,11 +186,14 @@ class ApiService {
     }
     try {
       await _refreshAccessToken();
-    } catch (_) {
+    } on UnauthorizedException {
+      await SecureStorage.removeTokens();
+    } on ForbiddenException {
       await SecureStorage.removeTokens();
     }
   }
 
+  /// Выполняет запрос к API.
   static Future<dynamic> _request(
     String url, {
     required String method,
@@ -237,7 +255,10 @@ class ApiService {
           retried: true,
         );
       } catch (e) {
-        await SecureStorage.removeTokens();
+        // Сбрасываем токены только если refresh точно невалиден / истёк.
+        if (e is UnauthorizedException || e is ForbiddenException) {
+          await SecureStorage.removeTokens();
+        }
         throw _mapError(response.statusCode, _decode(response.body));
       }
     }
@@ -251,6 +272,7 @@ class ApiService {
     throw _mapError(response.statusCode, decoded);
   }
 
+  /// Выполняет аутентифицированный запрос к API.
   static Future<Map<String, dynamic>> _auth({
     required String path,
     required String method,
@@ -258,10 +280,13 @@ class ApiService {
   }) async {
     final res =
         await _request('$baseUrl$path', method: method, auth: true, body: body);
-    if (res is Map<String, dynamic>) return res;
+    if (res is Map) {
+      return Map<String, dynamic>.from(res);
+    }
     throw ServerException(AppStrings.invalidServerResponse);
   }
 
+  /// Выполняет запрос на вход в систему.
   static Future<Map<String, dynamic>> login({
     required String login,
     required String password,
@@ -275,8 +300,10 @@ class ApiService {
     throw ServerException(AppStrings.invalidServerResponse);
   }
 
+  /// Выполняет запрос на регистрацию.
   static Future<Map<String, dynamic>> register({
     required String login,
+    required String email,
     required String password,
     required String realName,
     required int age,
@@ -288,6 +315,7 @@ class ApiService {
       method: 'POST',
       body: {
         'login': login,
+        'email': email,
         'password': password,
         'real_name': realName,
         'age': age,
@@ -299,10 +327,74 @@ class ApiService {
     throw ServerException(AppStrings.invalidServerResponse);
   }
 
+  /// Выполняет запрос на сброс пароля.
+  static Future<Map<String, dynamic>> requestPasswordReset({
+    required String email,
+  }) async {
+    final res = await _request(
+      '$baseUrl/auth/forgot-password',
+      method: 'POST',
+      body: {'email': email},
+    );
+    if (res is Map<String, dynamic>) return res;
+    if (res is Map) return Map<String, dynamic>.from(res);
+    throw ServerException(AppStrings.invalidServerResponse);
+  }
+
+  /// Проверяет, доступен ли логин для регистрации/изменения профиля.
+  static Future<Map<String, dynamic>> checkUsernameAvailable({
+    required String login,
+  }) async {
+    final encoded = Uri.encodeQueryComponent(login);
+    final res = await _request(
+      '$baseUrl/auth/username-available?login=$encoded',
+      method: 'GET',
+    );
+    if (res is Map<String, dynamic>) return res;
+    if (res is Map) return Map<String, dynamic>.from(res);
+    throw ServerException(AppStrings.invalidServerResponse);
+  }
+
+  /// Выполняет запрос на сброс пароля с токеном.
+  static Future<Map<String, dynamic>> resetPasswordWithToken({
+    required String token,
+    required String newPassword,
+  }) async {
+    final res = await _request(
+      '$baseUrl/auth/reset-password',
+      method: 'POST',
+      body: {'token': token, 'newPassword': newPassword},
+    );
+    if (res is Map<String, dynamic>) return res;
+    if (res is Map) return Map<String, dynamic>.from(res);
+    throw ServerException(AppStrings.invalidServerResponse);
+  }
+
+  /// Выполняет запрос на получение пользователя.
   static Future<Map<String, dynamic>> getUser() async {
     return _auth(path: '/user', method: 'GET');
   }
 
+  /// Выполняет запрос на получение здоровья.
+  static Future<Map<String, dynamic>> getHealth() async {
+    final res = await _request('$baseUrl/health', method: 'GET', auth: false);
+    if (res is Map<String, dynamic>) return res;
+    throw ServerException(AppStrings.invalidServerResponse);
+  }
+
+  /// Выполняет запрос на перевод текста.
+  static Future<Map<String, dynamic>> translateText({
+    required String text,
+    String target = 'ru',
+  }) async {
+    return _auth(
+      path: '/translate',
+      method: 'POST',
+      body: {'text': text, 'target': target},
+    );
+  }
+
+  /// Выполняет запрос на обновление аватара.
   static Future<Map<String, dynamic>> updateAvatar(String avatarUrl) async {
     return _auth(
       path: '/user/avatar',
@@ -311,6 +403,7 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на обновление роли.
   static Future<Map<String, dynamic>> updateRole({
     required String role,
     bool add = true,
@@ -322,8 +415,10 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на обновление профиля.
   static Future<Map<String, dynamic>> updateProfile({
     required String username,
+    required String email,
     String? realName,
     int? age,
     String? experience,
@@ -333,13 +428,16 @@ class ApiService {
       method: 'PUT',
       body: {
         'username': username,
-        'realName': realName, // Всегда отправляем, даже если null (для очистки поля)
+        'email': email,
+        'realName':
+            realName, // Всегда отправляем, даже если null (для очистки поля)
         'age': age, // Всегда отправляем, даже если null (для очистки поля)
         if (experience != null) 'experience': experience,
       },
     );
   }
 
+  /// Выполняет запрос на изменение пароля.
   static Future<void> changePassword({
     required String oldPassword,
     required String newPassword,
@@ -351,50 +449,88 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на выход из системы.
+  /// Локальные токены всегда очищаются; сбой запроса к серверу игнорируется
+  /// (сеть, сессия уже отозвана и т.п.).
   static Future<void> logout() async {
     final refresh = await getRefreshToken();
-    if (refresh != null) {
-      await _request(
-        '$baseUrl/logout',
-        method: 'POST',
-        body: {'refreshToken': refresh},
-      );
+    if (refresh != null && refresh.isNotEmpty) {
+      try {
+        await _request(
+          '$baseUrl/logout',
+          method: 'POST',
+          body: {'refreshToken': refresh},
+        );
+      } catch (_) {
+        // Не блокируем локальный выход.
+      }
     }
     await SecureStorage.removeTokens();
   }
 
+  /// Выполняет запрос на выход из всех устройств.
+  static Future<void> logoutAllDevices() async {
+    await _request(
+      '$baseUrl/logout-all',
+      method: 'POST',
+      auth: true,
+      body: const {},
+    );
+    await SecureStorage.removeTokens();
+  }
+
+  /// Выполняет запрос на получение сессий аутентификации.
+  static Future<List<dynamic>> getAuthSessions() async {
+    final res = await _auth(path: '/auth-sessions', method: 'GET');
+    final data = res['data'];
+    if (data is List) return data;
+    return const [];
+  }
+
+  /// Выполняет запрос на отзыв сессии аутентификации.
+  static Future<void> revokeAuthSession(String id) async {
+    await _auth(path: '/auth-sessions/$id', method: 'DELETE');
+  }
+
+  /// Выполняет запрос на получение сессий.
   static Future<List<dynamic>> getSessions() async {
     final res = await _auth(path: '/sessions', method: 'GET');
     if (res['data'] is List) return res['data'];
     return [];
   }
 
+  /// Выполняет запрос на получение доступных сессий.
   static Future<List<dynamic>> getAvailableSessions() async {
     final res = await _auth(path: '/sessions/available', method: 'GET');
     if (res['data'] is List) return res['data'];
     return [];
   }
 
+  /// Выполняет запрос на получение приглашений к сессии.
   static Future<List<dynamic>> getSessionInvites() async {
     final res = await _auth(path: '/sessions/invites', method: 'GET');
     if (res['data'] is List) return res['data'];
     return [];
   }
 
+  /// Выполняет запрос на создание сессии.
   static Future<Map<String, dynamic>> createSession(
       Map<String, dynamic> data) async {
     return _auth(path: '/sessions', method: 'POST', body: data);
   }
 
+  /// Выполняет запрос на обновление сессии.
   static Future<Map<String, dynamic>> updateSession(
       int id, Map<String, dynamic> data) async {
     return _auth(path: '/sessions/$id', method: 'PUT', body: data);
   }
 
+  /// Выполняет запрос на удаление сессии.
   static Future<void> deleteSession(int id) async {
     await _auth(path: '/sessions/$id', method: 'DELETE');
   }
 
+  /// Выполняет запрос на присоединение к сессии по инвайт-коду.
   static Future<void> joinSession(String inviteCode) async {
     await _auth(
         path: '/sessions/join',
@@ -402,14 +538,17 @@ class ApiService {
         body: {'inviteCode': inviteCode});
   }
 
+  /// Выполняет запрос на присоединение к сессии по ID.
   static Future<void> joinSessionById(int sessionId) async {
     await _auth(path: '/sessions/$sessionId/join', method: 'POST');
   }
 
+  /// Выполняет запрос на покидание сессии.
   static Future<void> leaveSession(int sessionId) async {
     await _auth(path: '/sessions/$sessionId/leave', method: 'DELETE');
   }
 
+  /// Выполняет запрос на удаление участника из сессии.
   static Future<void> removeParticipant({
     required int sessionId,
     required int participantId,
@@ -420,32 +559,38 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на принятие приглашения к сессии.
   static Future<void> acceptInvite(int sessionId) async {
     await _auth(path: '/sessions/$sessionId/invites/accept', method: 'POST');
   }
 
+  /// Выполняет запрос на отклонение приглашения к сессии.
   static Future<void> declineInvite(int sessionId) async {
     await _auth(path: '/sessions/$sessionId/invites/decline', method: 'POST');
   }
 
+  /// Выполняет запрос на получение друзей.
   static Future<List<dynamic>> getFriends() async {
     final res = await _auth(path: '/friends', method: 'GET');
     if (res['data'] is List) return res['data'];
     return [];
   }
 
+  /// Выполняет запрос на получение входящих заявок в друзья.
   static Future<List<dynamic>> getFriendRequestsIncoming() async {
     final res = await _auth(path: '/friends/requests/incoming', method: 'GET');
     if (res['data'] is List) return res['data'];
     return [];
   }
 
+  /// Выполняет запрос на получение исходящих заявок в друзья.
   static Future<List<dynamic>> getFriendRequestsOutgoing() async {
     final res = await _auth(path: '/friends/requests/outgoing', method: 'GET');
     if (res['data'] is List) return res['data'];
     return [];
   }
 
+  /// Выполняет запрос на отправку заявки в друзья.
   static Future<void> sendFriendRequest(String username) async {
     await _auth(
       path: '/friends/requests',
@@ -454,6 +599,12 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на пинг присутствия.
+  static Future<void> presencePing() async {
+    await _auth(path: '/presence/ping', method: 'POST');
+  }
+
+  /// Выполняет запрос на принятие заявки в друзья.
   static Future<void> acceptFriendRequest(String requestId) async {
     await _auth(
       path: '/friends/requests/$requestId/accept',
@@ -461,6 +612,7 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на отклонение заявки в друзья.
   static Future<void> declineFriendRequest(String requestId) async {
     await _auth(
       path: '/friends/requests/$requestId/decline',
@@ -468,6 +620,7 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на отмену заявки в друзья.
   static Future<void> cancelFriendRequest(String requestId) async {
     await _auth(
       path: '/friends/requests/$requestId',
@@ -475,6 +628,7 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на приглашение друга в сессию.
   static Future<void> inviteFriend(int sessionId, int friendId) async {
     await _auth(
       path: '/sessions/$sessionId/invite',
@@ -483,10 +637,12 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на удаление друга.
   static Future<void> removeFriend(int friendId) async {
     await _auth(path: '/friends/$friendId', method: 'DELETE');
   }
 
+  /// Выполняет запрос на получение участников сессии.
   static Future<List<dynamic>> getSessionParticipants(int sessionId) async {
     final res =
         await _auth(path: '/sessions/$sessionId/participants', method: 'GET');
@@ -494,6 +650,7 @@ class ApiService {
     return [];
   }
 
+  /// Выполняет запрос на получение текущего хода.
   static Future<Map<String, dynamic>?> getCurrentTurn(int sessionId) async {
     final res =
         await _auth(path: '/sessions/$sessionId/current-turn', method: 'GET');
@@ -501,11 +658,13 @@ class ApiService {
     return null;
   }
 
+  /// Выполняет запрос на получение текущего раунда.
   static Future<Map<String, dynamic>> getCurrentRound(int sessionId) async {
     final res = await _auth(path: '/sessions/$sessionId/round', method: 'GET');
     return res;
   }
 
+  /// Выполняет запрос на добавление участника в сессию.
   static Future<void> addParticipant({
     required int sessionId,
     required String role,
@@ -527,6 +686,7 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на выполнение хода.
   static Future<void> takeTurn({
     required int sessionId,
     required int participantId,
@@ -542,10 +702,12 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на переключение хода.
   static Future<void> nextTurn(int sessionId) async {
     await _auth(path: '/sessions/$sessionId/next-turn', method: 'POST');
   }
 
+  /// Выполняет запрос на обновление HP участника сессии.
   static Future<void> updateParticipantHp({
     required int sessionId,
     required int participantId,
@@ -568,6 +730,7 @@ class ApiService {
     return response['id'] as int;
   }
 
+  /// Выполняет запрос на получение персонажа.
   static Future<Map<String, dynamic>> getCharacter(int characterId) async {
     return await _auth(
       path: '/characters/$characterId',
@@ -575,6 +738,7 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на выбор персонажа.
   static Future<void> selectCharacter({
     required int sessionId,
     required int participantId,
@@ -587,6 +751,7 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на отмену выбора персонажа.
   static Future<void> deselectCharacter({
     required int sessionId,
     required int participantId,
@@ -598,7 +763,19 @@ class ApiService {
     );
   }
 
-  // === ЧАТ ===
+  // --- Firebase (кастомный токен) ---
+  /// Выполняет запрос на получение кастомного токена Firebase.
+  static Future<String> getFirebaseCustomToken() async {
+    final res = await _auth(
+      path: '/firebase/custom-token',
+      method: 'POST',
+    );
+    final token = res['token'];
+    if (token is String && token.trim().isNotEmpty) return token.trim();
+    throw const ServerException('Invalid firebase token');
+  }
+
+  /// Выполняет запрос на получение сообщений сессии.
   static Future<List<dynamic>> getSessionMessages(int sessionId) async {
     final res = await _auth(
       path: '/sessions/$sessionId/messages',
@@ -608,6 +785,7 @@ class ApiService {
     return [];
   }
 
+  /// Выполняет запрос на отправку сообщения в чате.
   static Future<Map<String, dynamic>> sendMessage({
     required int sessionId,
     required String message,
@@ -619,6 +797,7 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на отправку броска кубика.
   static Future<Map<String, dynamic>> sendDiceRoll({
     required int sessionId,
     required int diceValue,
@@ -636,7 +815,7 @@ class ApiService {
     );
   }
 
-  // === ГОТОВНОСТЬ ===
+  /// Выполняет запрос на установку готовности участника сессии.
   static Future<void> setParticipantReady({
     required int sessionId,
     required bool isReady,
@@ -648,7 +827,7 @@ class ApiService {
     );
   }
 
-  // === НАЧАЛО ИГРЫ ===
+  /// Выполняет запрос на начало игры.
   static Future<void> startGame(int sessionId) async {
     await _auth(
       path: '/sessions/$sessionId/start',
@@ -656,6 +835,7 @@ class ApiService {
     );
   }
 
+  /// Выполняет запрос на окончание боя.
   static Future<void> endCombat(int sessionId) async {
     await _auth(
       path: '/sessions/$sessionId/combat/end',
@@ -663,7 +843,7 @@ class ApiService {
     );
   }
 
-  // === ЖУРНАЛ ===
+  /// Выполняет запрос на получение журнала сессии.
   static Future<List<dynamic>> getSessionJournal(int sessionId) async {
     final res = await _auth(
       path: '/sessions/$sessionId/journal',
@@ -673,6 +853,7 @@ class ApiService {
     return [];
   }
 
+  /// Выполняет запрос на создание записи в журнале сессии.
   static Future<Map<String, dynamic>> createJournalEntry({
     required int sessionId,
     required String title,

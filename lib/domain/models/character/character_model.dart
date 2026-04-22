@@ -8,7 +8,7 @@ class Character {
 
   // Основное
   final String name;
-  final int level; // 1..20
+  final int level; // 1–20
   final int experience;
   final String race;
   final String characterClass;
@@ -16,7 +16,7 @@ class Character {
   final String alignment;
 
   // Характеристики (ключи: str,dex,con,int,wis,cha)
-  final Map<String, int> abilityScores; // 1..20
+  final Map<String, int> abilityScores; // значения 1–20
   final bool inspiration;
 
   // Бой/передвижение
@@ -27,26 +27,26 @@ class Character {
 
   // Владения
   final Map<String, bool>
-      savingThrows; // keys: str,dex,con,int,wis,cha -> proficient?
+      savingThrows; // ключи str,dex,… — владение спасброском
   final Map<String, bool> skills;
   final Map<String, bool> expertiseSkills;
 
-  // Death saves / Hit dice
-  final int deathSaveSuccess; // 0..3
-  final int deathSaveFail; // 0..3
+  // Спасброски от смерти / кости хитов
+  final int deathSaveSuccess; // 0–3
+  final int deathSaveFail; // 0–3
   final String hitDiceType; // d6/d8/d10/d12
-  final int hitDiceUsed; // 0..level
+  final int hitDiceUsed; // 0–уровень
 
-  // Conditions
+  // Состояния
   final List<String> conditions;
 
   final List<Map<String, dynamic>> attacks;
 
-  // Inventory + money
+  // Снаряжение и деньги
   final List<String> equipment;
   final Map<String, int> currency;
 
-  // Spells
+  // Заклинания
   final List<Map<String, dynamic>> knownSpells;
   final Map<String, Map<String, int>> spellSlots;
   final String? spellcastingAbility;
@@ -54,6 +54,9 @@ class Character {
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isFavorite;
+
+  /// Портрет (data URL / base64 или `https?://…`); может отсутствовать.
+  final String? portraitUrl;
 
   int get proficiencyBonus => 2 + (level - 1) ~/ 4;
 
@@ -90,6 +93,7 @@ class Character {
     DateTime? createdAt,
     DateTime? updatedAt,
     this.isFavorite = false,
+    this.portraitUrl,
   })  : currentHp = (currentHp ?? maxHp).clamp(0, maxHp),
         savingThrows = savingThrows ?? {},
         skills = skills ?? {},
@@ -157,7 +161,17 @@ class Character {
       updatedAt:
           DateTime.fromMillisecondsSinceEpoch((map['updatedAt'] as int?) ?? 0),
       isFavorite: (map['isFavorite'] ?? 0) == 1,
+      portraitUrl: _parseOptionalString(
+        map['portraitUrl'] ?? map['portrait_url'] ?? map['avatar_url'],
+      ),
     );
+  }
+
+  static String? _parseOptionalString(dynamic v) {
+    if (v == null) return null;
+    if (v is! String) return v.toString();
+    final s = v.trim();
+    return s.isEmpty ? null : s;
   }
 
   Map<String, dynamic> toMap() {
@@ -242,6 +256,7 @@ class Character {
       'createdAt': createdAt.millisecondsSinceEpoch,
       'updatedAt': DateTime.now().millisecondsSinceEpoch,
       'isFavorite': isFavorite ? 1 : 0,
+      'portraitUrl': portraitUrl,
     };
   }
 
@@ -276,6 +291,7 @@ class Character {
     Map<String, Map<String, int>>? spellSlots,
     String? spellcastingAbility,
     bool? isFavorite,
+    String? portraitUrl,
   }) {
     return Character(
       id: id ?? this.id,
@@ -310,6 +326,7 @@ class Character {
       createdAt: createdAt,
       updatedAt: DateTime.now(),
       isFavorite: isFavorite ?? this.isFavorite,
+      portraitUrl: portraitUrl ?? this.portraitUrl,
     );
   }
 }

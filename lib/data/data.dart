@@ -1,4 +1,4 @@
-// Data layer exports
+// Экспорт слоя данных
 export 'api/api_service.dart';
 export 'api/api_exceptions.dart';
 export 'api/secure_storage.dart';
@@ -8,4 +8,3 @@ export 'repositories/auth_repository.dart';
 export 'repositories/character_repository.dart';
 export 'repositories/friend_repository.dart';
 export 'repositories/session_repository.dart';
-

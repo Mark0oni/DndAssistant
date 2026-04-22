@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/theme_provider.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
-import 'styled_dialog.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_dialog.dart';
 
 /// Диалог редактирования атаки
 class EditAttackDialog {
@@ -29,11 +31,11 @@ class EditAttackDialog {
           : '${initial?['bonusOverride']}',
     );
 
-    final res = await StyledDialog.show<Map<String, dynamic>>(
-      context: context,
-      title: initial == null ? 'Новая атака' : 'Редактировать атаку',
+    final res = await AppDialog.show<Map<String, dynamic>>(
+      context,
+      title: initial == null ? AppStrings.newAttack : AppStrings.editAttack,
       maxHeightFactor: 0.74,
-      body: StatefulBuilder(
+      content: StatefulBuilder(
         builder: (ctx, setLocal) {
           final isDark = Provider.of<ThemeProvider>(ctx, listen: false).isDark;
           return Column(
@@ -41,15 +43,15 @@ class EditAttackDialog {
               TextField(
                 controller: nameCtl,
                 decoration: AppStyles.inputDecoration(isDark).copyWith(
-                  labelText: 'Название',
+                  labelText: AppStrings.attackNameLabel,
                 ),
               ),
-              const SizedBox(height: 10),
+              AppSpacing.gap10,
               DropdownButtonFormField<String>(
                 value: ability,
                 isExpanded: true,
                 decoration: AppStyles.inputDecoration(isDark).copyWith(
-                  labelText: 'Характеристика (STR/DEX)',
+                  labelText: AppStrings.attackAbilityShortLabel,
                 ),
                 items: const [
                   DropdownMenuItem(
@@ -59,44 +61,44 @@ class EditAttackDialog {
                 ],
                 onChanged: (v) => setLocal(() => ability = v ?? 'str'),
               ),
-              const SizedBox(height: 6),
+              AppSpacing.gap6,
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text(AppStrings.weaponProficiencyTitle),
                 value: proficient,
                 onChanged: (v) => setLocal(() => proficient = v),
               ),
-              const SizedBox(height: 8),
+              AppSpacing.gap8,
               TextField(
                 controller: bonusOverrideCtl,
                 keyboardType: TextInputType.number,
                 decoration: AppStyles.inputDecoration(isDark).copyWith(
-                  labelText: 'Бонус атаки (опц.)',
-                  hintText: 'Если пусто — считается автоматически',
+                  labelText: AppStrings.attackBonusOptionalLabel,
+                  hintText: AppStrings.attackBonusAutoHint,
                 ),
               ),
-              const SizedBox(height: 10),
+              AppSpacing.gap10,
               TextField(
                 controller: dmgCtl,
                 decoration: AppStyles.inputDecoration(isDark).copyWith(
-                  labelText: 'Урон',
-                  hintText: 'например: 1d8+3',
+                  labelText: AppStrings.damageLabel,
+                  hintText: AppStrings.damageHintShort,
                 ),
               ),
-              const SizedBox(height: 10),
+              AppSpacing.gap10,
               TextField(
                 controller: typeCtl,
                 decoration: AppStyles.inputDecoration(isDark).copyWith(
-                  labelText: 'Тип урона',
-                  hintText: 'колющий/рубящий/дробящий',
+                  labelText: AppStrings.damageTypeLabel,
+                  hintText: AppStrings.damageTypeHintShort,
                 ),
               ),
-              const SizedBox(height: 10),
+              AppSpacing.gap10,
               TextField(
                 controller: notesCtl,
                 maxLines: 2,
                 decoration: AppStyles.inputDecoration(isDark).copyWith(
-                  labelText: 'Заметки',
+                  labelText: AppStrings.attackNotesLabel,
                 ),
               ),
             ],
@@ -104,42 +106,20 @@ class EditAttackDialog {
         },
       ),
       actions: [
-        OutlinedButton(
+        AppButton(
+          label: AppStrings.cancel,
           onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppStyles.text(Provider.of<ThemeProvider>(context, listen: false).isDark),
-            side: BorderSide(
-              color: AppStyles.primary.withOpacity(0.5),
-              width: 2,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-          ),
-          child: Text(
-            AppStrings.cancel,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
+          type: AppButtonType.secondaryOutlined,
+          size: AppButtonSize.compact,
         ),
-        const SizedBox(width: 12),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppStyles.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-            elevation: 4,
-            shadowColor: AppStyles.primary.withOpacity(0.4),
-          ),
+        AppSpacing.w12,
+        AppButton(
+          label: AppStrings.save,
+          size: AppButtonSize.compact,
           onPressed: () {
-            final name =
-                nameCtl.text.trim().isEmpty ? 'Атака' : nameCtl.text.trim();
+            final name = nameCtl.text.trim().isEmpty
+                ? AppStrings.defaultAttackName
+                : nameCtl.text.trim();
             int? override;
             final raw = bonusOverrideCtl.text.trim();
             if (raw.isNotEmpty) override = int.tryParse(raw);
@@ -154,13 +134,6 @@ class EditAttackDialog {
               'notes': notesCtl.text.trim(),
             });
           },
-          child: Text(
-            AppStrings.save,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
         ),
       ],
     );

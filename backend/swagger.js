@@ -1,4 +1,8 @@
+/**
+ * Центральная конфигурация Swagger/OpenAPI для backend API.
+ */
 const swaggerJsdoc = require('swagger-jsdoc');
+const path = require('path');
 
 const options = {
   definition: {
@@ -6,9 +10,10 @@ const options = {
     info: {
       title: 'D&D Assistant API',
       version: '1.0.0',
-      description: 'API для приложения D&D Assistant - управление пользователями, персонажами, сессиями и друзьями',
+      description:
+        'API для D&D Assistant: аутентификация, профиль, друзья, игровые сессии, персонажи, чат и системные интеграции.',
       contact: {
-        name: 'API Support',
+        name: 'D&D Assistant Team',
       },
     },
     tags: [
@@ -33,6 +38,18 @@ const options = {
         description: 'Управление персонажами',
       },
       {
+        name: 'Health',
+        description: 'Проверка работоспособности API и БД',
+      },
+      {
+        name: 'System',
+        description: 'Служебные endpoint-ы приложения',
+      },
+      {
+        name: 'Firebase',
+        description: 'Интеграция с Firebase Auth/Firestore',
+      },
+      {
         name: 'Translation',
         description: 'Перевод текста',
       },
@@ -40,7 +57,11 @@ const options = {
     servers: [
       {
         url: `http://localhost:${process.env.PORT || 3000}`,
-        description: 'Development server',
+        description: 'Локальный сервер разработки',
+      },
+      {
+        url: 'https://api.example.com',
+        description: 'Пример production-сервера',
       },
     ],
     components: {
@@ -55,10 +76,12 @@ const options = {
       schemas: {
         Error: {
           type: 'object',
+          required: ['error'],
           properties: {
             error: {
               type: 'string',
               description: 'Сообщение об ошибке',
+              example: 'Нет доступа к сессии',
             },
           },
         },
@@ -67,6 +90,7 @@ const options = {
           properties: {
             id: { type: 'integer' },
             login: { type: 'string' },
+            email: { type: 'string', format: 'email', nullable: true },
             real_name: { type: 'string', nullable: true },
             age: { type: 'integer', nullable: true },
             experience: { type: 'string' },
@@ -74,6 +98,18 @@ const options = {
             roles: { type: 'string', description: 'JSON массив ролей' },
             avatar_url: { type: 'string', nullable: true },
             created_at: { type: 'string', format: 'date-time' },
+          },
+          example: {
+            id: 12,
+            login: 'dnd_player',
+            email: 'player@example.com',
+            real_name: 'Иван',
+            age: 23,
+            experience: 'Опытный',
+            preferred_role: 'Игрок',
+            roles: '["Игрок","Мастер"]',
+            avatar_url: null,
+            created_at: '2026-04-01T14:10:00.000Z',
           },
         },
         Session: {
@@ -89,6 +125,18 @@ const options = {
             current_round: { type: 'integer' },
             participants_count: { type: 'integer' },
             created_at: { type: 'string', format: 'date-time' },
+          },
+          example: {
+            id: 3,
+            name: 'Проклятые шахты',
+            description: 'Кампания для 3-5 игроков',
+            master_id: 1,
+            invite_code: 'ABCD1234',
+            allow_join_by_code: 1,
+            is_active: 1,
+            current_round: 2,
+            participants_count: 4,
+            created_at: '2026-04-10T10:00:00.000Z',
           },
         },
         Participant: {
@@ -109,6 +157,22 @@ const options = {
             is_active: { type: 'integer', enum: [0, 1] },
             created_at: { type: 'string', format: 'date-time' },
           },
+          example: {
+            id: 42,
+            session_id: 3,
+            user_id: 12,
+            username: 'dnd_player',
+            avatar_url: null,
+            role: 'player',
+            character_id: 77,
+            character_name: 'Элвин',
+            current_hp: 22,
+            max_hp: 30,
+            armor_class: 15,
+            initiative: 12,
+            is_active: 0,
+            created_at: '2026-04-10T10:05:00.000Z',
+          },
         },
         Friend: {
           type: 'object',
@@ -121,6 +185,23 @@ const options = {
             real_name: { type: 'string', nullable: true },
             age: { type: 'integer', nullable: true },
             created_at: { type: 'string', format: 'date-time' },
+            mutual_friends_count: {
+              type: 'integer',
+              description: 'Друзья, общие с текущим пользователем',
+            },
+            characters_count: { type: 'integer' },
+          },
+          example: {
+            id: 15,
+            username: 'party_friend',
+            role: 'Игрок',
+            experience: 'Любитель',
+            avatar_url: null,
+            real_name: 'Антон',
+            age: 29,
+            created_at: '2026-03-22T08:15:00.000Z',
+            mutual_friends_count: 4,
+            characters_count: 3,
           },
         },
         FriendRequest: {
@@ -132,6 +213,14 @@ const options = {
             username: { type: 'string' },
             status: { type: 'string', enum: ['pending', 'accepted', 'declined'] },
             avatar_url: { type: 'string', nullable: true },
+          },
+          example: {
+            id: '10_12',
+            requested_by_id: 10,
+            requested_to_id: 12,
+            username: 'master_ivan',
+            status: 'pending',
+            avatar_url: null,
           },
         },
         Character: {
@@ -167,6 +256,37 @@ const options = {
             spell_slots: { type: 'string', description: 'JSON объект' },
             spellcasting_ability: { type: 'string', nullable: true },
           },
+          example: {
+            id: 77,
+            user_id: 12,
+            name: 'Элвин',
+            level: 4,
+            experience: 1200,
+            race: 'Эльф',
+            character_class: 'Маг',
+            background: 'Ученый',
+            alignment: 'Нейтральный',
+            ability_scores: '{"str":8,"dex":14,"con":12,"int":17,"wis":10,"cha":11}',
+            inspiration: 0,
+            max_hp: 30,
+            current_hp: 22,
+            armor_class: 15,
+            speed: 30,
+            saving_throws: '{"int":true,"wis":true}',
+            skills: '{"arcana":true,"history":true}',
+            expertise_skills: '[]',
+            death_save_success: 0,
+            death_save_fail: 0,
+            hit_dice_type: 'd6',
+            hit_dice_used: 1,
+            conditions: '[]',
+            attacks: '[]',
+            equipment: '[]',
+            currency: '{"gp":25}',
+            known_spells: '["magic_missile"]',
+            spell_slots: '{"1":{"max":4,"used":1}}',
+            spellcasting_ability: 'intelligence',
+          },
         },
       },
     },
@@ -176,7 +296,17 @@ const options = {
       },
     ],
   },
-  apis: ['./routes/*.js'],
+  // Только вынесенные OpenAPI-фрагменты (не смешиваем с кодом роутов).
+  apis: [
+    path.join(__dirname, 'routes', 'docs', 'swagger', 'swagger_health.js'),
+    path.join(__dirname, 'routes', 'docs', 'swagger', 'swagger_system.js'),
+    path.join(__dirname, 'routes', 'docs', 'swagger', 'swagger_character.js'),
+    path.join(__dirname, 'routes', 'docs', 'swagger', 'swagger_auth_user.js'),
+    path.join(__dirname, 'routes', 'docs', 'swagger', 'swagger_session_list.js'),
+    path.join(__dirname, 'routes', 'docs', 'swagger', 'swagger_session_action.js'),
+    path.join(__dirname, 'routes', 'docs', 'swagger', 'swagger_friends.js'),
+    path.join(__dirname, 'routes', 'docs', 'swagger', 'swagger_firebase.js'),
+  ],
 };
 
 const swaggerSpec = swaggerJsdoc(options);

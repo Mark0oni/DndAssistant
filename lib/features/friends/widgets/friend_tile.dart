@@ -2,9 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../domain/models/friend/friend_model.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/widgets/app_tile.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../providers/chat_inbox_provider.dart';
 import '../../profile/widgets/avatar_widget.dart';
+import '../../profile/widgets/presence_dot_badge.dart';
+import 'friend_presence_caption.dart' show friendPresenceShortCaption;
 import 'friend_profile_sheet.dart';
 
 /// Виджет элемента списка друзей
@@ -26,6 +33,9 @@ class FriendTile extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: AppStyles.transparent,
+      // Иначе дублируется с полоской-«ручкой» внутри [FriendProfileSheet]
+      // (в теме задано BottomSheetThemeData.showDragHandle: true).
+      showDragHandle: false,
       builder: (context) => FriendProfileSheet(
         friend: friend,
         isDark: currentIsDark,
@@ -35,104 +45,109 @@ class FriendTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    final presence = friend.presence;
+    final statusColor = switch (presence) {
+      FriendPresence.online => AppStyles.success,
+      FriendPresence.away => AppStyles.warning,
+      FriendPresence.offline => AppStyles.textSecondary(isDark),
+    };
+    final listTooltip = friendPresenceShortCaption(friend);
+    final auth = context.watch<AuthProvider>();
+    final myId = auth.userId;
+    final peerId = myId != null ? _extractFriendUserId(myId, friend.id) : null;
+    final inbox = context.read<ChatInboxProvider>();
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
+      padding: AppSpacing.padBottom12,
+      child: AppTile(
+        isDark: isDark,
         onTap: () => _showFriendProfile(context),
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                (isDark ? Colors.white : Colors.black).withOpacity(0.12),
-                (isDark ? Colors.white : Colors.black).withOpacity(0.06),
+        padding: AppSpacing.dropdownFieldContent,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AvatarWidget(
+                  avatarUrl: friend.avatarUrl,
+                  username: friend.username,
+                  radius: 20,
+                  isMaster: friend.role == AppStrings.master,
+                  isDark: isDark,
+                ),
+                Positioned(
+                  right: -1,
+                  bottom: -1,
+                  child: PresenceDotBadge(
+                    presenceColor: statusColor,
+                    tooltip: listTooltip,
+                    outerDiameter: PresenceDotBadge.small,
+                  ),
+                ),
               ],
             ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: (isDark ? Colors.white : Colors.black).withOpacity(0.18),
-              width: 1,
+            AppSpacing.w12,
+            Expanded(
+              child: Text(
+                friend.username,
+                style: textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppStyles.text(isDark),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: (isDark ? Colors.black : Colors.white).withOpacity(0.05),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              AvatarWidget(
-                avatarUrl: friend.avatarUrl,
-                username: friend.username,
-                radius: 20,
-                isMaster: friend.role == AppStrings.master,
-                isDark: isDark,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      friend.username,
-                      style: AppStyles.body(isDark).copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+            if (peerId != null)
+              StreamBuilder<void>(
+                stream: inbox.updates,
+                builder: (_, __) {
+                  final unread = inbox.unreadForFriend(peerId);
+                  if (unread <= 0) return const SizedBox.shrink();
+                  return Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: AppSpacing.pillBadgeTight,
+                    decoration: BoxDecoration(
+                      color: AppStyles.primaryAccent(isDark),
+                      borderRadius: AppRadii.pillRadius,
                     ),
-                    if (friend.role != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        friend.role!,
-                        style: AppStyles.bodySmall(isDark).copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                    child: Text(
+                      unread > 99 ? '99+' : '$unread',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: AppStyles.white,
+                            fontWeight: FontWeight.w900,
+                          ),
+                    ),
+                  );
+                },
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppStyles.success.withOpacity(isDark ? 0.25 : 0.18),
-                      AppStyles.success.withOpacity(isDark ? 0.15 : 0.1),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: AppStyles.success.withOpacity(0.3),
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  AppStrings.friend,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppStyles.success,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right,
-                color: AppStyles.textSecondary(isDark),
-                size: 20,
-              ),
-            ],
-          ),
+            Icon(
+              Icons.chevron_right,
+              color: AppStyles.textSecondary(isDark),
+              size: 20,
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+int? _extractFriendUserId(int myId, String friendId) {
+  final raw = friendId.trim();
+  final direct = int.tryParse(raw);
+  if (direct != null) return direct;
+  final parts = raw
+      .split('_')
+      .map((p) => int.tryParse(p))
+      .whereType<int>()
+      .toList();
+  if (parts.isEmpty) return null;
+  if (parts.length == 1) return parts.first;
+  if (parts[0] == myId && parts.length >= 2) return parts[1];
+  if (parts.length >= 2 && parts[1] == myId) return parts[0];
+  return parts.last;
 }

@@ -30,19 +30,9 @@ class FavoriteStarButton extends StatelessWidget {
           height: size,
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isFavorite
-                  ? [
-                      AppStyles.gold,
-                      AppStyles.gold.withOpacity(0.8),
-                    ]
-                  : [
-                      Colors.white.withOpacity(0.20),
-                      Colors.white.withOpacity(0.10),
-                    ],
-            ),
+            color: isFavorite
+                ? AppStyles.gold
+                : Colors.white.withOpacity(0.14),
             borderRadius: BorderRadius.circular(size / 2),
             border: Border.all(
               color: isFavorite
@@ -50,15 +40,7 @@ class FavoriteStarButton extends StatelessWidget {
                   : Colors.white.withOpacity(0.28),
               width: 1.5,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: isFavorite
-                    ? AppStyles.gold.withOpacity(0.4)
-                    : Colors.black.withOpacity(0.18),
-                blurRadius: isFavorite ? 8 : 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            
           ),
           child: Icon(
             isFavorite ? Icons.star : Icons.star_border,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/character/character_model.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/app_surface.dart';
 
 /// Виджет таба атак персонажа
 class CharacterAttacksTab extends StatelessWidget {
@@ -23,9 +25,10 @@ class CharacterAttacksTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FantasyCard(
+    return AppSurface(
       isDark: isDark,
-      padding: const EdgeInsets.all(20),
+      variant: AppSurfaceVariant.card,
+      padding: AppSpacing.large,
       child: character.attacks.isEmpty
           ? EmptyState(
               icon: Icons.sports_martial_arts,
@@ -46,42 +49,24 @@ class CharacterAttacksTab extends StatelessWidget {
                   final damage = attack['damage']?.toString() ?? '';
 
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: AppSpacing.padBottom8,
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
                         onTap: readOnly ? null : () => onAttackMenu(index),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: AppRadii.smallRadius,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 12,
-                          ),
+                          padding: AppSpacing.dropdownFieldContent,
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                (isDark ? Colors.white : Colors.black)
-                                    .withOpacity(0.12),
-                                (isDark ? Colors.white : Colors.black)
-                                    .withOpacity(0.06),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(10),
+                            color: (isDark ? Colors.white : Colors.black)
+                                .withOpacity(0.08),
+                            borderRadius: AppRadii.smallRadius,
                             border: Border.all(
                               color: (isDark ? Colors.white : Colors.black)
                                   .withOpacity(0.18),
                               width: 1,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: (isDark ? Colors.black : Colors.white)
-                                    .withOpacity(0.05),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
+                            
                           ),
                           child: Row(
                             children: [
@@ -97,7 +82,7 @@ class CharacterAttacksTab extends StatelessWidget {
                                       ),
                                     ),
                                     if (damage.isNotEmpty) ...[
-                                      const SizedBox(height: 4),
+                                      AppSpacing.gap4,
                                       Text(
                                         damage,
                                         style: AppStyles.bodySmall(isDark),

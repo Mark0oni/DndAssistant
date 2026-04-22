@@ -6,10 +6,15 @@ import '../../../providers/session_provider.dart';
 import '../../../providers/character_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/theme_provider.dart';
-import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/extensions/context_extensions.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_styles.dart';
+import '../../../core/utils/error_handler.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/empty_state.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_dialog.dart';
 
 /// Диалог выбора персонажа для участия в сессии
 class CharacterSelectionDialog extends StatefulWidget {
@@ -54,129 +59,44 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
             .toList()
         : <Character>[];
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      child: Container(
-        width: MediaQuery.of(context).size.width * 0.9,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.85,
-        ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppStyles.card(isDark),
-              AppStyles.card(isDark).withOpacity(0.98),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(isDark ? 0.5 : 0.2),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DialogHeader(
-              icon: Icons.person_outline,
-              title: AppStrings.selectCharacter,
-              subtitle: AppStrings.selectCharacterForSession,
-              isDark: isDark,
-            ),
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: _buildCharacterContent(
-                  context,
-                  characterProvider,
-                  characters,
-                  isDark,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _isSelecting
-                          ? null
-                          : () {
-                              Navigator.pop(context, false);
-                            },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppStyles.text(isDark),
-                        side: BorderSide(
-                          color: AppStyles.primary.withOpacity(0.5),
-                          width: 2,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: AppStyles.borderRadiusRoundValue,
-                        ),
-                      ),
-                      child: Text(
-                        AppStrings.cancel,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: (_selectedCharacter != null && !_isSelecting)
-                          ? _selectCharacter
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                            (_selectedCharacter != null && !_isSelecting)
-                                ? AppStyles.primary
-                                : AppStyles.primary.withOpacity(0.5),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: AppStyles.borderRadiusRoundValue,
-                        ),
-                        elevation: 4,
-                        shadowColor: AppStyles.primary.withOpacity(0.4),
-                      ),
-                      child: _isSelecting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
-                                ),
-                              ),
-                            )
-                          : Text(
-                              AppStrings.choose,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+    return AppDialog(
+      title: AppStrings.selectCharacter,
+      subtitle: AppStrings.selectCharacterForSession,
+      icon: Icons.person_outline,
+      isDark: isDark,
+      maxHeight: MediaQuery.of(context).size.height * 0.85,
+      content: _buildCharacterContent(
+        context,
+        characterProvider,
+        characters,
+        isDark,
       ),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                label: AppStrings.cancel,
+                onPressed:
+                    _isSelecting ? null : () => Navigator.pop(context, false),
+                type: AppButtonType.secondaryOutlined,
+                size: AppButtonSize.compact,
+              ),
+            ),
+            AppSpacing.w12,
+            Expanded(
+              child: AppButton(
+                label: AppStrings.choose,
+                onPressed: (_selectedCharacter != null && !_isSelecting)
+                    ? _selectCharacter
+                    : null,
+                isLoading: _isSelecting,
+                size: AppButtonSize.compact,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -204,8 +124,9 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
       shrinkWrap: true,
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: characters.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      separatorBuilder: (context, index) => AppSpacing.gap12,
       itemBuilder: (context, index) {
+        final textTheme = Theme.of(context).textTheme;
         final character = characters[index];
         final isSelected = _selectedCharacter?.id == character.id;
         return Material(
@@ -214,39 +135,20 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
             onTap: () {
               setState(() => _selectedCharacter = character);
             },
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: AppRadii.largeRadius,
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: AppSpacing.medium,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isSelected
-                      ? [
-                          AppStyles.primary.withOpacity(isDark ? 0.25 : 0.2),
-                          AppStyles.primary.withOpacity(isDark ? 0.15 : 0.12),
-                        ]
-                      : [
-                          AppStyles.card(isDark),
-                          AppStyles.card(isDark).withOpacity(0.98),
-                        ],
-                ),
-                borderRadius: BorderRadius.circular(20),
+                color: isSelected
+                    ? AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.14 : 0.10)
+                    : AppStyles.card(isDark),
+                borderRadius: AppRadii.largeRadius,
                 border: Border.all(
                   color: isSelected
-                      ? AppStyles.primary
-                      : AppStyles.primary.withOpacity(0.2),
+                      ? AppStyles.primaryAccent(isDark)
+                      : AppStyles.primaryAccent(isDark).withOpacity(0.2),
                   width: isSelected ? 2 : 1,
                 ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: AppStyles.primary.withOpacity(0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ]
-                    : null,
               ),
               child: Row(
                 children: [
@@ -254,34 +156,21 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppStyles.primary.withOpacity(isDark ? 0.3 : 0.2),
-                          AppStyles.primary.withOpacity(isDark ? 0.2 : 0.12),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
+                      color: AppStyles.sectionLeadIconBackground(isDark),
+                      borderRadius: AppRadii.mediumRadius,
                       border: Border.all(
-                        color: AppStyles.primary.withOpacity(0.4),
+                        color: AppStyles.sectionLeadIconBorder(isDark),
                         width: 2,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppStyles.primary.withOpacity(0.2),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                      
                     ),
                     child: Icon(
                       Icons.person,
-                      color: AppStyles.primary,
+                      color: AppStyles.sectionLeadIconTint(isDark),
                       size: 32,
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  AppSpacing.w16,
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,7 +183,7 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
                                 style: AppStyles.body(isDark).copyWith(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 18,
-                                  color: isSelected ? AppStyles.primary : null,
+                                  color: isSelected ? AppStyles.primaryAccent(isDark) : null,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -302,9 +191,9 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
                             ),
                             if (isSelected)
                               Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: AppStyles.primary,
+                                padding: AppSpacing.inkIconInsetMedium,
+                                decoration: BoxDecoration(
+                                  color: AppStyles.primaryAccent(isDark),
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(
@@ -315,59 +204,37 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
                               ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        AppSpacing.gap8,
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
+                              padding: AppSpacing.symmetricH10V6,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppStyles.primary
-                                        .withOpacity(isDark ? 0.25 : 0.18),
-                                    AppStyles.primary
-                                        .withOpacity(isDark ? 0.15 : 0.1),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(12),
+                                color: AppStyles.primaryAccent(isDark)
+                                    .withOpacity(isDark ? 0.18 : 0.12),
+                                borderRadius: AppRadii.smallRadius,
                                 border: Border.all(
-                                  color: AppStyles.primary.withOpacity(0.3),
+                                  color: AppStyles.primaryAccent(isDark).withOpacity(0.3),
                                   width: 1,
                                 ),
                               ),
                               child: Text(
                                 '${character.race} ${character.characterClass}',
-                                style: TextStyle(
+                                style: textTheme.labelMedium?.copyWith(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: AppStyles.primary,
+                                  color: AppStyles.primaryAccent(isDark),
                                 ),
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
+                              padding: AppSpacing.symmetricH10V6,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppStyles.gold
-                                        .withOpacity(isDark ? 0.3 : 0.2),
-                                    AppStyles.gold
-                                        .withOpacity(isDark ? 0.2 : 0.12),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(12),
+                                color: AppStyles.gold
+                                    .withOpacity(isDark ? 0.18 : 0.12),
+                                borderRadius: AppRadii.smallRadius,
                                 border: Border.all(
                                   color: AppStyles.gold.withOpacity(0.4),
                                   width: 1,
@@ -375,7 +242,7 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
                               ),
                               child: Text(
                                 '${AppStrings.level} ${character.level}',
-                                style: TextStyle(
+                                style: textTheme.labelMedium?.copyWith(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                   color: AppStyles.gold,
@@ -383,22 +250,11 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
+                              padding: AppSpacing.symmetricH10V6,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppStyles.success
-                                        .withOpacity(isDark ? 0.25 : 0.18),
-                                    AppStyles.success
-                                        .withOpacity(isDark ? 0.15 : 0.1),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(12),
+                                color: AppStyles.success
+                                    .withOpacity(isDark ? 0.18 : 0.12),
+                                borderRadius: AppRadii.smallRadius,
                                 border: Border.all(
                                   color: AppStyles.success.withOpacity(0.3),
                                   width: 1,
@@ -406,7 +262,7 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
                               ),
                               child: Text(
                                 '${character.currentHp}/${character.maxHp} ${AppStrings.hp}',
-                                style: TextStyle(
+                                style: textTheme.labelMedium?.copyWith(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: AppStyles.success,
@@ -452,11 +308,9 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
           setState(() {
             _isSelecting = false;
           });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text(AppStrings.cannotSelectCharacter),
-              backgroundColor: AppStyles.error,
-            ),
+          context.showAppToast(
+            AppStrings.cannotSelectCharacter,
+            kind: AppToastKind.error,
           );
         }
       }
@@ -465,11 +319,9 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
         setState(() {
           _isSelecting = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${AppStrings.error}: $e'),
-            backgroundColor: AppStyles.error,
-          ),
+        context.showAppToast(
+          ErrorHandler.message(e),
+          kind: AppToastKind.error,
         );
       }
     }

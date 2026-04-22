@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/theme_provider.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
-import 'styled_dialog.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_dialog.dart';
 
 /// Диалог добавления предмета
 class AddEquipmentDialog {
@@ -12,70 +14,39 @@ class AddEquipmentDialog {
   }) async {
     final nameCtl = TextEditingController();
 
-    final result = await StyledDialog.show<String>(
-      context: context,
-      title: 'Добавить предмет',
+    final result = await AppDialog.show<String>(
+      context,
+      title: AppStrings.addItem,
       maxHeightFactor: 0.5,
-      body: StatefulBuilder(
+      content: StatefulBuilder(
         builder: (ctx, setLocal) {
           final isDark = Provider.of<ThemeProvider>(ctx, listen: false).isDark;
           return TextField(
             controller: nameCtl,
             decoration: AppStyles.inputDecoration(isDark).copyWith(
-              labelText: 'Название предмета',
-              hintText: 'Например: Меч +1',
+              labelText: AppStrings.equipmentNameLabel,
+              hintText: AppStrings.equipmentNameHint,
             ),
             autofocus: true,
           );
         },
       ),
       actions: [
-        OutlinedButton(
+        AppButton(
+          label: AppStrings.cancel,
           onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppStyles.text(
-                Provider.of<ThemeProvider>(context, listen: false).isDark),
-            side: BorderSide(
-              color: AppStyles.primary.withOpacity(0.5),
-              width: 2,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-          ),
-          child: Text(
-            AppStrings.cancel,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
+          type: AppButtonType.secondaryOutlined,
+          size: AppButtonSize.compact,
         ),
-        const SizedBox(width: 12),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppStyles.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-            elevation: 4,
-            shadowColor: AppStyles.primary.withOpacity(0.4),
-          ),
+        AppSpacing.w12,
+        AppButton(
+          label: AppStrings.add,
+          size: AppButtonSize.compact,
           onPressed: () {
             final name = nameCtl.text.trim();
             if (name.isEmpty) return;
             Navigator.pop(context, name);
           },
-          child: Text(
-            AppStrings.add,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
         ),
       ],
     );

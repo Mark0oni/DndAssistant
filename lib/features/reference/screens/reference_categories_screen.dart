@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 import '../../../providers/reference_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../core/theme/app_styles.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/loading_widget.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_widget.dart';
+import '../../../core/widgets/section_toolbar.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../router/app_router.dart';
 import '../widgets/reference_category_tile.dart';
@@ -35,7 +37,10 @@ class _ReferenceCategoriesScreenState extends State<ReferenceCategoriesScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: _buildBody(provider, isDark),
+        child: RefreshIndicator(
+          onRefresh: () => provider.loadCategories(),
+          child: _buildBody(provider, isDark),
+        ),
       ),
     );
   }
@@ -57,23 +62,39 @@ class _ReferenceCategoriesScreenState extends State<ReferenceCategoriesScreen> {
       return EmptyState(
         icon: Icons.book_outlined,
         title: AppStrings.nothingFound,
-        subtitle: 'Не удалось загрузить категории справочника',
+        subtitle: AppStrings.referenceCategoriesLoadFailed,
         isDark: isDark,
       );
     }
 
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: AppStyles.paddingScreen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          SectionToolbar(
+            title: AppStrings.reference,
+            subtitle: AppStrings.referenceBrowseSubtitle,
+            icon: Icons.menu_book_outlined,
+            isDark: isDark,
+          ),
+          AppSpacing.gap16,
+          if (provider.isRefreshing) ...[
+            LinearProgressIndicator(
+              minHeight: 2,
+              color: AppStyles.primaryAccent(isDark),
+              backgroundColor: AppStyles.primaryAccent(isDark).withOpacity(0.2),
+            ),
+            AppSpacing.gap12,
+          ],
           ...provider.categories.asMap().entries.map((entry) {
             final index = entry.key;
             final category = entry.value;
             return Padding(
-              padding: EdgeInsets.only(
-                bottom: index < provider.categories.length - 1 ? 12 : 0,
-              ),
+              padding: index < provider.categories.length - 1
+                  ? AppSpacing.padBottom12
+                  : EdgeInsets.zero,
               child: ReferenceCategoryTile(
                 category: category,
                 isDark: isDark,

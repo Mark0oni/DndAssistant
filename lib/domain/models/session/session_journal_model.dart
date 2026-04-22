@@ -1,3 +1,4 @@
+/// Модель записи журнала сессии.
 class SessionJournal {
   final int id;
   final int sessionId;
@@ -19,6 +20,7 @@ class SessionJournal {
     required this.createdAt,
   });
 
+  /// Преобразует Map в модель записи журнала сессии.
   factory SessionJournal.fromMap(Map<String, dynamic> map) {
     return SessionJournal(
       id: (map['id'] as num).toInt(),
@@ -34,6 +36,7 @@ class SessionJournal {
     );
   }
 
+  /// Преобразует модель записи журнала сессии в Map.
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -47,6 +50,7 @@ class SessionJournal {
     };
   }
 
+  /// Копирует модель записи журнала сессии с новыми значениями.
   SessionJournal copyWith({
     int? id,
     int? sessionId,

@@ -4,10 +4,11 @@ import '../../../providers/reference_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../domain/models/reference/reference_item_model.dart';
 import '../../../core/theme/app_styles.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_surface.dart';
 import '../../../core/widgets/loading_widget.dart';
 import '../../../core/widgets/error_widget.dart';
-import '../../../core/widgets/section_header.dart';
+import '../../../core/widgets/section_toolbar.dart';
 import '../../../core/widgets/favorite_star_button.dart';
 import '../widgets/reference_detail_sections.dart';
 
@@ -179,7 +180,7 @@ class _ReferenceItemDetailScreenState extends State<ReferenceItemDetailScreen> {
         title: Text(item.name),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: AppSpacing.padTrailing12,
             child: Center(
               child: FavoriteStarButton(
                 isFavorite: isFavorite,
@@ -194,9 +195,13 @@ class _ReferenceItemDetailScreenState extends State<ReferenceItemDetailScreen> {
           ),
         ],
         bottom: isTranslating
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(2),
-                child: LinearProgressIndicator(minHeight: 2),
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(2),
+                child: LinearProgressIndicator(
+                  minHeight: 2,
+                  color: AppStyles.appBarProgressColor(isDark),
+                  backgroundColor: AppStyles.appBarProgressTrackColor(isDark),
+                ),
               )
             : null,
       ),
@@ -206,51 +211,30 @@ class _ReferenceItemDetailScreenState extends State<ReferenceItemDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (isTranslating) ...[
-                FantasyCard(
-                  isDark: isDark,
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Переводим…',
-                          style: AppStyles.body(isDark),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                AppStyles.spacingMedium,
-              ],
               if (item.description.isNotEmpty) ...[
-                SectionHeader(
+                SectionToolbar(
                   title: 'Описание',
                   subtitle: 'Основная информация',
                   icon: Icons.description,
                   isDark: isDark,
                 ),
                 AppStyles.spacingSmall,
-                FantasyCard(
+                AppSurface(
                   isDark: isDark,
-                  padding: const EdgeInsets.all(20),
+                  variant: AppSurfaceVariant.card,
+                  padding: AppSpacing.large,
                   child: Text(
                     item.description,
-                    style: AppStyles.body(isDark).copyWith(
-                      fontSize: 15,
-                      height: 1.7,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppStyles.text(isDark),
+                          height: 1.7,
+                        ),
                   ),
                 ),
                 AppStyles.spacingMedium,
               ],
               ...ReferenceDetailSections.buildDataSections(
+                context,
                 item,
                 isDark,
                 widget.categoryId,

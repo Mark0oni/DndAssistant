@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/widgets/section_header.dart';
-import '../../../../core/widgets/fantasy_decorations.dart';
+import '../../../../core/widgets/section_toolbar.dart';
+import '../../../../core/widgets/app_surface.dart';
 
 /// Секция расы и класса
 class RaceAndClassSection extends StatelessWidget {
@@ -42,20 +44,22 @@ class RaceAndClassSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
+        SectionToolbar(
           title: AppStrings.raceAndClass,
           subtitle: AppStrings.raceAndClassSubtitle,
           icon: Icons.people,
           isDark: isDark,
         ),
-        const SizedBox(height: 12),
-        FantasyCard(
+        AppSpacing.gap12,
+        AppSurface(
           isDark: isDark,
-          padding: const EdgeInsets.all(20),
+          variant: AppSurfaceVariant.card,
+          padding: AppStyles.paddingLarge,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _ruDropdown(
+                context: context,
                 label: AppStrings.race,
                 icon: Icons.nature_people,
                 value: selectedRace,
@@ -64,8 +68,9 @@ class RaceAndClassSection extends StatelessWidget {
                 validator: (v) => v == null ? AppStrings.selectRace : null,
                 isDark: isDark,
               ),
-              const SizedBox(height: 16),
+              AppSpacing.gap16,
               _ruDropdown(
+                context: context,
                 label: AppStrings.characterClass,
                 icon: Icons.shield,
                 value: selectedClass,
@@ -74,8 +79,9 @@ class RaceAndClassSection extends StatelessWidget {
                 validator: (v) => v == null ? AppStrings.selectClass : null,
                 isDark: isDark,
               ),
-              const SizedBox(height: 16),
+              AppSpacing.gap16,
               _ruDropdown(
+                context: context,
                 label: AppStrings.backgroundFull,
                 icon: Icons.book,
                 value: selectedBackground,
@@ -83,8 +89,9 @@ class RaceAndClassSection extends StatelessWidget {
                 onChanged: onBackgroundChanged,
                 isDark: isDark,
               ),
-              const SizedBox(height: 16),
+              AppSpacing.gap16,
               _ruDropdown(
+                context: context,
                 label: AppStrings.alignmentFull,
                 icon: Icons.balance,
                 value: selectedAlignment,
@@ -100,6 +107,7 @@ class RaceAndClassSection extends StatelessWidget {
   }
 
   Widget _ruDropdown({
+    required BuildContext context,
     required String label,
     required IconData icon,
     required String? value,
@@ -109,40 +117,24 @@ class RaceAndClassSection extends StatelessWidget {
     required bool isDark,
   }) {
     final isSelected = value != null && value != '—';
+    final textTheme = Theme.of(context).textTheme;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: AppRadii.smallRadius,
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isSelected
-                ? [
-                    (isDark ? Colors.white : Colors.black).withOpacity(0.12),
-                    (isDark ? Colors.white : Colors.black).withOpacity(0.06),
-                  ]
-                : [
-                    AppStyles.steel.withOpacity(isDark ? 0.3 : 0.2),
-                    AppStyles.steel.withOpacity(isDark ? 0.2 : 0.12),
-                  ],
-          ),
-          borderRadius: BorderRadius.circular(10),
+          color: (isSelected
+                  ? (isDark ? Colors.white : Colors.black)
+                      .withOpacity(0.08)
+                  : AppStyles.steel.withOpacity(isDark ? 0.18 : 0.12)),
+          borderRadius: AppRadii.smallRadius,
           border: Border.all(
             color: isSelected
                 ? (isDark ? Colors.white : Colors.black).withOpacity(0.18)
                 : AppStyles.steel.withOpacity(0.3),
             width: 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isSelected
-                  ? (isDark ? Colors.black : Colors.white).withOpacity(0.05)
-                  : AppStyles.steel.withOpacity(0.15),
-              blurRadius: 4,
-              offset: const Offset(0, 1),
-            ),
-          ],
+          
         ),
         child: DropdownButtonFormField<String>(
           value: value,
@@ -154,33 +146,30 @@ class RaceAndClassSection extends StatelessWidget {
             errorBorder: InputBorder.none,
             disabledBorder: InputBorder.none,
             focusedErrorBorder: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
-            ),
+            contentPadding: AppSpacing.dropdownFieldContent,
             isDense: false,
             filled: false,
             fillColor: Colors.transparent,
             labelText: label,
-            labelStyle: AppStyles.bodySmall(isDark).copyWith(
-              fontSize: 12,
+            labelStyle: textTheme.labelSmall?.copyWith(
               fontWeight: FontWeight.w800,
               color: AppStyles.textSecondary(isDark),
               letterSpacing: 0.5,
             ),
             prefixIcon: Padding(
-              padding: const EdgeInsets.only(left: 8, right: 8),
+              padding: AppSpacing.symmetricH8,
               child: Icon(
                 icon,
                 color: isSelected
-                    ? AppStyles.primary
+                    ? AppStyles.primaryAccent(isDark)
                     : AppStyles.steel.withOpacity(0.7),
                 size: 20,
               ),
             ),
           ),
           dropdownColor: AppStyles.card(isDark),
-          selectedItemBuilder: (context) {
+          selectedItemBuilder: (ctx) {
+            final tt = Theme.of(ctx).textTheme;
             return items.map((it) {
               final itemIsSelected = it == value && it != '—';
               return Row(
@@ -190,8 +179,7 @@ class RaceAndClassSection extends StatelessWidget {
                       it,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppStyles.body(isDark).copyWith(
-                        fontSize: 18,
+                      style: tt.titleMedium?.copyWith(
                         fontWeight: FontWeight.w900,
                         color: itemIsSelected
                             ? AppStyles.text(isDark)
@@ -208,16 +196,16 @@ class RaceAndClassSection extends StatelessWidget {
             return DropdownMenuItem(
               value: it,
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: AppSpacing.dropdownMenuItemVertical,
                 child: Text(
                   it,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppStyles.body(isDark).copyWith(
+                  style: textTheme.bodyLarge?.copyWith(
                     fontWeight:
                         itemIsSelected ? FontWeight.w800 : FontWeight.w600,
                     color: itemIsSelected
-                        ? AppStyles.primary
+                        ? AppStyles.primaryAccent(isDark)
                         : AppStyles.text(isDark),
                   ),
                 ),
@@ -228,16 +216,15 @@ class RaceAndClassSection extends StatelessWidget {
           validator: validator,
           menuMaxHeight: 420,
           icon: Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: AppSpacing.trailingIconInset,
             child: Icon(
               Icons.arrow_drop_down,
               color: isSelected
-                  ? AppStyles.primary
+                  ? AppStyles.primaryAccent(isDark)
                   : AppStyles.steel.withOpacity(0.7),
             ),
           ),
-          style: AppStyles.body(isDark).copyWith(
-            fontSize: 18,
+          style: textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w900,
             color: isSelected
                 ? AppStyles.text(isDark)

@@ -22,6 +22,10 @@ class ReferenceProvider extends BaseProvider {
   String? _nextUrl;
   String? _previousUrl;
   int _totalCount = 0;
+  bool _isInitialLoading = false;
+  bool _isRefreshing = false;
+  bool _isPaginating = false;
+  DateTime? _lastCategoryItemsFetchedAt;
 
   Timer? _searchDebounceTimer;
 
@@ -46,6 +50,10 @@ class ReferenceProvider extends BaseProvider {
   bool get hasNextPage => _nextUrl != null && _nextUrl!.isNotEmpty;
   bool get hasPreviousPage => _previousUrl != null && _previousUrl!.isNotEmpty;
   int get totalCount => _totalCount;
+  bool get isInitialLoading => _isInitialLoading;
+  bool get isRefreshing => _isRefreshing;
+  bool get isPaginating => _isPaginating;
+  DateTime? get lastCategoryItemsFetchedAt => _lastCategoryItemsFetchedAt;
 
   String _favoriteKey(String categoryId, String itemId) => '$categoryId::$itemId';
 
@@ -132,7 +140,9 @@ class ReferenceProvider extends BaseProvider {
       return;
     }
 
-    await executeWithLoading(() async {
+    final wasInitial = _currentItems.isEmpty;
+    _setLoadPhase(initial: wasInitial, loading: true);
+    await execute(() async {
       final activeFilters = url != null
           ? filters
           : (filters ?? (_filters.isEmpty ? null : _filters));
@@ -156,7 +166,10 @@ class ReferenceProvider extends BaseProvider {
       _nextUrl = response.next;
       _previousUrl = response.previous;
       _totalCount = response.count;
+      _lastCategoryItemsFetchedAt = DateTime.now();
+      notifyListeners();
     });
+    _setLoadPhase(initial: wasInitial, loading: false);
   }
 
   /// Поиск с debounce
@@ -213,7 +226,8 @@ class ReferenceProvider extends BaseProvider {
       return;
     }
 
-    await executeWithLoading(() async {
+    _setPaginating(true);
+    await execute(() async {
       final response = await _repository.getCategoryItems(
         categoryId: _currentCategoryId!,
         url: _nextUrl,
@@ -223,7 +237,10 @@ class ReferenceProvider extends BaseProvider {
       _nextUrl = response.next;
       _previousUrl = response.previous;
       _totalCount = response.count;
+      _lastCategoryItemsFetchedAt = DateTime.now();
+      notifyListeners();
     });
+    _setPaginating(false);
   }
 
   /// Загрузка предыдущей страницы
@@ -234,7 +251,8 @@ class ReferenceProvider extends BaseProvider {
       return;
     }
 
-    await executeWithLoading(() async {
+    _setPaginating(true);
+    await execute(() async {
       final response = await _repository.getCategoryItems(
         categoryId: _currentCategoryId!,
         url: _previousUrl,
@@ -244,7 +262,10 @@ class ReferenceProvider extends BaseProvider {
       _nextUrl = response.next;
       _previousUrl = response.previous;
       _totalCount = response.count;
+      _lastCategoryItemsFetchedAt = DateTime.now();
+      notifyListeners();
     });
+    _setPaginating(false);
   }
 
   /// Получение конкретного элемента
@@ -330,6 +351,10 @@ class ReferenceProvider extends BaseProvider {
     _nextUrl = null;
     _previousUrl = null;
     _totalCount = 0;
+    _isInitialLoading = false;
+    _isRefreshing = false;
+    _isPaginating = false;
+    _lastCategoryItemsFetchedAt = null;
     _favoritesLoaded = false;
     _favoriteKeys.clear();
     super.reset();
@@ -339,5 +364,27 @@ class ReferenceProvider extends BaseProvider {
   void dispose() {
     _searchDebounceTimer?.cancel();
     super.dispose();
+  }
+
+  void _setLoadPhase({required bool initial, required bool loading}) {
+    var changed = false;
+    if (initial) {
+      if (_isInitialLoading != loading) {
+        _isInitialLoading = loading;
+        changed = true;
+      }
+    } else {
+      if (_isRefreshing != loading) {
+        _isRefreshing = loading;
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  void _setPaginating(bool value) {
+    if (_isPaginating == value) return;
+    _isPaginating = value;
+    notifyListeners();
   }
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/theme_provider.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../domain/models/character/character_model.dart';
-import 'styled_dialog.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_dialog.dart';
 
 /// Диалог редактирования денег
 class EditCurrencyDialog {
@@ -22,57 +24,34 @@ class EditCurrencyDialog {
         int.tryParse(c.text.trim())?.clamp(0, 999999) ?? 0;
 
     final isDark = Provider.of<ThemeProvider>(context, listen: false).isDark;
-    final result = await StyledDialog.show<Map<String, int>>(
-      context: context,
-      title: 'Деньги',
+    final result = await AppDialog.show<Map<String, int>>(
+      context,
+      title: AppStrings.currencyTitle,
       maxHeightFactor: 0.74,
-      body: Column(
+      content: Column(
         children: [
-          _moneyField(isDark, 'Медные (ММ)', cp),
-          const SizedBox(height: 10),
-          _moneyField(isDark, 'Серебряные (СМ)', sp),
-          const SizedBox(height: 10),
-          _moneyField(isDark, 'Электрум (ЭМ)', ep),
-          const SizedBox(height: 10),
-          _moneyField(isDark, 'Золотые (ЗМ)', gp),
-          const SizedBox(height: 10),
-          _moneyField(isDark, 'Платиновые (ПМ)', pp),
+          _moneyField(isDark, AppStrings.currencyCopper, cp),
+          AppSpacing.gap10,
+          _moneyField(isDark, AppStrings.currencySilver, sp),
+          AppSpacing.gap10,
+          _moneyField(isDark, AppStrings.currencyElectrum, ep),
+          AppSpacing.gap10,
+          _moneyField(isDark, AppStrings.currencyGold, gp),
+          AppSpacing.gap10,
+          _moneyField(isDark, AppStrings.currencyPlatinum, pp),
         ],
       ),
       actions: [
-        OutlinedButton(
+        AppButton(
+          label: AppStrings.cancel,
           onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppStyles.text(isDark),
-            side: BorderSide(
-              color: AppStyles.primary.withOpacity(0.5),
-              width: 2,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-          ),
-          child: Text(
-            AppStrings.cancel,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
+          type: AppButtonType.secondaryOutlined,
+          size: AppButtonSize.compact,
         ),
-        const SizedBox(width: 12),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppStyles.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-            elevation: 4,
-            shadowColor: AppStyles.primary.withOpacity(0.4),
-          ),
+        AppSpacing.w12,
+        AppButton(
+          label: AppStrings.save,
+          size: AppButtonSize.compact,
           onPressed: () {
             Navigator.pop(context, {
               'cp': toInt(cp),
@@ -82,13 +61,6 @@ class EditCurrencyDialog {
               'pp': toInt(pp),
             });
           },
-          child: Text(
-            AppStrings.save,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
         ),
       ],
     );

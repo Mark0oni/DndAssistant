@@ -23,7 +23,7 @@ class AppStrings {
   static const String home = 'Главная';
   static const String game = 'Игра';
   static const String reference = 'Справочник';
-  static const String ai = 'ИИ';
+  static const String comingSoonTab = 'Скоро';
   static const String settings = 'Настройки';
 
   // Авторизация
@@ -35,14 +35,35 @@ class AppStrings {
   static const String confirmPassword = 'Подтвердите пароль';
   static const String enterUsername = 'Введите имя пользователя';
   static const String enterPassword = 'Введите пароль';
+  static const String forgotPassword = 'Забыли пароль?';
+  static const String forgotPasswordTitle = 'Восстановление пароля';
+  static const String forgotAccessTitle = 'Восстановление доступа';
+  static const String forgotAccessSubtitle = 'Введи email, получи токен и задай новый пароль';
+  static const String forgotCheckEmailButton = 'Проверить почту';
+  static const String forgotEmailNotFound = 'Пользователь с таким email не найден';
+  static const String forgotEmailVerified = 'Email подтвержден, можете ввести новый пароль';
+  static const String forgotResetTokenMissing = 'Сначала проверьте email';
+  static const String forgotPasswordHintTitle = 'Новый пароль';
+  static const String forgotPasswordHintSubtitle = 'Введи новый пароль минимум 10 символов и латинские буквы';
+  static const String requestResetToken = 'Запросить токен сброса';
+  static const String saveNewPassword = 'Сохранить новый пароль';
+  static const String forgotPasswordSubtitle =
+      'Укажите логин аккаунта. Если сервер выдаёт одноразовый токен (режим разработки), далее откроется форма нового пароля.';
+  static const String resetPasswordTitle = 'Новый пароль';
+  static const String resetTokenLabel = 'Код сброса';
+  static const String resetTokenHint =
+      'Вставьте код, полученный после запроса восстановления';
+  static const String passwordResetRequestSent =
+      'Запрос принят. Если аккаунт существует, следуйте инструкциям.';
+  static const String passwordResetSuccess = 'Пароль обновлён. Войдите снова.';
+  static const String haveResetCode = 'У меня есть код сброса';
   static const String minPasswordLength =
-      'Минимальная длина пароля: 6 символов';
+      'Минимальная длина пароля: 10 символов';
 
-  // Опыт и роли
+  // Опыт и роли (уровень игры в профиле)
   static const String beginner = 'Новичок';
-  static const String intermediate = 'Опытный';
-  static const String veteran = 'Ветеран';
-  static const String masterExperience = 'Мастер';
+  static const String amateur = 'Любитель';
+  static const String experienced = 'Опытный';
   static const String player = 'Игрок';
   static const String master = 'Мастер';
 
@@ -110,13 +131,19 @@ class AppStrings {
   static const String allowJoinByCode = 'Разрешить присоединение по коду';
   static const String inviteFriends = 'Пригласить друзей';
   static const String selectFriendsToInvite = 'Выберите друзей для приглашения';
+  static const String friendsInviteListHint =
+      'Нажмите по строке друга, чтобы добавить или убрать из приглашения';
   static const String noFriendsToInvite = 'Нет друзей для приглашения';
-  static const String addFriendsToInvite =
-      'Добавьте друзей, чтобы пригласить их';
+  static const String addFriendsToInvite = 'Добавьте друзей';
   static const String createSession = 'Создать сессию';
   static const String sessionCreated = 'Сессия создана';
   static const String sessionCreatedSuccess = 'Сессия успешно создана';
   static const String sessionCreationError = 'Ошибка создания сессии';
+  static const String privateSessionNeedsFriendInvite =
+      'Приватная сессия: выберите хотя бы одного друга для приглашения или разрешите вход по коду.';
+  static const String sessionChatRoleLevelTitle = 'Роль и уровень в чате';
+  static const String sessionChatRoleLevelSubtitle =
+      'Показывать роль и уровень у каждого сообщения в чате кампании.';
   static const String unavailable = 'Недоступно';
   static const String onlyMastersCanCreate =
       'Только мастера могут создавать сессии';
@@ -125,10 +152,16 @@ class AppStrings {
   static const String deleteSession = 'Удалить сессию';
   static const String deleteSessionQuestion =
       'Вы уверены, что хотите удалить сессию "{name}"?';
+
+  /// Короткий заголовок подтверждения (тело диалога не нужно).
+  static const String deleteSessionConfirmTitle = 'Удалить сессию «{name}»?';
   static const String sessionDeleted = 'Сессия удалена';
   static const String leaveSession = 'Покинуть сессию';
   static const String leaveSessionQuestion =
       'Вы уверены, что хотите покинуть сессию "{name}"?';
+  static const String leaveSessionConfirmTitle = 'Покинуть сессию «{name}»?';
+  static const String joinSessionConfirmTitle =
+      'Присоединиться к сессии «{name}»?';
   static const String sessionLeft = 'Вы покинули сессию';
   static const String invitationCodeCopied = 'Код приглашения скопирован';
   static const String public = 'Публичная';
@@ -147,10 +180,32 @@ class AppStrings {
   static const String sessionJoinedSuccess =
       'Вы успешно присоединились к сессии';
   static const String sessionJoinFailed = 'Не удалось присоединиться к сессии';
+  static const String participantRemovedFromSession =
+      'Участник {name} удалён из сессии';
+  static const String participantRemoveFailed =
+      'Не удалось удалить участника из сессии';
+  static const String participantRemoveGenericError =
+      'Ошибка при удалении участника';
+  static const String removeParticipantDialogTitle = 'Удалить участника';
+  static const String removeParticipantDialogSubtitle =
+      'Выберите игрока для удаления из сессии';
+  static const String removeParticipantConfirmMessage =
+      'Вы уверены, что хотите удалить {name} из сессии?';
+  static const String removeParticipantConfirmTitle =
+      'Удалить {name} из сессии?';
+  static const String noRemovableParticipantsMessage =
+      'Нет участников для удаления';
+  static const String removeParticipantFromSessionToolbarTooltip =
+      'Удалить участника';
+  static const String characterSelectedForSession = 'Персонаж выбран';
   static const String characterNotFound = 'Персонаж не найден';
 
   // Друзья
   static const String friend = 'Друг';
+  static const String online = 'В сети';
+  static const String away = 'Нет на месте';
+  static const String offline = 'Не в сети';
+  static const String lastSeenPrefix = 'Был(а)';
   static const String friendSingular = 'друг';
   static const String friends2 = 'друга';
   static const String friends5 = 'друзей';
@@ -168,22 +223,36 @@ class AppStrings {
   static const String searchSpells = 'Поиск заклинаний';
   static const String searchMonsters = 'Поиск монстров';
   static const String nothingFound = 'Ничего не найдено';
+  static const String referenceBrowseSubtitle =
+      'Правила, монстры, заклинания и снаряжение в одном месте';
+  static const String referenceCategoriesLoadFailed =
+      'Не удалось загрузить категории справочника';
+  static const String referenceFavoritesEmptyTitle = 'Пока нет избранного';
+  static const String referenceFavoritesEmptySubtitle =
+      'Откройте любой элемент справочника и нажмите на звёздочку, чтобы добавить его сюда.';
+  static const String referenceOfflineBrowseHint =
+      'Подключитесь к интернету, чтобы загрузить новые данные. Ранее просмотренные элементы доступны офлайн.';
+  static const String referenceSearchAdjustHint =
+      'Попробуйте изменить параметры поиска или фильтры';
+  static const String referenceAllItemsLoaded = 'Все элементы загружены';
   static const String castingTime = 'Время накладывания';
   static const String range = 'Дистанция';
   static const String components = 'Компоненты';
   static const String material = 'Материал';
   static const String duration = 'Длительность';
-  static const String atHigherLevels = 'На higher levels';
-
-  // ИИ
-  static const String aiGreeting =
-      'Привет! Я ваш помощник по D&D. Чем могу помочь?';
-  static const String apiKeyNotFound = 'API ключ не найден';
-  static const String noAiResponse = 'Нет ответа от ИИ';
-  static const String aiRequestError = 'Ошибка запроса к ИИ';
+  static const String atHigherLevels = 'На более высоких уровнях';
 
   // Ошибки
-  static const String errorOccurred = 'Произошла ошибка';
+  static const String errorOccurred =
+      'Не удалось выполнить действие. Попробуйте позже.';
+  static const String errorHttp400 =
+      'Проверьте введённые данные и попробуйте снова.';
+  static const String errorHttp401 =
+      'Сначала войдите в аккаунт или обновите сессию.';
+  static const String errorHttp403 = 'У вас нет прав на это действие.';
+  static const String errorHttp404 = 'Запрашиваемые данные не найдены.';
+  static const String errorHttp500 =
+      'Сервер временно недоступен. Попробуйте через несколько минут.';
   static const String serverError = 'Ошибка сервера';
   static const String unauthorized = 'Не авторизован';
   static const String sessionExpired = 'Сессия истекла';
@@ -195,11 +264,51 @@ class AppStrings {
   static const String failedToLoadOffline =
       'Не удалось загрузить оффлайн данные';
 
+  // Всплывающие уведомления (плашка под вырезом камеры)
+  static const String toastSuccessTitle = 'Готово';
+  static const String toastErrorTitle = 'Ошибка';
+  static const String toastWarningTitle = 'Внимание';
+  static const String toastInfoTitle = 'Сообщение';
+
+  // Общие модальные диалоги (подписи / кнопки)
+  static const String numericPickerSubtitle = 'Выберите значение';
+  static const String numericRange = 'Диапазон: {min} – {max}';
+  static const String dialogDone = 'Готово';
+
   // Настройки
   static const String darkTheme = 'Тёмная тема';
   static const String logoutFromAccount = 'Выйти из аккаунта';
   static const String logoutFromAccountDescription =
       'Вы уверены, что хотите выйти из аккаунта?';
+  static const String logoutFromAllDevices = 'Выйти со всех устройств';
+  static const String logoutFromAllDevicesDescription =
+      'Завершить все сессии на всех устройствах?';
+  static const String logoutAllDevicesDialogConfirm = 'Завершить везде';
+  static const String activeDevices = 'Активные устройства';
+  static const String activeDevicesDescription = 'Где выполнен вход в аккаунт.';
+  static const String deviceLogout = 'Выйти';
+  static const String deviceCurrent = 'Это устройство';
+  static const String deviceUnknown = 'Неизвестное устройство';
+  static const String deviceLogoutThisDeviceConfirm =
+      'Вы выйдете из текущего устройства. Продолжить?';
+  static const String deviceLogoutOtherDeviceConfirm =
+      'Завершить сессию на этом устройстве?';
+  static const String deviceLogoutThisDeviceTitle = 'Выйти на этом устройстве?';
+  static const String deviceLogoutOtherDeviceTitle =
+      'Завершить вход на этом устройстве?';
+  static const String authSessionEnded = 'Сессия завершена';
+  static const String noActiveAuthDevices = 'Нет активных устройств';
+  static const String authSessionsLoadError =
+      'Не удалось загрузить список устройств';
+  static const String appCopyrightNotice = '© 2025 Сергеев В.А.';
+  static const String settingsAppearanceTitle = 'Внешний вид';
+  static const String settingsAppearanceSubtitle =
+      'Тема и оформление приложения';
+  static const String settingsSecurityTitle = 'Безопасность';
+  static const String settingsSecuritySubtitle =
+      'Устройства и управление сессиями';
+  static const String settingsAccountTitle = 'Аккаунт';
+  static const String settingsAccountSubtitle = 'Выход и управление аккаунтом';
   static const String logoutError = 'Ошибка выхода';
   static const String appVersion = 'Версия приложения';
   static const String roleRequired = 'Роль обязательна';
@@ -219,6 +328,22 @@ class AppStrings {
   static const String experience = 'Опыт';
   static const String selectOption = 'Выберите опцию';
   static const String role = 'Роль';
+  static const String registerTitle = 'Регистрация';
+  static const String registerSubtitle = 'Давай шаг за шагом настроим профиль для приключений';
+  static const String emailLabel = 'Email *';
+  static const String emailRequired = 'Введите email';
+  static const String emailInvalid = 'Введите корректный email';
+  static const String birthDateLabel = 'Дата рождения *';
+  static const String birthDateHint = 'ДД ММ ГГГГ';
+  static const String birthDateInvalid = 'Введите корректную дату рождения';
+  static const String usernameTaken = 'Логин уже занят';
+  static const String passwordLatinRequired = 'Пароль должен содержать латинские буквы';
+  static const String registerPasswordHintTitle = 'Пароль';
+  static const String registerPasswordHintSubtitle = 'Минимум 10 символов и латинские буквы';
+  static const String registerExperienceHintTitle = 'Опыт';
+  static const String registerExperienceHintSubtitle = 'Выбери уровень чтобы подобрать темп игры';
+  static const String registerRoleHintTitle = 'Роль';
+  static const String registerRoleHintSubtitle = 'Выбери кем будешь в приключении мастер или игрок';
 
   // Сессии детали
   static const String sessionLoadError = 'Ошибка загрузки сессии';
@@ -240,10 +365,19 @@ class AppStrings {
 
   // Друзья
   static const String friends = 'Друзья';
+  static const String mutualFriends = 'Общие друзья';
+  static const String friendsFilterAll = 'Все';
+  static const String friendsFilterOnline = 'В сети';
+  static const String noFriendsOnline = 'Сейчас никто из друзей не в сети';
   static const String noFriends = 'Нет друзей';
   static const String pending = 'Ожидание';
   static const String unknown = 'Неизвестно';
   static const String avatarUpdated = 'Аватар обновлён';
+  static const String avatar = 'Аватар';
+  static const String changeAvatar = 'Изменить аватар';
+  static const String details = 'Подробности';
+  static const String detailsSubtitle = 'Нажмите, чтобы свернуть или раскрыть';
+  static const String friendProfileSendMessage = 'Написать';
   static const String changeRole = 'Изменить роль';
   static const String editProfile = 'Редактировать профиль';
   static const String addFriend = 'Добавить друга';
@@ -317,12 +451,8 @@ class AppStrings {
 
   // Приветствие
   static const String lightTheme = 'Светлая тема';
-  static const String appName = 'DnD Assistant';
-  static const String appDescription = 'Помощник для игры в Dungeons & Dragons';
-
-  // ИИ
-  static const String aiError = 'Ошибка ИИ';
-  static const String askQuestion = 'Задать вопрос';
+  static const String appName = 'D&D Assistant';
+  static const String appDescription = 'Помощник для Dungeons & Dragons';
 
   // Ход
   static const String turn = 'Ход';
@@ -343,10 +473,13 @@ class AppStrings {
   static const String enterOldPassword = 'Введите старый пароль';
   static const String enterNewPassword = 'Введите новый пароль';
   static const String newPasswordMinLength =
-      'Новый пароль должен содержать минимум 6 символов';
+      'Новый пароль должен содержать минимум 10 символов';
   static const String repeatNewPassword = 'Повторите новый пароль';
   static const String passwordsDoNotMatchError = 'Новые пароли не совпадают';
   static const String passwordChangeError = 'Ошибка при смене пароля';
+  static const String newPasswordMustDifferFromOld =
+      'Новый пароль должен отличаться от текущего';
+  static const String ageMustBeInteger = 'Возраст укажите целым числом';
   static const String deleteQuestion = 'Удалить?';
   static const String deleteCharacterQuestion = 'Удалить "{name}"?';
   static const String deleteSessionQuestionShort = 'Удалить "{name}"?';
@@ -358,6 +491,7 @@ class AppStrings {
   static const String saveError = 'Ошибка сохранения:';
   static const String unavailableTitle = 'Недоступно';
   static const String deleteItemQuestion = 'Удалить предмет?';
+  static const String deleteEquipmentItemConfirm = 'Удалить «{item}»?';
   static const String deleteFromFriendsQuestion = 'Удалить из друзей?';
   static const String invalidFriendId = 'Неверный ID друга';
   static const String joinSessionSuccess = 'Вы успешно присоединились к сессии';
@@ -387,16 +521,38 @@ class AppStrings {
   static const String weaponProficiencyTitle = 'Владение оружием';
   static const String strengthShort = 'Сила';
   static const String dexterityShort = 'Ловкость';
-  static const String levelText = 'level';
-  static const String requiresConcentration = 'Requires Concentration';
-  static const String ritual = 'Ritual';
+  static const String levelText = 'уровень';
+  static const String requiresConcentration = 'Требуется концентрация';
+  static const String ritual = 'Ритуал';
   static const String profile = 'Профиль';
   static const String profileSubtitle = 'Информация о вашем аккаунте';
+  static const String profileSettingsTitle = 'Настройки профиля';
+  static const String profileSettingsSubtitle =
+      'Данные аккаунта и безопасность';
+  static const String profileSettingsInfoTitle = 'Данные профиля';
+  static const String profileSettingsInfoSubtitle = 'Имя, возраст и опыт';
+  static const String profileSettingsAvatarTitle = 'Аватар';
+  static const String profileSettingsAvatarSubtitle =
+      'Изменить изображение профиля';
+  static const String profileSettingsPasswordTitle = 'Пароль';
+  static const String profileSettingsPasswordSubtitle =
+      'Сменить пароль аккаунта';
+  static const String profileSettingsRolesTitle = 'Роли';
+  static const String profileSettingsRolesSubtitle = 'Игрок / Мастер';
+
+  /// Однострочные подписи для списка настроек (без второй строки).
+  static const String settingsRowEditProfile = 'Редактировать профиль';
+  static const String settingsRowChangeAvatar = 'Изменить аватар';
+  static const String settingsRowChangePassword = 'Сменить пароль';
+  static const String settingsRowManageRoles = 'Настроить роли';
   static const String characters = 'Персонажи';
+  static const String charactersFavoritesBadgeHint = 'Избранные персонажи';
   static const String charactersSubtitle = 'Список ваших персонажей';
-  static const String friendsSubtitle = 'список ваших друзей';
+  static const String friendsSubtitle = 'Список и заявки';
   static const String cannotRemoveLastRole =
       'Нельзя убрать последнюю роль. У вас должна быть хотя бы одна роль.';
+  static const String roleUpdateError =
+      'Не удалось изменить роль. Попробуйте снова.';
   static const String roleAdded = 'Роль "{role}" добавлена';
   static const String roleRemoved = 'Роль "{role}" удалена';
   static const String profileEditTitle = 'Редактирование профиля';
@@ -405,10 +561,12 @@ class AppStrings {
   static const String profileAndPasswordUpdated = 'Профиль и пароль обновлены';
   static const String createFirstCharacterShort = 'Создай первого персонажа';
   static const String addFriendTitle = 'Добавить друга';
-  static const String addFriendSubtitle =
-      'Введи логин друга, чтобы отправить ему заявку';
-  static const String noFriendsMessage =
-      'У тебя пока нет друзей. Добавь друга по логину выше.';
+  static const String friendRequestSendFailed =
+      'Не удалось отправить заявку в друзья';
+  static const String friendRemoveFailed =
+      'Не удалось удалить пользователя из друзей';
+  static const String addFriendSubtitle = 'По логину пользователя';
+  static const String noFriendsMessage = 'Пока нет друзей';
   static const String friendProfileTitle = 'Профиль друга';
   static const String friendLabel = 'Друг';
   static const String roleLabel = 'Роль';
@@ -423,6 +581,9 @@ class AppStrings {
   static const String acceptedShort = 'Принята';
   static const String declinedShort = 'Отклонена';
   static const String levelPrefix = 'Уровень ';
+
+  /// Короткая подпись уровня на карточке персонажа в профиле.
+  static String characterCardLevelShort(int level) => 'ур. $level';
   static const String joinByCodeTitleDialog = 'Вход по коду';
   static const String enterInviteCodeSubtitle = 'Введите код приглашения';
   static const String enterCode = 'Войти';
@@ -439,6 +600,9 @@ class AppStrings {
   static const String masterCreatesNpc = 'Мастер создаёт NPC и монстров.';
   static const String newCharacter = 'Новый персонаж';
   static const String editCharacter = 'Редактировать персонажа';
+  static const String characterCardMenuTooltip = 'Действия с персонажем';
+  static const String characterCardMenuAddFavorite = 'В избранное';
+  static const String characterCardMenuRemoveFavorite = 'Убрать из избранного';
   static const String basicInfo = 'Основная информация';
   static const String basicInfoSubtitle =
       'Имя, уровень и базовые параметры персонажа';
@@ -458,4 +622,55 @@ class AppStrings {
   static const String abilitiesRange = 'Характеристики (1–20)';
   static const String modifier = 'Модификатор';
   static const String createCharacter = 'Создать персонажа';
+
+  // Диалоги персонажа (редактор)
+  static const String newAttack = 'Новая атака';
+  static const String editAttack = 'Редактировать атаку';
+  static const String currencyTitle = 'Деньги';
+  static const String currencyCopper = 'Медные (ММ)';
+  static const String currencySilver = 'Серебряные (СМ)';
+  static const String currencyElectrum = 'Электрум (ЭМ)';
+  static const String currencyGold = 'Золотые (ЗМ)';
+  static const String currencyPlatinum = 'Платиновые (ПМ)';
+  static const String equipmentNameLabel = 'Название предмета';
+  static const String equipmentNameHint = 'Например: Меч +1';
+  static const String attackNameLabel = 'Название';
+  static const String attackAbilityShortLabel = 'Характеристика (STR/DEX)';
+  static const String attackBonusOptionalLabel = 'Бонус атаки (опц.)';
+  static const String attackBonusAutoHint =
+      'Если пусто — считается автоматически';
+  static const String damageLabel = 'Урон';
+  static const String damageHintShort = 'например: 1d8+3';
+  static const String damageTypeLabel = 'Тип урона';
+  static const String damageTypeHintShort = 'колющий/рубящий/дробящий';
+  static const String attackNotesLabel = 'Заметки';
+  static const String defaultAttackName = 'Атака';
+
+  // Общие UI
+  static const String notificationsBarrierLabel = 'Уведомления';
+  static const String notificationsPanelTitle = 'Уведомления';
+  static const String notificationsMarkAllReadTooltip =
+      'Отметить все прочитанными';
+  static const String notificationsCloseTooltip = 'Закрыть';
+  static const String notificationsEmptyTitle = 'Пока нет уведомлений';
+  static const String notificationsEmptySubtitle =
+      'Когда произойдут важные события, они появятся здесь.';
+  static const String notificationsStatusNew = 'Новое';
+  static const String notificationsStatusRead = 'Прочитано';
+  static const String notificationsBellTooltip = 'Уведомления';
+  static const String notificationFriendRequestTitle = 'Заявка в друзья';
+  static const String notificationFriendRequestBody =
+      '{name} хочет добавить вас в друзья';
+  static const String notificationSessionInviteTitle = 'Приглашение в сессию';
+  static const String notificationSessionInviteBody =
+      'Сессия «{session}». Пригласил: {from}.';
+  static const String notificationDmChatTitle = 'Чат';
+  static const String partialDataWarning =
+      'Часть данных может быть неактуальной. Потяни вниз или открой экран позже.';
+
+  // Лобби сессии
+  static const String participantsListHint =
+      'Игроки, NPC и монстры в этой сессии';
+  static const String lobbyEmptyParticipantsHint =
+      'Пригласите игроков или добавьте NPC и монстров';
 }

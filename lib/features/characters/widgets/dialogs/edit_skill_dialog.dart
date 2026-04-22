@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/theme_provider.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/utils/character_calculations.dart';
 import '../../../../core/constants/character_constants.dart';
 import '../../../../domain/models/character/character_model.dart';
-import 'styled_dialog.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_dialog.dart';
 
 /// Диалог редактирования навыка
 class EditSkillDialog {
@@ -19,44 +22,31 @@ class EditSkillDialog {
     bool p = character.skills[skill] == true;
     bool e = character.expertiseSkills[skill] == true;
 
-    await StyledDialog.show<void>(
-      context: context,
+    await AppDialog.show<void>(
+      context,
       title: skill,
-      body: StatefulBuilder(
+      content: StatefulBuilder(
         builder: (ctx, setLocal) {
           final isDark = Provider.of<ThemeProvider>(ctx, listen: false).isDark;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: AppSpacing.small,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppStyles.primary.withOpacity(isDark ? 0.25 : 0.2),
-                      AppStyles.primary.withOpacity(isDark ? 0.15 : 0.12),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppStyles.sectionLeadIconBackground(isDark),
+                  borderRadius: AppRadii.largeRadius,
                   border: Border.all(
-                    color: AppStyles.primary.withOpacity(0.3),
+                    color: AppStyles.sectionLeadIconBorder(isDark),
                     width: 1,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppStyles.primary.withOpacity(0.2),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.trending_up,
-                        color: AppStyles.primary, size: 20),
-                    const SizedBox(width: 10),
+                    Icon(Icons.trending_up,
+                        color: AppStyles.sectionLeadIconTint(isDark), size: 20),
+                    AppSpacing.w10,
                     Text(
                       '${AppStrings.bonus}: ${CharacterCalculations.formatModifier(CharacterCalculations.skillBonus(character, skill, CharacterConstants.skillAbility[skill] ?? 'wis'))}',
                       style: AppStyles.body(isDark).copyWith(
@@ -66,7 +56,7 @@ class EditSkillDialog {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              AppSpacing.gap12,
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(AppStrings.proficiency),
@@ -87,39 +77,16 @@ class EditSkillDialog {
         },
       ),
       actions: [
-        OutlinedButton(
+        AppButton(
+          label: AppStrings.cancel,
           onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppStyles.text(Provider.of<ThemeProvider>(context, listen: false).isDark),
-            side: BorderSide(
-              color: AppStyles.primary.withOpacity(0.5),
-              width: 2,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-          ),
-          child: Text(
-            AppStrings.cancel,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
+          type: AppButtonType.secondaryOutlined,
+          size: AppButtonSize.compact,
         ),
-        const SizedBox(width: 12),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppStyles.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-            elevation: 4,
-            shadowColor: AppStyles.primary.withOpacity(0.4),
-          ),
+        AppSpacing.w12,
+        AppButton(
+          label: AppStrings.save,
+          size: AppButtonSize.compact,
           onPressed: () async {
             final skillsMap = Map<String, bool>.from(character.skills);
             final expMap = Map<String, bool>.from(character.expertiseSkills);
@@ -132,13 +99,6 @@ class EditSkillDialog {
             await onSave(updated);
             if (context.mounted) Navigator.pop(context);
           },
-          child: Text(
-            AppStrings.save,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
         ),
       ],
     );

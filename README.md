@@ -2,178 +2,203 @@
 
 # 🐉 DnD Assistant
 
-**Мобильный помощник для Dungeons & Dragons 5-й редакции**  
-_Full-stack pet project: Flutter + Node.js + MySQL_
+**Мобильный помощник для Dungeons & Dragons 5e**  
+*Flutter + Node.js (Express) + MySQL — персонажи, сессии, друзья, справочник, кости и чат при настройке Firebase.*
 
-[![Flutter](https://img.shields.io/badge/Flutter-3.24-blue?logo=flutter)](https://flutter.dev)
-[![Dart](https://img.shields.io/badge/Dart-3.5-blue?logo=dart)](https://dart.dev)
-[![Node.js](https://img.shields.io/badge/Node.js-20-green?logo=node.js)](https://nodejs.org)
-[![MySQL](https://img.shields.io/badge/MySQL-8.0-blue?logo=mysql)](https://mysql.com)
+[![Flutter](https://img.shields.io/badge/Flutter-stable-02569B?logo=flutter)](https://flutter.dev)
+[![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=node.js)](https://nodejs.org)
+[![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql)](https://www.mysql.com/)
 
 </div>
 
 ---
 
-## 🎯 **О проекте**
+## 🎯 О проекте
 
-**DnD Assistant** - мобильное приложение для игроков и мастеров DnD, где я реализовал полный цикл разработки:  
-от клиентского интерфейса и состояния приложения до backend API, базы данных, авторизации и документации.
+**Для кого.** Приложение рассчитано на **игроков и мастеров** настольной D&D 5e: кто ведёт кампанию, кто играет персонажами и кто хочет держать листы, друзей и игровой стол в одном месте на телефоне.
 
-### Что важно для работодателя
+**О чём это.** DnD Assistant помогает **не потеряться между играми**: завести аккаунт, оформить персонажа, собрать друзей по логину, присоединиться к сессии мастера по коду, вести заметки и переписку в рамках стола, подсмотреть правила и заклинания, кинуть кубики. Справочник и синхронизация с сервером требуют **подключения к интернету** и работающего backend; часть данных может кэшироваться на устройстве.
 
-- Проект покрывает **реальный продуктовый сценарий**: мультипользовательские сессии, роли, синхронизация данных.
-- Реализован **full-stack подход**: Flutter client + Express API + MySQL.
-- Использованы практики, близкие к продакшену: JWT auth, secure storage, Swagger, env-конфигурация.
+Технически клиент на **Flutter** обращается к **REST API** (`/api`): учётные записи, профиль, друзья, персонажи, игровые сессии; **уведомления о заявках и приглашениях** подтягиваются внутри приложения без FCM.
 
 ---
 
-## ✨ **Ключевые возможности**
+## ✨ Что можно делать в приложении
 
-| Функция                                            | Статус |
-| -------------------------------------------------- | ------ |
-| Регистрация / Авторизация (JWT + refresh + logout) | Done   |
-| Профиль пользователя (роль, пароль, аватар)        | Done   |
-| Безопасность: `.env`, `bcryptjs`, access/refresh   | Done   |
-| Система друзей (заявки, принятие, отклонение)      | Done   |
-| Игровые сессии: создание, инвайты, подключение     | Done   |
-| Управление участниками сессии                      | Done   |
-| Combat flow: инициатива, порядок ходов, раунды, HP | Done   |
-| Синхронизация персонажей с backend                 | Done   |
-| Листы персонажей в мобильном приложении            | Done   |
-| Оффлайн-доступ к правилам / справочнику            | Done   |
-| Интеграция Open5e API                              | Done   |
-| Swagger-документация API                           | Done   |
-| Ролевая модель доступа (Player / Master)           | Done   |
-| Разделение на frontend / backend / database        | Done   |
+Ниже — возможности **с точки зрения пользователя** (без привязки к адресам API).
 
----
-
-## 🛠 **Технологический стек и инструменты**
-
-### **Frontend (Flutter)**
-
-- **Flutter / Dart**
-- **State management**: `provider`
-- **Работа с API**: `http`
-- **Локальное хранение**: `sqflite`, `shared_preferences`
-- **Безопасное хранение токенов**: `flutter_secure_storage`
-- **Конфигурация окружений**: `flutter_dotenv`
-
-### **Backend**
-
-- **Node.js / Express**
-- **MySQL (`mysql2`)**
-- **Аутентификация**: `jsonwebtoken`
-- **Хеширование паролей**: `bcryptjs`
-- **Документация API**: `swagger-jsdoc`, `swagger-ui-express`
-- **Dev tooling**: `nodemon`, `husky`
-
-### **Внешние API**
-
-- [Open5e API](https://api.open5e.com/v1/) - монстры, заклинания, классы
-- [Yandex Translate API](https://cloud.yandex.ru/docs/translate/) - перевод контента справочника
+| Раздел | Что вы можете сделать |
+|--------|------------------------|
+| **Аккаунт** | Зарегистрироваться, войти и выйти; восстановить пароль; посмотреть, с каких устройств выполнен вход, и при необходимости завершить отдельные сессии или выйти везде |
+| **Профиль** | Посмотреть карточку профиля; сменить аватар; отредактировать имя, опыт, предпочитаемую роль; сменить пароль |
+| **Роли** | Назначить себе роли **мастер** и/или **игрок** (как в вашей группе принято делить обязанности) |
+| **Персонажи (игрок)** | Создать и редактировать персонажей; открыть **лист персонажа** с вкладками: обзор, умения, заклинания, инвентарь, атаки; синхронизировать данные с сервером |
+| **Друзья** | Добавить игрока по логину; отправить и обработать заявки в друзья; открыть карточку друга; убрать из списка друзей |
+| **Чат** | Переписываться **с другом** или **внутри игровой сессии** (нужна настройка Firebase в сборке) |
+| **Уведомления** | Панель по колокольчику: заявки в друзья, приглашения в сессию, переход к профилю или экрану сессий; отдельно — переход к чату из уведомления о сообщении |
+| **Игра — сессии** | Увидеть **свои** и **доступные** сессии; **мастер** — создать сессию и пригласить участников; **любой** — присоединиться по **коду**; зайти в **лобби**: состав, приглашения, выбор персонажа для стола, NPC и монстры у мастера |
+| **Игра — за столом** | В активной сессии: **стол** (в т.ч. кости), **журнал** записей, **чат** участников |
+| **Инструменты** (вкладка «Игра») | Отдельные экраны: **сессии**, **кости**, **трекер боя** (инициатива, ход, раунд, HP), быстрый список **заклинаний** и **условий**, **короткие правила** под рукой |
+| **Справочник** | Листать категории материалов D&D 5e (данные Open5e), открывать карточки с подробностями, пользоваться фильтрами и поиском по разделу |
+| **Настройки** | Переключить светлую/тёмную тему; сменить пароль и данные профиля; управлять ролями; выйти из аккаунта |
+| **Вкладка «Скоро»** | Заглушка: раздел в разработке |
 
 ---
 
-## 🧱 **Архитектура**
+## 🔩 Что реализовано (разработка)
 
-### **Frontend**
+Сводка по **коду и инфраструктуре**: что уже есть в репозитории, без маркетинговых формулировок.
 
-- Feature-based структура модулей: `auth`, `characters`, `sessions`, `reference`, `friends`
-- Отдельный слой моделей/репозиториев/провайдеров
-- Локальный storage для offline сценариев и быстрого доступа к данным
-
-### **Backend**
-
-- REST API на `Express`
-- JWT middleware и проверка ролей для защищенных endpoint'ов
-- API для auth, профиля, друзей, сессий, хода боя и синхронизации персонажей
-- Интерактивная документация через Swagger UI (`/api-docs`)
+| Область | Реализация |
+|---------|------------|
+| **Backend — доменные маршруты** | Модули `auth_user`, `friends`, `session_list`, `session_action`, `character`, `system`, `firebase`; сборка роутера в `routes/api.js` |
+| **Backend — аутентификация** | Регистрация, логин, refresh, logout / logout-all, список refresh-сессий, смена пароля, forgot/reset password (с ограничениями по env в тестах) |
+| **Backend — пользователь** | Профиль, роли, аватар; JWT access + refresh, `sid` в refresh для привязки сессии входа |
+| **Backend — друзья** | Список друзей, заявки, принятие/отклонение, удаление |
+| **Backend — сессии** | CRUD сессий, участники, приглашения друзей, вход по коду, HP участников, раунды и ходы боя, NPC/монстры |
+| **Backend — персонажи** | Синхронизация с клиента, выдача по id, привязка персонажа к участнику сессии |
+| **Backend — система** | `GET /api/health`, presence ping, серверный перевод (Yandex Translate по ключу) |
+| **Backend — Firebase** | Custom token для клиента и интеграция Firestore-чата по сервисному аккаунту |
+| **Backend — надёжность API** | `joi`-схемы, `express-rate-limit`, `helmet`, централизованные ошибки, `request_id`, async-обёртки |
+| **Backend — документация API** | OpenAPI через `swagger-jsdoc` + Swagger UI на `/api-docs` (в production по умолчанию выключено) |
+| **Backend — БД и тесты** | `init.sql`, скрипты `db:init` / `db:migrate`; автотесты (`auth`, `translate`; smoke MySQL по флагу `CI_MYSQL`) |
+| **Flutter — данные и сеть** | `ApiService` под REST префикс `/api`, `flutter_secure_storage` для токенов, `dart-define` `API_BASE_URL` |
+| **Flutter — локально** | `sqflite`, репозитории персонажей и справочника, кэш Open5e где предусмотрено кодом |
+| **Flutter — состояние** | `Provider`: авторизация, сессии, персонажи, друзья, тема и др. |
+| **Flutter — экраны** | Welcome / регистрация-логин; главная с вкладками; профиль и персонажи; друзья; игра (сетка инструментов); справочник по категориям; лист персонажа с вкладками; сессии (создание, лобби, стол с журналом и чатом); кости; трекер боя; быстрые заклинания/условия/quickref; настройки; панель уведомлений; экран-заглушка «Скоро» |
+| **Flutter — чат** | Firestore-репозиторий чата, экран переписки (требует Firebase в сборке) |
+| **Flutter — навигация** | `AppRouter`, вложенные `MaterialPageRoute` для инструментов и сессий |
+| **Репозиторий** | `backend/.env.example`, корневой `.env.example`, CI в `.github/workflows/ci.yml` |
 
 ---
 
-## 🚀 **Быстрый запуск**
+## 🛠 Стек
 
-### **Backend**
+| Слой | Технологии |
+|------|------------|
+| **Клиент** | Flutter, Dart, Provider, `http`, `sqflite`, `shared_preferences`, `flutter_secure_storage`, Firebase при подключении через FlutterFire |
+| **Сервер** | Node.js, Express, `mysql2`, JWT, `bcryptjs`, `joi`, `helmet`, `express-rate-limit`, `swagger-jsdoc`, `swagger-ui-express` |
+| **Интеграции** | Open5e, Yandex Translate; опционально Firebase Admin (custom token / Firestore для чата) — по ключам в `backend/.env` |
+
+---
+
+## 🧱 Структура репозитория
+
+```text
+.
+├─ lib/                      # Flutter: UI, провайдеры, API-клиент, локальная БД
+│  ├─ core/                  # тема, константы, общие виджеты
+│  ├─ data/                  # репозитории, ApiService, SQLite
+│  ├─ domain/                # модели
+│  ├─ features/              # экраны по фичам
+│  ├─ providers/
+│  └─ router/
+├─ backend/
+│  ├─ server.js              # точка входа
+│  ├─ swagger.js             # сборка OpenAPI для Swagger UI
+│  ├─ routes/
+│  │  ├─ domain/             # доменные маршруты
+│  │  ├─ docs/swagger/       # JSDoc @swagger (фрагменты спецификации)
+│  │  └─ helpers/
+│  ├─ docs/                  # служебные материалы (в т.ч. api/)
+│  ├─ db/                    # init.sql, migrations/
+│  ├─ middleware/, schemas/, services/, test/
+│  ├─ .env.example           # шаблон переменных окружения сервера
+│  └─ package.json
+├─ .env.example               # напоминание: копировать backend/.env.example → backend/.env
+└─ .github/workflows/        # CI
+```
+
+---
+
+## 🚀 Быстрый старт
+
+### Требования
+
+- **MySQL** 8  
+- **Node.js** 20+  
+- **Flutter** (stable)
+
+### Backend
 
 ```bash
 cd backend
 npm install
 cp .env.example .env
+```
+
+Отредактируйте `backend/.env` (секреты JWT и при необходимости ключи перевода и Firebase Admin для чата — см. комментарии в шаблоне).
+
+```bash
+npm run db:init
+npm run db:migrate
 npm run dev
 ```
 
-Заполни `backend/.env`:
+Проверка: `npm --prefix backend test` (из корня репозитория).
 
-```env
-DB_HOST=localhost
-DB_USER=your_username
-DB_PASS=your_password
-DB_NAME=dnd_assistant
-PORT=3000
-```
-
-Swagger UI:
-
-```text
-http://localhost:3000/api-docs
-```
-
-### **Flutter**
+### Flutter
 
 ```bash
 flutter pub get
-cp .env.example .env.development
-flutter run
+flutter run --dart-define=API_BASE_URL=http://localhost:3000/api
 ```
 
-Пример `.env.development`:
-
-```env
-API_BASE_URL=http://localhost:3000/api
-```
-
-Для эмулятора Android обычно используется:
-
-```env
-API_BASE_URL=http://10.0.2.2:3000/api
-```
+На **реальном устройстве** подставь IP ПК в Wi‑Fi вместо `localhost`, например `http://192.168.1.10:3000/api`.
 
 ---
 
-## 🔌 **API overview**
+## 🔧 Для разработчиков
 
-- **Auth**: `/api/register`, `/api/login`, `/api/refresh`, `/api/logout`
-- **User**: `/api/user`, `/api/user/profile`, `/api/user/password`, `/api/user/avatar`, `/api/user/role`
-- **Friends**: `/api/friends`, `/api/friends/requests/*`
-- **Sessions**: `/api/sessions/*`, `/api/sessions/join`, `/api/sessions/:id/next-turn`
-- **Characters**: `/api/characters/sync`, `/api/characters/:id`
+Интерактивная спецификация **OpenAPI (Swagger UI)** в режиме разработки: `GET /api-docs` на том же хосте, что и API (по умолчанию выключена в production — см. `backend/server.js`). Исходники описания путей: `backend/swagger.js` и `backend/routes/docs/swagger/*.js`.
 
-Полный список endpoint'ов доступен в Swagger UI.
+Краткий список префиксов REST (все пути с **`/api`**):
 
----
-
-## 💼 **Почему этот проект релевантен для найма**
-
-- Умею доводить задачу до рабочего результата: от идеи до запускаемого продукта.
-- Пишу не только UI, но и backend-логику, API-контракты и хранение данных.
-- Работаю с безопасностью: токены, хранение секретов, разграничение прав.
-- Умею структурировать проект и поддерживать читаемую документацию.
-- Готов к командной разработке: понятная архитектура, прозрачный запуск, roadmap.
+- **Auth / user:** `register`, `login`, `refresh`, `logout`, `logout-all`, `user`, `user/*`, `auth/*`, `auth-sessions`
+- **Friends:** `friends`, `friends/requests/*`
+- **Sessions:** `sessions`, `sessions/*` (участники, приглашения, ходы, раунды)
+- **Characters:** `characters/sync`, `characters/:id`, привязка к участнику
+- **System:** `health`, `presence/ping`, `translate`
+- **Firebase:** `firebase/custom-token`
 
 ---
 
-## 🗺 **Roadmap**
+## 📲 Firebase и уведомления
 
-- [ ] Улучшить AI-сценарии (генерация NPC/квестов с учетом контекста сессии)
-- [ ] Расширить offline-first слой для справочника и персонажей
-- [ ] Добавить интеграционные тесты ключевых backend-сценариев
-- [ ] Настроить CI pipeline (`lint` / `test` / `build`)
+**Клиент:** [FlutterFire CLI](https://firebase.flutter.dev/) — `flutterfire configure` для **чата** (Firestore / Auth).
+
+**Backend:** для custom token и Firestore укажите сервисный аккаунт Firebase в `backend/.env` (см. `.env.example`).
 
 ---
 
-## 👨‍💻 **Автор**
+## 🔒 Production и безопасность
 
-**Markoni**  
-Flutter / Dart Developer (Junior)  
-Открыт к стажировке и junior-позициям в mobile/full-stack разработке.
+- `NODE_ENV=production`, заполненный **`CORS_ORIGINS`**, при reverse proxy — **`TRUST_PROXY=1`**
+- В production также нужен **`YANDEX_TRANSLATE_API_KEY`** (см. `server.js`)
+
+**Не коммить:** `.env` с секретами, Firebase/service account ключи, дампы БД.
+
+---
+
+## ✅ Проверки и CI
+
+| Задача | Команда |
+|--------|---------|
+| Backend | `npm --prefix backend test` |
+| Flutter анализ | `flutter analyze --no-fatal-infos --no-fatal-warnings` |
+| Flutter тесты | `flutter test` (если есть папка `test/`) |
+
+CI: `.github/workflows/ci.yml`.
+
+---
+
+## 🗺 Дорожная карта
+
+- Сильнее offline для справочника и персонажей  
+- Больше интеграционных тестов backend  
+
+---
+
+## 👤 Автор
+
+**Markoni** — Flutter / Dart; открыт к junior/stage позициям и стажировкам.

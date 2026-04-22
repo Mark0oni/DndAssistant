@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
 
@@ -33,13 +35,14 @@ class PasswordChangeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: AppSpacing.medium,
       decoration: BoxDecoration(
-        color: AppStyles.primary.withOpacity(isDark ? 0.1 : 0.05),
-        borderRadius: BorderRadius.circular(20),
+        color: AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.1 : 0.05),
+        borderRadius: AppRadii.largeRadius,
         border: Border.all(
-          color: AppStyles.primary.withOpacity(0.2),
+          color: AppStyles.primaryAccent(isDark).withOpacity(0.2),
         ),
       ),
       child: Column(
@@ -50,20 +53,19 @@ class PasswordChangeSection extends StatelessWidget {
               Icon(
                 Icons.lock_outline,
                 size: 18,
-                color: AppStyles.primary,
+                color: AppStyles.primaryAccent(isDark),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.w8,
               Text(
                 AppStrings.passwordChangeTitle,
-                style: TextStyle(
-                  fontSize: 14,
+                style: textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppStyles.primary,
+                  color: AppStyles.primaryAccent(isDark),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          AppSpacing.gap16,
           TextField(
             controller: oldPasswordController,
             obscureText: obscureOldPassword,
@@ -81,7 +83,7 @@ class PasswordChangeSection extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          AppSpacing.gap16,
           TextField(
             controller: newPasswordController,
             obscureText: obscureNewPassword,
@@ -99,7 +101,7 @@ class PasswordChangeSection extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          AppSpacing.gap16,
           TextField(
             controller: confirmPasswordController,
             obscureText: obscureConfirmPassword,

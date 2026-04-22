@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/friend_provider.dart';
-import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/extensions/context_extensions.dart';
+import '../../../core/utils/error_handler.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialog.dart';
 
 /// Кнопка удаления друга
@@ -27,8 +29,6 @@ class _RemoveFriendButtonState extends State<RemoveFriendButton> {
     final confirm = await AppConfirmDialog.show(
       context,
       title: AppStrings.deleteFromFriendsQuestion,
-      message:
-          'Вы уверены, что хотите удалить этого пользователя из списка друзей?',
       confirmText: AppStrings.delete,
       cancelText: AppStrings.cancel,
       isDark: widget.isDark,
@@ -50,11 +50,9 @@ class _RemoveFriendButtonState extends State<RemoveFriendButton> {
 
       if (friendIdInt == null) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Неверный ID друга: ${widget.friendId}'),
-              backgroundColor: AppStyles.error,
-            ),
+          context.showAppToast(
+            '${AppStrings.invalidFriendId}: ${widget.friendId}',
+            kind: AppToastKind.error,
           );
         }
         return;
@@ -66,34 +64,28 @@ class _RemoveFriendButtonState extends State<RemoveFriendButton> {
       if (!mounted) return;
 
       if (success) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(AppStrings.userRemovedFromFriends),
-            backgroundColor: AppStyles.success,
-          ),
+        AppMessenger.popRouteAndShow(
+          context,
+          message: AppStrings.userRemovedFromFriends,
+          kind: AppToastKind.success,
         );
       } else {
         final errorMessage =
-            friendProvider.error ?? 'Ошибка при удалении друга';
+            friendProvider.error ?? AppStrings.friendRemoveFailed;
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: AppStyles.error,
-              duration: const Duration(seconds: 4),
-            ),
+          context.showAppToast(
+            errorMessage,
+            kind: AppToastKind.error,
+            duration: const Duration(seconds: 4),
           );
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Ошибка: ${e.toString()}'),
-            backgroundColor: AppStyles.error,
-            duration: const Duration(seconds: 4),
-          ),
+        context.showAppToast(
+          ErrorHandler.message(e),
+          kind: AppToastKind.error,
+          duration: const Duration(seconds: 4),
         );
       }
     } finally {
@@ -107,27 +99,13 @@ class _RemoveFriendButtonState extends State<RemoveFriendButton> {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: _isLoading ? null : _handleRemoveFriend,
-        icon: _isLoading
-            ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.delete_outline, size: 20),
-        label: Text(_isLoading ? AppStrings.deleting : AppStrings.delete),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppStyles.error,
-          side: BorderSide(
-            color: AppStyles.error.withOpacity(0.5),
-            width: 2,
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: AppStyles.borderRadiusRoundValue,
-          ),
-        ),
+      child: AppButton(
+        label: _isLoading ? AppStrings.deleting : AppStrings.delete,
+        icon: Icons.delete_outline,
+        onPressed: _handleRemoveFriend,
+        isLoading: _isLoading,
+        type: AppButtonType.destructiveOutlined,
+        isFullWidth: true,
       ),
     );
   }

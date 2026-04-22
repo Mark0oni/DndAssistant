@@ -1,10 +1,11 @@
+/// Модель участника сессии.
 class SessionParticipant {
   final int id;
   final int sessionId;
   final int userId;
   final String username;
   final String? avatarUrl;
-  final String role; // 'player', 'npc', 'monster'
+  final String role; // роль: 'player' | 'npc' | 'monster'
   final String? characterName; // Для NPC/монстров
   final int? characterId; // ID персонажа для игроков
   final int? currentHp;
@@ -33,6 +34,7 @@ class SessionParticipant {
     required this.createdAt,
   });
 
+  /// Преобразует Map в модель участника сессии.
   factory SessionParticipant.fromMap(Map<String, dynamic> map) {
     return SessionParticipant(
       id: (map['id'] as num).toInt(),
@@ -42,7 +44,9 @@ class SessionParticipant {
       avatarUrl: map['avatar_url'] as String?,
       role: (map['role'] ?? 'player').toString(),
       characterName: map['character_name'] as String?,
-      characterId: map['character_id'] != null ? (map['character_id'] as num).toInt() : null,
+      characterId: map['character_id'] != null
+          ? (map['character_id'] as num).toInt()
+          : null,
       currentHp:
           map['current_hp'] != null ? (map['current_hp'] as num).toInt() : null,
       maxHp: map['max_hp'] != null ? (map['max_hp'] as num).toInt() : null,
@@ -58,6 +62,7 @@ class SessionParticipant {
     );
   }
 
+  /// Преобразует модель участника сессии в Map.
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -78,6 +83,7 @@ class SessionParticipant {
     };
   }
 
+  /// Копирует модель участника сессии с новыми значениями.
   SessionParticipant copyWith({
     int? id,
     int? sessionId,

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/character/character_model.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/character_constants.dart';
 import '../../../core/utils/character_calculations.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_surface.dart';
 
 /// Виджет таба навыков персонажа
 class CharacterSkillsTab extends StatelessWidget {
@@ -23,9 +25,11 @@ class CharacterSkillsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FantasyCard(
+    final textTheme = Theme.of(context).textTheme;
+    return AppSurface(
       isDark: isDark,
-      padding: const EdgeInsets.all(20),
+      variant: AppSurfaceVariant.card,
+      padding: AppSpacing.large,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -44,42 +48,24 @@ class CharacterSkillsTab extends StatelessWidget {
             final modifierText = CharacterCalculations.formatModifier(bonus);
 
             return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: AppSpacing.padBottom8,
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: readOnly ? null : () => onEditSkill(skill),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppRadii.smallRadius,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
-                    ),
+                    padding: AppSpacing.dropdownFieldContent,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          (isDark ? Colors.white : Colors.black)
-                              .withOpacity(0.12),
-                          (isDark ? Colors.white : Colors.black)
-                              .withOpacity(0.06),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(10),
+                      color: (isDark ? Colors.white : Colors.black)
+                          .withOpacity(0.08),
+                      borderRadius: AppRadii.smallRadius,
                       border: Border.all(
                         color: (isDark ? Colors.white : Colors.black)
                             .withOpacity(0.18),
                         width: 1,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (isDark ? Colors.black : Colors.white)
-                              .withOpacity(0.05),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
+                      
                     ),
                     child: Row(
                       children: [
@@ -89,16 +75,16 @@ class CharacterSkillsTab extends StatelessWidget {
                             children: [
                               Text(
                                 skill,
-                                style: AppStyles.body(isDark).copyWith(
+                                style: textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 15,
+                                  color: AppStyles.text(isDark),
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              AppSpacing.gap2,
                               Text(
                                 '${AppStrings.ability}: $abilityName',
-                                style: AppStyles.bodySmall(isDark).copyWith(
-                                  fontSize: 12,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: AppStyles.textSecondary(isDark),
                                 ),
                               ),
                             ],
@@ -108,57 +94,38 @@ class CharacterSkillsTab extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
+                              padding: AppSpacing.symmetricH10V6,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: bonus >= 0
-                                      ? [
-                                          AppStyles.success
-                                              .withOpacity(0.25),
-                                          AppStyles.success
-                                              .withOpacity(0.15),
-                                        ]
-                                      : [
-                                          AppStyles.error.withOpacity(0.25),
-                                          AppStyles.error.withOpacity(0.15),
-                                        ],
-                                ),
-                                borderRadius: BorderRadius.circular(8),
+                                color: (bonus >= 0
+                                        ? AppStyles.success
+                                        : AppStyles.gameHighlightRed(isDark))
+                                    .withOpacity(0.18),
+                                borderRadius: AppRadii.smallRadius,
                                 border: Border.all(
                                   color: bonus >= 0
                                       ? AppStyles.success.withOpacity(0.3)
-                                      : AppStyles.error.withOpacity(0.3),
+                                      : AppStyles.gameHighlightRed(isDark)
+                                          .withOpacity(0.3),
                                   width: 1,
                                 ),
                               ),
                               child: Text(
                                 modifierText,
-                                style: TextStyle(
-                                  fontSize: 14,
+                                style: textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w900,
                                   color: bonus >= 0
                                       ? AppStyles.success
-                                      : AppStyles.error,
+                                      : AppStyles.gameHighlightRed(isDark),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.w8,
                             if (exp)
                               Container(
-                                padding: const EdgeInsets.all(4),
+                                padding: AppSpacing.inkIconInsetMedium,
                                 decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      AppStyles.gold.withOpacity(0.3),
-                                      AppStyles.gold.withOpacity(0.2),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
+                                  color: AppStyles.gold.withOpacity(0.18),
+                                  borderRadius: AppRadii.smallRadius,
                                   border: Border.all(
                                     color: AppStyles.gold.withOpacity(0.4),
                                     width: 1,
@@ -172,17 +139,10 @@ class CharacterSkillsTab extends StatelessWidget {
                               ),
                             if (prof && !exp)
                               Container(
-                                padding: const EdgeInsets.all(4),
+                                padding: AppSpacing.inkIconInsetMedium,
                                 decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      AppStyles.success.withOpacity(0.3),
-                                      AppStyles.success.withOpacity(0.2),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
+                                  color: AppStyles.success.withOpacity(0.18),
+                                  borderRadius: AppRadii.smallRadius,
                                   border: Border.all(
                                     color: AppStyles.success.withOpacity(0.4),
                                     width: 1,

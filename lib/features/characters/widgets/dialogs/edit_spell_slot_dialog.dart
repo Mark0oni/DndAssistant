@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/theme_provider.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../domain/models/character/character_model.dart';
-import 'styled_dialog.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_dialog.dart';
 
 /// Диалог редактирования ячеек заклинаний
 class EditSpellSlotDialog {
@@ -20,13 +23,14 @@ class EditSpellSlotDialog {
       {key: Map<String, int>.from(slot)},
     );
 
-    await StyledDialog.show<void>(
-      context: context,
+    await AppDialog.show<void>(
+      context,
       title: '${AppStrings.spellSlotsLevel} $level',
       maxHeightFactor: 0.5,
-      body: StatefulBuilder(
+      content: StatefulBuilder(
         builder: (ctx, setLocal) {
           final isDark = Provider.of<ThemeProvider>(ctx, listen: false).isDark;
+          final textTheme = Theme.of(ctx).textTheme;
           final slotData = tmp[key] ?? {'max': 0, 'used': 0};
           int max = (slotData['max'] ?? 0).clamp(0, 99);
           int used = (slotData['used'] ?? 0).clamp(0, max);
@@ -57,12 +61,12 @@ class EditSpellSlotDialog {
                     children: [
                       Text(
                         AppStrings.max,
-                        style: TextStyle(
-                          fontSize: 12,
+                        style: textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                           color: AppStyles.textSecondary(isDark),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      AppSpacing.gap8,
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -72,29 +76,21 @@ class EditSpellSlotDialog {
                           ),
                           Container(
                             width: 50,
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                            padding: AppSpacing.symmetricH12V8,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  AppStyles.primary.withOpacity(isDark ? 0.25 : 0.2),
-                                  AppStyles.primary.withOpacity(isDark ? 0.15 : 0.12),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(16),
+                              color: AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.18 : 0.12),
+                              borderRadius: AppRadii.mediumRadius,
                               border: Border.all(
-                                color: AppStyles.primary.withOpacity(0.4),
+                                color: AppStyles.primaryAccent(isDark).withOpacity(0.4),
                                 width: 2,
                               ),
                             ),
                             child: Text(
                               '$max',
                               textAlign: TextAlign.center,
-                              style: AppStyles.body(isDark).copyWith(
-                                fontSize: 24,
+                              style: textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w900,
-                                color: AppStyles.primary,
+                                color: AppStyles.primaryAccent(isDark),
                               ),
                             ),
                           ),
@@ -110,12 +106,12 @@ class EditSpellSlotDialog {
                     children: [
                       Text(
                         AppStrings.used,
-                        style: TextStyle(
-                          fontSize: 12,
+                        style: textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                           color: AppStyles.textSecondary(isDark),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      AppSpacing.gap8,
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -126,17 +122,10 @@ class EditSpellSlotDialog {
                           ),
                           Container(
                             width: 50,
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                            padding: AppSpacing.symmetricH12V8,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  AppStyles.info.withOpacity(isDark ? 0.25 : 0.2),
-                                  AppStyles.info.withOpacity(isDark ? 0.15 : 0.12),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(16),
+                              color: AppStyles.info.withOpacity(isDark ? 0.18 : 0.12),
+                              borderRadius: AppRadii.mediumRadius,
                               border: Border.all(
                                 color: AppStyles.info.withOpacity(0.4),
                                 width: 2,
@@ -145,8 +134,7 @@ class EditSpellSlotDialog {
                             child: Text(
                               '$used',
                               textAlign: TextAlign.center,
-                              style: AppStyles.body(isDark).copyWith(
-                                fontSize: 24,
+                              style: textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w900,
                                 color: AppStyles.info,
                               ),
@@ -168,39 +156,16 @@ class EditSpellSlotDialog {
         },
       ),
       actions: [
-        OutlinedButton(
+        AppButton(
+          label: AppStrings.cancel,
           onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppStyles.text(Provider.of<ThemeProvider>(context, listen: false).isDark),
-            side: BorderSide(
-              color: AppStyles.primary.withOpacity(0.5),
-              width: 2,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-          ),
-          child: Text(
-            AppStrings.cancel,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
+          type: AppButtonType.secondaryOutlined,
+          size: AppButtonSize.compact,
         ),
-        const SizedBox(width: 12),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppStyles.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-            elevation: 4,
-            shadowColor: AppStyles.primary.withOpacity(0.4),
-          ),
+        AppSpacing.w12,
+        AppButton(
+          label: AppStrings.save,
+          size: AppButtonSize.compact,
           onPressed: () async {
             final slotData = tmp[key];
             if (slotData != null &&
@@ -218,13 +183,6 @@ class EditSpellSlotDialog {
             }
             Navigator.pop(context);
           },
-          child: Text(
-            AppStrings.save,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
         ),
       ],
     );

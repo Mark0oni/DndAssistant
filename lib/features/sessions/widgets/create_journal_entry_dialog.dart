@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_styles.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_dialog.dart';
 
 /// Диалог создания записи в журнале
 class CreateJournalEntryDialog extends StatefulWidget {
@@ -50,100 +52,82 @@ class _CreateJournalEntryDialogState extends State<CreateJournalEntryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: AppStyles.borderRadiusLargeValue,
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          borderRadius: AppStyles.borderRadiusLargeValue,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppStyles.card(widget.isDark),
-              AppStyles.card(widget.isDark).withOpacity(0.95),
-            ],
-          ),
-        ),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FantasyHeader(
-                  title: AppStrings.createJournalEntry,
-                  isDark: widget.isDark,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 0,
-                    vertical: 0,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                TextFormField(
-                  controller: _titleController,
-                  decoration: AppStyles.inputDecoration(widget.isDark).copyWith(
-                    labelText: AppStrings.journalEntryTitle,
-                    hintText: AppStrings.enterJournalTitle,
-                  ),
-                  style: AppStyles.body(widget.isDark),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return AppStrings.enterJournalTitle;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _descriptionController,
-                  decoration: AppStyles.inputDecoration(widget.isDark).copyWith(
-                    labelText: AppStrings.journalEntryDescription,
-                    hintText: AppStrings.enterJournalDescription,
-                  ),
-                  style: AppStyles.body(widget.isDark),
-                  maxLines: 5,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return AppStrings.enterJournalDescription;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _lootController,
-                  decoration: AppStyles.inputDecoration(widget.isDark).copyWith(
-                    labelText: AppStrings.journalEntryLoot,
-                    hintText: AppStrings.enterJournalLoot,
-                  ),
-                  style: AppStyles.body(widget.isDark),
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text(AppStrings.cancel),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton(
-                      onPressed: _handleCreate,
-                      style: AppStyles.buttonPrimary,
-                      child: const Text(AppStrings.createJournalEntry),
-                    ),
-                  ],
-                ),
-              ],
+    return AppDialog(
+      title: AppStrings.createJournalEntry,
+      icon: Icons.menu_book_outlined,
+      isDark: widget.isDark,
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextFormField(
+              controller: _titleController,
+              decoration: AppStyles.inputDecoration(widget.isDark).copyWith(
+                labelText: AppStrings.journalEntryTitle,
+                hintText: AppStrings.enterJournalTitle,
+              ),
+              style: AppStyles.body(widget.isDark),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return AppStrings.enterJournalTitle;
+                }
+                return null;
+              },
             ),
-          ),
+            AppSpacing.gap16,
+            TextFormField(
+              controller: _descriptionController,
+              decoration: AppStyles.inputDecoration(widget.isDark).copyWith(
+                labelText: AppStrings.journalEntryDescription,
+                hintText: AppStrings.enterJournalDescription,
+              ),
+              style: AppStyles.body(widget.isDark),
+              maxLines: 5,
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return AppStrings.enterJournalDescription;
+                }
+                return null;
+              },
+            ),
+            AppSpacing.gap16,
+            TextFormField(
+              controller: _lootController,
+              decoration: AppStyles.inputDecoration(widget.isDark).copyWith(
+                labelText: AppStrings.journalEntryLoot,
+                hintText: AppStrings.enterJournalLoot,
+              ),
+              style: AppStyles.body(widget.isDark),
+              maxLines: 3,
+            ),
+          ],
         ),
       ),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                label: AppStrings.cancel,
+                onPressed: () => Navigator.pop(context),
+                type: AppButtonType.secondaryOutlined,
+                size: AppButtonSize.compact,
+              ),
+            ),
+            AppSpacing.w12,
+            Expanded(
+              child: AppButton(
+                label: AppStrings.createJournalEntry,
+                onPressed: _handleCreate,
+                type: AppButtonType.positive,
+                size: AppButtonSize.compact,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../domain/models/session/session_model.dart';
-import '../../../domain/models/session/session_message_model.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../providers/character_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/session_provider.dart';
+import '../../../core/extensions/context_extensions.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
-import '../../../core/constants/app_strings.dart';
-import '../widgets/chat_widget.dart';
+import '../../../core/utils/error_handler.dart';
+import '../../chat/screens/chat_screen.dart';
+import '../../../domain/models/chat/conversation_ref.dart';
 import '../../dice/widgets/dice_roller_card.dart';
 import 'journal_screen.dart';
 
 /// Экран активной игровой сессии
 class SessionGameScreen extends StatefulWidget {
   final Session session;
+  final int initialTabIndex;
 
   const SessionGameScreen({
     super.key,
     required this.session,
+    this.initialTabIndex = 0,
   });
 
   @override
@@ -26,18 +32,22 @@ class SessionGameScreen extends StatefulWidget {
 class _SessionGameScreenState extends State<SessionGameScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  List<SessionMessage> _messages = [];
-  bool _isPollingPaused = false;
+  List<int> _chatMemberUserIds = const [];
+  bool _chatMembersLoading = false;
+  int? _myLevel;
+  int _seenSessionRevision = -1;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-    // Откладываем загрузку до завершения build фазы
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, 2),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _loadMessages();
-        _startPolling();
+        _loadChatMembers();
       }
     });
   }
@@ -45,68 +55,66 @@ class _SessionGameScreenState extends State<SessionGameScreen>
   @override
   void dispose() {
     _tabController.dispose();
-    _isPollingPaused = true;
     super.dispose();
   }
 
-  void _startPolling() {
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted && !_isPollingPaused) {
-        _loadMessages();
-        _startPolling();
-      }
-    });
-  }
-
-  Future<void> _loadMessages() async {
-    if (!mounted || _isPollingPaused) return;
+  Future<void> _loadChatMembers() async {
+    if (_chatMembersLoading) return;
+    _chatMembersLoading = true;
     try {
-      final provider = context.read<SessionProvider>();
-      final messages = await provider.getSessionMessages(widget.session.id);
-      if (mounted && !_isPollingPaused) {
-        setState(() {
-          _messages = messages;
-        });
+      final sessionProvider = context.read<SessionProvider>();
+      final auth = context.read<AuthProvider>();
+      final meId = auth.userId;
+      final participants =
+          await sessionProvider.getSessionParticipants(widget.session.id);
+      final ids = <int>{widget.session.masterId};
+      int? myCharacterId;
+      for (final p in participants) {
+        ids.add(p.userId);
+        if (meId != null && p.userId == meId) {
+          myCharacterId = p.characterId;
+        }
       }
-    } catch (e) {
-      // Silently handle errors during polling
-    }
-  }
 
-  Future<void> _handleSendMessage(String message) async {
-    try {
-      final provider = context.read<SessionProvider>();
-      await provider.sendMessage(
-        sessionId: widget.session.id,
-        message: message,
-      );
-      await _loadMessages();
+      if (myCharacterId != null) {
+        try {
+          final cp = context.read<CharacterProvider>();
+          final character = await cp.getById(myCharacterId);
+          _myLevel = character?.level;
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      setState(() {
+        _chatMemberUserIds = ids.toList()..sort();
+        _myLevel = _myLevel;
+      });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${AppStrings.error}: $e'),
-            backgroundColor: AppStyles.error,
-          ),
+        context.showAppToast(
+          ErrorHandler.message(e),
+          kind: AppToastKind.error,
         );
       }
     }
+    _chatMembersLoading = false;
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.watch<ThemeProvider>().isDark;
+    final textTheme = Theme.of(context).textTheme;
+    final revision = context.watch<SessionProvider>().sessionDataRevision;
+    if (revision != _seenSessionRevision && !_chatMembersLoading) {
+      _seenSessionRevision = revision;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _loadChatMembers();
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.session.name,
-          style: const TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            color: AppStyles.white,
-          ),
-        ),
+        title: Text(widget.session.name),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
@@ -123,28 +131,44 @@ class _SessionGameScreenState extends State<SessionGameScreen>
       body: TabBarView(
         controller: _tabController,
         children: [
-          // Dice Roller Tab
+          // Вкладка: бросок костей
           SingleChildScrollView(
             padding: AppStyles.paddingScreen,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 12),
+                AppSpacing.gap12,
                 DiceRollerCard(isDark: isDark),
               ],
             ),
           ),
-          // Chat Tab
-          SingleChildScrollView(
-            padding: AppStyles.paddingScreen,
-            child: ChatWidget(
-              sessionId: widget.session.id,
-              isDark: isDark,
-              messages: _messages,
-              onSendMessage: _handleSendMessage,
-            ),
-          ),
-          // Journal Tab
+          // Вкладка: чат
+          _chatMemberUserIds.isEmpty
+              ? Padding(
+                  padding: AppSpacing.dialog,
+                  child: Center(
+                    child: Text(
+                      'Загрузка чата…',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppStyles.textSecondary(isDark),
+                      ),
+                    ),
+                  ),
+                )
+              : ChatScreen(
+                  conversation: ConversationRef.campaign(
+                    sessionId: widget.session.id,
+                  ),
+                  memberUserIds: _chatMemberUserIds,
+                  title: widget.session.name,
+                  currentUserLevel: _myLevel,
+                  currentSenderBadgeOverride: {
+                    if (context.read<AuthProvider>().user?.role != null)
+                      'roleLabel': context.read<AuthProvider>().user!.role,
+                    if (_myLevel != null) 'level': _myLevel,
+                  },
+                ),
+          // Вкладка: журнал
           JournalScreen(session: widget.session),
         ],
       ),

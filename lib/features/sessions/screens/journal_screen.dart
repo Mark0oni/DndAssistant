@@ -4,10 +4,13 @@ import '../../../domain/models/session/session_model.dart';
 import '../../../domain/models/session/session_journal_model.dart';
 import '../../../providers/session_provider.dart';
 import '../../../providers/theme_provider.dart';
-import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/extensions/context_extensions.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_styles.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../core/widgets/fantasy_decorations.dart';
-import '../../../core/widgets/section_header.dart';
+import '../../../core/widgets/section_toolbar.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../widgets/journal_entry_tile.dart';
 import '../widgets/create_journal_entry_dialog.dart';
@@ -56,11 +59,9 @@ class _JournalScreenState extends State<JournalScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${AppStrings.error}: $e'),
-            backgroundColor: AppStyles.error,
-          ),
+        context.showAppToast(
+          ErrorHandler.message(e),
+          kind: AppToastKind.error,
         );
       }
     }
@@ -73,22 +74,43 @@ class _JournalScreenState extends State<JournalScreen> {
       builder: (context) => CreateJournalEntryDialog(
         isDark: isDark,
         onCreate: (title, description, loot) async {
+          final tempEntry = SessionJournal(
+            id: -DateTime.now().millisecondsSinceEpoch,
+            sessionId: widget.session.id,
+            title: title,
+            description: description,
+            loot: loot,
+            createdAt: DateTime.now(),
+          );
+          if (mounted) {
+            setState(() {
+              _entries = [tempEntry, ..._entries];
+            });
+          }
           try {
             final provider = context.read<SessionProvider>();
-            await provider.createJournalEntry(
+            final ok = await provider.createJournalEntry(
               sessionId: widget.session.id,
               title: title,
               description: description,
               loot: loot,
             );
-            await _loadJournal();
+            if (!mounted) return;
+            if (ok) {
+              await _loadJournal();
+              return;
+            }
+            setState(() {
+              _entries.removeWhere((e) => e.id == tempEntry.id);
+            });
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('${AppStrings.error}: $e'),
-                  backgroundColor: AppStyles.error,
-                ),
+              setState(() {
+                _entries.removeWhere((entry) => entry.id == tempEntry.id);
+              });
+              context.showAppToast(
+                ErrorHandler.message(e),
+                kind: AppToastKind.error,
               );
             }
           }
@@ -111,7 +133,7 @@ class _JournalScreenState extends State<JournalScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SectionHeader(
+                      SectionToolbar(
                         title: AppStrings.journal,
                         subtitle: AppStrings.journalSubtitle,
                         icon: Icons.book,
@@ -123,7 +145,7 @@ class _JournalScreenState extends State<JournalScreen> {
                           isDark: isDark,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.gap12,
                       if (_entries.isEmpty)
                         EmptyState(
                           icon: Icons.book_outlined,
@@ -139,9 +161,9 @@ class _JournalScreenState extends State<JournalScreen> {
                             ..._entries.asMap().entries.map((entry) {
                               final index = entry.key;
                               return Padding(
-                                padding: EdgeInsets.only(
-                                  bottom: index < _entries.length - 1 ? 12 : 0,
-                                ),
+                                padding: index < _entries.length - 1
+                                    ? AppSpacing.padBottom12
+                                    : EdgeInsets.zero,
                                 child: JournalEntryTile(
                                   entry: entry.value,
                                   isDark: isDark,

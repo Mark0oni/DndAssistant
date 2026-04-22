@@ -3,10 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/session_provider.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialog.dart';
+import '../../../core/widgets/app_surface.dart';
 import '../../../domain/models/session/session_model.dart';
 import '../screens/lobby_screen.dart';
 
@@ -31,21 +34,15 @@ class SessionTile extends StatelessWidget {
   Future<void> _handleDelete(BuildContext context) async {
     final confirmed = await AppConfirmDialog.show(
       context,
-      title: AppStrings.deleteSession,
-      message:
-          AppStrings.deleteSessionQuestion.replaceAll('{name}', session.name),
+      title: AppStrings.deleteSessionConfirmTitle
+          .replaceAll('{name}', session.name),
       isDark: isDark,
     );
 
     if (confirmed == true && context.mounted) {
       await context.read<SessionProvider>().deleteSession(session.id);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.sessionDeleted),
-            backgroundColor: AppStyles.green,
-          ),
-        );
+        AppSnackBar.showSuccess(context, AppStrings.sessionDeleted);
       }
     }
   }
@@ -53,9 +50,8 @@ class SessionTile extends StatelessWidget {
   Future<void> _handleLeave(BuildContext context) async {
     final confirmed = await AppConfirmDialog.show(
       context,
-      title: AppStrings.leaveSession,
-      message:
-          AppStrings.leaveSessionQuestion.replaceAll('{name}', session.name),
+      title: AppStrings.leaveSessionConfirmTitle
+          .replaceAll('{name}', session.name),
       confirmText: AppStrings.leaveSession,
       isDark: isDark,
     );
@@ -71,14 +67,11 @@ class SessionTile extends StatelessWidget {
   Future<void> _handleJoin(BuildContext context) async {
     final confirmed = await AppConfirmDialog.show(
       context,
-      title: AppStrings.join,
-      message:
-          'Вы уверены, что хотите присоединиться к сессии "{name}"?'.replaceAll(
-        '{name}',
-        session.name,
-      ),
+      title: AppStrings.joinSessionConfirmTitle
+          .replaceAll('{name}', session.name),
       confirmText: AppStrings.join,
       isDark: isDark,
+      confirmTone: AppConfirmTone.positive,
     );
 
     if (confirmed == true && context.mounted) {
@@ -87,11 +80,19 @@ class SessionTile extends StatelessWidget {
       if (!context.mounted) return;
       if (ok) {
         AppSnackBar.showSuccess(context, AppStrings.sessionJoinedSuccess);
-        Navigator.of(context).push(
+        final changed = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
             builder: (ctx) => LobbyScreen(session: session),
           ),
         );
+        if (!context.mounted) return;
+        if (changed == true) {
+          await context.read<SessionProvider>().loadSessions(force: true);
+          if (!context.mounted) return;
+          await context.read<SessionProvider>().loadAvailableSessions(force: true);
+        } else {
+          await context.read<SessionProvider>().ensureFresh();
+        }
       } else {
         AppSnackBar.showError(
           context,
@@ -113,65 +114,42 @@ class SessionTile extends StatelessWidget {
     final participantCount = session.participantsCount ?? 0;
     final isMaster = _isMasterOfSession(context);
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppStyles.borderRadiusLargeValue,
-      ),
-      child: InkWell(
-        borderRadius: AppStyles.borderRadiusLargeValue,
-        onTap: () {
-          if (isAvailable) {
-            _handleJoin(context);
-            return;
-          }
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (ctx) => LobbyScreen(session: session),
-            ),
-          );
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: AppStyles.borderRadiusLargeValue,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppStyles.card(isDark),
-                AppStyles.card(isDark).withOpacity(0.95),
-              ],
-            ),
+    return AppSurface(
+      isDark: isDark,
+      variant: AppSurfaceVariant.card,
+      padding: AppStyles.paddingLarge,
+      onTap: () {
+        if (isAvailable) {
+          _handleJoin(context);
+          return;
+        }
+      Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (ctx) => LobbyScreen(session: session),
           ),
-          child: Padding(
-            padding: AppStyles.paddingLarge,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      ).then((changed) {
+        if (!context.mounted) return;
+        if (changed == true) {
+          context.read<SessionProvider>().loadSessions(force: true);
+          context.read<SessionProvider>().loadAvailableSessions(force: true);
+        } else {
+          context.read<SessionProvider>().ensureFresh();
+        }
+      });
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
                 Container(
-                  margin:
-                      EdgeInsets.only(bottom: AppStyles.spacingMedium.height!),
+                  margin: AppSpacing.padBottom16,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppStyles.primary.withOpacity(isDark ? 0.15 : 0.1),
-                        AppStyles.primary.withOpacity(isDark ? 0.1 : 0.06),
-                      ],
-                    ),
+                    color: AppStyles.sectionLeadIconBackground(isDark),
                     borderRadius: AppStyles.borderRadiusMediumValue,
                     border: Border.all(
-                      color: AppStyles.primary.withOpacity(0.2),
+                      color: AppStyles.sectionLeadIconBorder(isDark),
                       width: 1.5,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppStyles.primary.withOpacity(0.15),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    
                   ),
                   child: Padding(
                     padding: AppStyles.paddingMedium,
@@ -180,7 +158,8 @@ class SessionTile extends StatelessWidget {
                         CustomPaint(
                           size: const Size(16, 32),
                           painter: OrnamentPainter(
-                            color: AppStyles.primary.withOpacity(0.5),
+                            color: AppStyles.sectionLeadIconTint(isDark)
+                                .withOpacity(0.55),
                           ),
                         ),
                         AppStyles.spacingWidthLarge,
@@ -188,13 +167,6 @@ class SessionTile extends StatelessWidget {
                           child: Text(
                             session.name,
                             style: AppStyles.titleLargeBold(isDark).copyWith(
-                              shadows: [
-                                Shadow(
-                                  color: AppStyles.primary.withOpacity(0.3),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -216,7 +188,8 @@ class SessionTile extends StatelessWidget {
                         CustomPaint(
                           size: const Size(16, 32),
                           painter: OrnamentPainter(
-                            color: AppStyles.primary.withOpacity(0.5),
+                            color: AppStyles.sectionLeadIconTint(isDark)
+                                .withOpacity(0.55),
                           ),
                         ),
                       ],
@@ -229,8 +202,7 @@ class SessionTile extends StatelessWidget {
                     width: double.infinity,
                     child: Container(
                       padding: AppStyles.paddingSmall,
-                      margin: EdgeInsets.only(
-                          bottom: AppStyles.spacingMedium.height!),
+                      margin: AppSpacing.padBottom16,
                       decoration: BoxDecoration(
                         color: AppStyles.textSecondary(isDark).withOpacity(0.1),
                         borderRadius: AppStyles.borderRadiusSmallValue,
@@ -254,23 +226,10 @@ class SessionTile extends StatelessWidget {
                     Container(
                       padding: AppStyles.paddingHorizontalSmall,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: session.isActive
-                              ? [
-                                  AppStyles.success
-                                      .withOpacity(isDark ? 0.3 : 0.2),
-                                  AppStyles.success
-                                      .withOpacity(isDark ? 0.2 : 0.12),
-                                ]
-                              : [
-                                  AppStyles.greyShade(500)
-                                      .withOpacity(isDark ? 0.3 : 0.2),
-                                  AppStyles.greyShade(500)
-                                      .withOpacity(isDark ? 0.2 : 0.12),
-                                ],
-                        ),
+                        color: (session.isActive
+                                ? AppStyles.success
+                                : AppStyles.greyShade(500))
+                            .withOpacity(isDark ? 0.18 : 0.12),
                         borderRadius: AppStyles.borderRadiusSmallValue,
                         border: Border.all(
                           color: session.isActive
@@ -278,16 +237,7 @@ class SessionTile extends StatelessWidget {
                               : AppStyles.greyShade(500).withOpacity(0.4),
                           width: 1.5,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (session.isActive
-                                    ? AppStyles.success
-                                    : AppStyles.greyShade(500))
-                                .withOpacity(0.2),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -300,16 +250,7 @@ class SessionTile extends StatelessWidget {
                               color: session.isActive
                                   ? AppStyles.success
                                   : AppStyles.greyShade(500),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: (session.isActive
-                                          ? AppStyles.success
-                                          : AppStyles.greyShade(500))
-                                      .withOpacity(0.5),
-                                  blurRadius: 4,
-                                  spreadRadius: 1,
-                                ),
-                              ],
+                              
                             ),
                           ),
                           AppStyles.spacingWidthMedium,
@@ -328,23 +269,10 @@ class SessionTile extends StatelessWidget {
                     Container(
                       padding: AppStyles.paddingHorizontalSmall,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: session.allowJoinByCode
-                              ? [
-                                  AppStyles.info
-                                      .withOpacity(isDark ? 0.3 : 0.2),
-                                  AppStyles.info
-                                      .withOpacity(isDark ? 0.2 : 0.12),
-                                ]
-                              : [
-                                  AppStyles.warning
-                                      .withOpacity(isDark ? 0.3 : 0.2),
-                                  AppStyles.warning
-                                      .withOpacity(isDark ? 0.2 : 0.12),
-                                ],
-                        ),
+                        color: (session.allowJoinByCode
+                                ? AppStyles.info
+                                : AppStyles.warning)
+                            .withOpacity(isDark ? 0.18 : 0.12),
                         borderRadius: AppStyles.borderRadiusSmallValue,
                         border: Border.all(
                           color: session.allowJoinByCode
@@ -352,16 +280,7 @@ class SessionTile extends StatelessWidget {
                               : AppStyles.warning.withOpacity(0.4),
                           width: 1.5,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (session.allowJoinByCode
-                                    ? AppStyles.info
-                                    : AppStyles.warning)
-                                .withOpacity(0.2),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -394,28 +313,14 @@ class SessionTile extends StatelessWidget {
                       child: Container(
                         padding: AppStyles.paddingHorizontalSmall,
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppStyles.greyShade(500)
-                                  .withOpacity(isDark ? 0.3 : 0.2),
-                              AppStyles.greyShade(500)
-                                  .withOpacity(isDark ? 0.2 : 0.12),
-                            ],
-                          ),
+                          color: AppStyles.greyShade(500)
+                              .withOpacity(isDark ? 0.18 : 0.12),
                           borderRadius: AppStyles.borderRadiusSmallValue,
                           border: Border.all(
                             color: AppStyles.greyShade(500).withOpacity(0.4),
                             width: 1.5,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppStyles.greyShade(500).withOpacity(0.2),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -445,47 +350,28 @@ class SessionTile extends StatelessWidget {
                 AppStyles.spacingMedium,
                 SizedBox(
                   width: double.infinity,
-                  child: OutlinedButton.icon(
+                  child: AppButton(
+                    label: isAvailable
+                        ? AppStrings.join
+                        : (isMaster ? AppStrings.delete : AppStrings.leaveSession),
+                    icon: isAvailable
+                        ? Icons.login
+                        : (isMaster ? Icons.delete_outline : Icons.exit_to_app_outlined),
                     onPressed: isAvailable
                         ? () => _handleJoin(context)
                         : (isMaster
                             ? () => _handleDelete(context)
                             : () => _handleLeave(context)),
-                    icon: Icon(
-                      isAvailable
-                          ? Icons.login
-                          : (isMaster
-                              ? Icons.delete_outline
-                              : Icons.exit_to_app_outlined),
-                      size: 18,
-                    ),
-                    label: Text(
-                      isAvailable
-                          ? AppStrings.join
-                          : (isMaster
-                              ? AppStrings.delete
-                              : AppStrings.leaveSession),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor:
-                          isAvailable ? AppStyles.primary : AppStyles.error,
-                      side: BorderSide(
-                        color:
-                            (isAvailable ? AppStyles.primary : AppStyles.error)
-                                .withOpacity(0.5),
-                        width: 1.5,
-                      ),
-                      padding: AppStyles.paddingVerticalMedium,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppStyles.borderRadiusRoundValue,
-                      ),
-                    ),
+                    isFullWidth: true,
+                    type: isAvailable
+                        ? AppButtonType.secondaryOutlined
+                        : (isMaster
+                            ? AppButtonType.destructiveOutlined
+                            : AppButtonType.secondaryOutlined),
+                    size: AppButtonSize.compact,
                   ),
                 ),
-              ],
-            ),
-          ),
-        ),
+        ],
       ),
     );
   }

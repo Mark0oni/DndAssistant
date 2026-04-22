@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../../core/theme/app_styles.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../providers/theme_provider.dart';
+import '../../../core/widgets/notifications_bell_button.dart';
+import '../../../features/notifications/widgets/notifications_panel.dart';
+import '../home_navigation_bus.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../sessions/screens/game_screen.dart';
 import '../../reference/screens/reference_categories_screen.dart';
-import '../../ai/screens/ai_screen.dart';
+import '../../coming_soon/screens/coming_soon_screen.dart';
 import 'setting_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -19,19 +20,34 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    HomeNavigationBus.instance.register((index) {
+      if (!mounted) return;
+      setState(() => _selectedIndex = index);
+    });
+  }
+
+  @override
+  void dispose() {
+    HomeNavigationBus.instance.register(null);
+    super.dispose();
+  }
+
   static final List<Widget> _screens = [
     const ProfileScreen(),
     const GameScreen(),
     const ReferenceCategoriesScreen(),
-    const AiScreen(),
+    const ComingSoonScreen(),
     const SettingsScreen(),
   ];
 
   final List<String> _tabTitles = [
-    AppStrings.home,
+    AppStrings.profile,
     AppStrings.game,
     AppStrings.reference,
-    AppStrings.ai,
+    AppStrings.comingSoonTab,
     AppStrings.settings,
   ];
 
@@ -39,229 +55,61 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _selectedIndex = index);
   }
 
+  void _openNotifications() {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: AppStrings.notificationsBarrierLabel,
+      barrierColor: Colors.black.withOpacity(0.45),
+      transitionDuration: const Duration(milliseconds: 320),
+      pageBuilder: (ctx, a1, a2) {
+        return NotificationsPanel(onClose: () => Navigator.of(ctx).pop());
+      },
+      transitionBuilder: (ctx, anim, secondary, child) {
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: FadeTransition(
+            opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Provider.of<ThemeProvider>(context).isDark;
-
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: Text(
-          _tabTitles[_selectedIndex],
-          style: const TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            shadows: [
-              Shadow(
-                color: Colors.black26,
-                blurRadius: 4,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-        ),
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppStyles.primary,
-                AppStyles.primary.withOpacity(0.85),
-              ],
-            ),
-          ),
-        ),
+        title: Text(_tabTitles[_selectedIndex]),
+        actions: [
+          NotificationsBellButton(onPressed: _openNotifications),
+          AppSpacing.w6,
+        ],
       ),
       body: _screens[_selectedIndex],
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppStyles.card(isDark),
-              AppStyles.card(isDark).withOpacity(0.95),
-            ],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 10,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          child: BottomNavigationBar(
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.transparent,
-            selectedItemColor: AppStyles.primary,
-            showSelectedLabels: false,
-            showUnselectedLabels: false,
-            unselectedItemColor: AppStyles.textSecondary(isDark),
-            currentIndex: _selectedIndex,
-            onTap: _onTabTapped,
-            elevation: 0,
-            selectedIconTheme: IconThemeData(
-              color: AppStyles.primary,
-              size: 28,
-            ),
-            unselectedIconTheme: IconThemeData(
-              color: AppStyles.textSecondary(isDark),
-              size: 24,
-            ),
-            items: [
-              BottomNavigationBarItem(
-                icon: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: _selectedIndex == 0
-                        ? LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppStyles.primary.withOpacity(0.3),
-                              AppStyles.primary.withOpacity(0.15),
-                            ],
-                          )
-                        : null,
-                    borderRadius: BorderRadius.circular(12),
-                    border: _selectedIndex == 0
-                        ? Border.all(
-                            color: AppStyles.primary.withOpacity(0.4),
-                            width: 1.5,
-                          )
-                        : null,
-                  ),
-                  child: const Icon(Icons.person),
-                ),
-                label: '',
-              ),
-              BottomNavigationBarItem(
-                icon: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: _selectedIndex == 1
-                        ? LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppStyles.primary.withOpacity(0.3),
-                              AppStyles.primary.withOpacity(0.15),
-                            ],
-                          )
-                        : null,
-                    borderRadius: BorderRadius.circular(12),
-                    border: _selectedIndex == 1
-                        ? Border.all(
-                            color: AppStyles.primary.withOpacity(0.4),
-                            width: 1.5,
-                          )
-                        : null,
-                  ),
-                  child: const Icon(Icons.sports_esports),
-                ),
-                label: '',
-              ),
-              BottomNavigationBarItem(
-                icon: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: _selectedIndex == 2
-                        ? LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppStyles.primary.withOpacity(0.3),
-                              AppStyles.primary.withOpacity(0.15),
-                            ],
-                          )
-                        : null,
-                    borderRadius: BorderRadius.circular(12),
-                    border: _selectedIndex == 2
-                        ? Border.all(
-                            color: AppStyles.primary.withOpacity(0.4),
-                            width: 1.5,
-                          )
-                        : null,
-                  ),
-                  child: const Icon(Icons.book),
-                ),
-                label: '',
-              ),
-              BottomNavigationBarItem(
-                icon: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: _selectedIndex == 3
-                        ? LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppStyles.primary.withOpacity(0.3),
-                              AppStyles.primary.withOpacity(0.15),
-                            ],
-                          )
-                        : null,
-                    borderRadius: BorderRadius.circular(12),
-                    border: _selectedIndex == 3
-                        ? Border.all(
-                            color: AppStyles.primary.withOpacity(0.4),
-                            width: 1.5,
-                          )
-                        : null,
-                  ),
-                  child: const Icon(Icons.smart_toy),
-                ),
-                label: '',
-              ),
-              BottomNavigationBarItem(
-                icon: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: _selectedIndex == 4
-                        ? LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppStyles.primary.withOpacity(0.3),
-                              AppStyles.primary.withOpacity(0.15),
-                            ],
-                          )
-                        : null,
-                    borderRadius: BorderRadius.circular(12),
-                    border: _selectedIndex == 4
-                        ? Border.all(
-                            color: AppStyles.primary.withOpacity(0.4),
-                            width: 1.5,
-                          )
-                        : null,
-                  ),
-                  child: const Icon(Icons.settings),
-                ),
-                label: '',
-              ),
-            ],
-          ),
-        ),
+      bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
+        showSelectedLabels: false,
+        showUnselectedLabels: false,
+        currentIndex: _selectedIndex,
+        onTap: _onTabTapped,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.sports_esports), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.book), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.hourglass_empty), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.settings), label: ''),
+        ],
       ),
     );
   }

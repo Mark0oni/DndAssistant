@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/session/session_journal_model.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_surface.dart';
 
 /// Виджет записи журнала сессии
 class JournalEntryTile extends StatelessWidget {
@@ -16,9 +18,10 @@ class JournalEntryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FantasyCard(
+    return AppSurface(
       isDark: isDark,
-      padding: const EdgeInsets.all(16),
+      variant: AppSurfaceVariant.card,
+      padding: AppSpacing.medium,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -42,25 +45,18 @@ class JournalEntryTile extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          AppSpacing.gap8,
           Text(
             entry.description,
             style: AppStyles.body(isDark),
           ),
           if (entry.loot != null && entry.loot!.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            AppSpacing.gap12,
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: AppSpacing.small,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppStyles.gold.withOpacity(isDark ? 0.2 : 0.15),
-                    AppStyles.gold.withOpacity(isDark ? 0.15 : 0.1),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(8),
+                color: AppStyles.gold.withOpacity(isDark ? 0.16 : 0.10),
+                borderRadius: AppRadii.smallRadius,
                 border: Border.all(
                   color: AppStyles.gold.withOpacity(0.4),
                   width: 1,
@@ -74,7 +70,7 @@ class JournalEntryTile extends StatelessWidget {
                     size: 18,
                     color: AppStyles.gold,
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.w8,
                   Expanded(
                     child: Text(
                       entry.loot!,
@@ -87,7 +83,7 @@ class JournalEntryTile extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 8),
+          AppSpacing.gap8,
           Text(
             _formatDate(entry.createdAt),
             style: AppStyles.bodySmall(isDark).copyWith(

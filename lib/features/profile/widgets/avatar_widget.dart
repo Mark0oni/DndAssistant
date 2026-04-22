@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_styles.dart';
 
-/// Виджет аватара пользователя
+/// Виджет аватара пользователя или персонажа (base64 / data URL или сеть).
 class AvatarWidget extends StatelessWidget {
   final String? avatarUrl;
   final String username;
@@ -19,34 +19,76 @@ class AvatarWidget extends StatelessWidget {
     required this.isDark,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    if (avatarUrl != null && avatarUrl!.isNotEmpty) {
-      try {
-        final base64Data = avatarUrl!.split(',').length > 1
-            ? avatarUrl!.split(',')[1]
-            : avatarUrl!;
-        return CircleAvatar(
-          radius: radius,
-          backgroundColor: AppStyles.primary.withOpacity(isDark ? 0.25 : 0.15),
-          backgroundImage: MemoryImage(base64Decode(base64Data)),
-        );
-      } catch (_) {
-        // Если ошибка декодирования, показываем fallback
-      }
-    }
+  Color get _mutedPrimary =>
+      AppStyles.primaryAccent(isDark).withValues(alpha: isDark ? 0.25 : 0.15);
 
+  Widget _initialLetter(BuildContext context) {
+    return Text(
+      username.isNotEmpty ? username[0].toUpperCase() : '?',
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: AppStyles.primaryAccent(isDark),
+            fontWeight: FontWeight.w700,
+            fontSize: radius * 0.6,
+          ),
+    );
+  }
+
+  Widget _circleShell({Widget? child, ImageProvider? image}) {
     return CircleAvatar(
       radius: radius,
-      backgroundColor: AppStyles.primary.withOpacity(isDark ? 0.25 : 0.15),
-      child: Text(
-        username.isNotEmpty ? username[0].toUpperCase() : '?',
-        style: TextStyle(
-          color: AppStyles.primary,
-          fontWeight: FontWeight.w700,
-          fontSize: radius * 0.6,
-        ),
-      ),
+      backgroundColor: _mutedPrimary,
+      backgroundImage: image,
+      child: child,
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final raw = avatarUrl?.trim();
+    if (raw == null || raw.isEmpty) {
+      return _circleShell(child: _initialLetter(context));
+    }
+
+    final lower = raw.toLowerCase();
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      final side = radius * 2;
+      return _circleShell(
+        child: ClipOval(
+          child: SizedBox(
+            width: side,
+            height: side,
+            child: Image.network(
+              raw,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, __, ___) => Center(child: _initialLetter(context)),
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return Center(
+                  child: SizedBox(
+                    width: radius,
+                    height: radius,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppStyles.primaryAccent(isDark).withValues(alpha: 0.6),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    try {
+      final base64Data =
+          raw.split(',').length > 1 ? raw.split(',')[1] : raw;
+      return _circleShell(
+        image: MemoryImage(base64Decode(base64Data)),
+      );
+    } catch (_) {
+      return _circleShell(child: _initialLetter(context));
+    }
   }
 }

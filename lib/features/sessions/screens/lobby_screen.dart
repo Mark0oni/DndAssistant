@@ -7,17 +7,21 @@ import '../../../providers/session_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/character_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
-import '../../../core/widgets/section_header.dart';
+import '../../../core/widgets/section_toolbar.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/app_surface.dart';
+import '../../../core/extensions/context_extensions.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../../characters/screens/character_sheet_screen.dart';
-import '../../profile/widgets/avatar_widget.dart';
 import '../widgets/character_selection_dialog.dart';
 import '../widgets/add_participant_dialog.dart';
 import '../widgets/remove_participant_dialog.dart';
+import '../widgets/session_participant_friend_style_row.dart';
 import '../widgets/session_character_card.dart';
 import '../widgets/session_npc_monster_card.dart';
 
@@ -39,6 +43,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   bool _isLoading = false;
   bool _isCharacterDialogOpen = false;
   int _refreshKey = 0;
+  bool _isDirty = false;
 
   @override
   void initState() {
@@ -66,10 +71,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
           await provider.getSessionParticipants(widget.session.id);
 
       if (mounted) {
-        final hasChanges = _participants.length != participants.length ||
-            _participants
-                .any((p) => !participants.any((np) => np.id == p.id)) ||
-            participants.any((np) => !_participants.any((p) => p.id == np.id));
+        final hasChanges = !_sameParticipants(_participants, participants);
 
         if (hasChanges || !silent) {
           setState(() {
@@ -82,7 +84,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
       }
     } catch (e) {
       if (mounted && !silent) {
-        AppSnackBar.showError(context, '${AppStrings.error}: $e');
+        AppSnackBar.showError(context, ErrorHandler.message(e));
       }
     } finally {
       if (mounted && !silent) {
@@ -146,10 +148,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final isDark = Provider.of<ThemeProvider>(context, listen: false).isDark;
     final confirmed = await AppConfirmDialog.show(
       context,
-      title: 'Удалить участника',
-      message:
-          'Вы уверены, что хотите удалить ${participant.characterName ?? participant.username} из сессии?',
-      confirmText: 'Удалить',
+      title: AppStrings.removeParticipantConfirmTitle.replaceAll(
+        '{name}',
+        participant.characterName ?? participant.username,
+      ),
+      confirmText: AppStrings.delete,
       isDark: isDark,
     );
 
@@ -167,19 +170,24 @@ class _LobbyScreenState extends State<LobbyScreen> {
       if (success) {
         setState(() {
           _refreshKey++;
+          _isDirty = true;
         });
         await _loadParticipants(silent: true);
         AppSnackBar.showSuccess(
           context,
-          '${participant.characterName ?? participant.username} удален из сессии',
+          AppStrings.participantRemovedFromSession.replaceAll(
+            '{name}',
+            participant.characterName ?? participant.username,
+          ),
         );
       } else {
-        final errorMessage = provider.error ?? 'Ошибка при удалении участника';
+        final errorMessage =
+            provider.error ?? AppStrings.participantRemoveGenericError;
         AppSnackBar.showError(context, errorMessage);
       }
     } catch (e) {
       if (!mounted) return;
-      AppSnackBar.showError(context, 'Ошибка: ${e.toString()}');
+      AppSnackBar.showError(context, ErrorHandler.message(e));
     }
   }
 
@@ -199,6 +207,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     if (result == true) {
       setState(() {
         _refreshKey++;
+        _isDirty = true;
       });
       await _loadParticipants(silent: true);
     }
@@ -217,11 +226,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
           await characterProvider.getById(participant.characterId!);
       if (character == null) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(AppStrings.characterNotFound),
-            backgroundColor: AppStyles.error,
-          ),
+        context.showAppToast(
+          AppStrings.characterNotFound,
+          kind: AppToastKind.error,
         );
         return;
       }
@@ -238,16 +245,15 @@ class _LobbyScreenState extends State<LobbyScreen> {
       if (mounted) {
         setState(() {
           _refreshKey++;
+          _isDirty = true;
         });
         await _loadParticipants(silent: true);
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${AppStrings.characterLoadError}: $e'),
-          backgroundColor: AppStyles.error,
-        ),
+      context.showAppToast(
+        '${AppStrings.characterLoadError}: ${ErrorHandler.message(e)}',
+        kind: AppToastKind.error,
       );
     }
   }
@@ -260,6 +266,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
         onAdded: () {
           setState(() {
             _refreshKey++;
+            _isDirty = true;
           });
           _loadParticipants();
         },
@@ -279,6 +286,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
       if (result == true && mounted) {
         setState(() {
           _refreshKey++;
+          _isDirty = true;
         });
         _loadParticipants(silent: true);
       }
@@ -301,17 +309,19 @@ class _LobbyScreenState extends State<LobbyScreen> {
             context.read<CharacterProvider>().getById(participant.characterId!),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return FantasyCard(
+            return AppSurface(
               isDark: isDark,
-              padding: const EdgeInsets.all(24),
+              variant: AppSurfaceVariant.card,
+              padding: AppSpacing.screen,
               child: const Center(child: CircularProgressIndicator()),
             );
           }
 
           if (snapshot.hasError || !snapshot.hasData || snapshot.data == null) {
-            return FantasyCard(
+            return AppSurface(
               isDark: isDark,
-              padding: const EdgeInsets.all(16),
+              variant: AppSurfaceVariant.card,
+              padding: AppSpacing.medium,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -321,7 +331,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  AppSpacing.gap6,
                   Text(
                     AppStrings.characterLoadError,
                     style: AppStyles.bodySmall(isDark),
@@ -370,9 +380,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
             : AppStrings.monster;
 
     // Стиль карточки полностью соответствует FriendTile
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 0),
-      child: InkWell(
+    return InkWell(
         onTap: participant.role == 'player' &&
                 participant.characterId == null &&
                 isCurrentUser
@@ -390,130 +398,64 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 if (result == true) {
                   setState(() {
                     _refreshKey++;
+                    _isDirty = true;
                   });
                   await _loadParticipants(silent: true);
                 }
               }
             : null,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadii.mediumRadius,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: AppSpacing.dropdownFieldContent,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                (isDark ? Colors.white : Colors.black).withOpacity(0.12),
-                (isDark ? Colors.white : Colors.black).withOpacity(0.06),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(16),
+            color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
+            borderRadius: AppRadii.mediumRadius,
             border: Border.all(
               color: (isDark ? Colors.white : Colors.black).withOpacity(0.18),
               width: 1,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: (isDark ? Colors.black : Colors.white).withOpacity(0.05),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
-              ),
-            ],
+            
           ),
-          child: Row(
-            children: [
-              AvatarWidget(
-                avatarUrl: participant.avatarUrl,
-                username: participant.username,
-                radius: 20,
-                isMaster: false,
-                isDark: isDark,
+          child: SessionParticipantFriendStyleRow(
+            isDark: isDark,
+            avatarUrl: participant.avatarUrl,
+            username: participant.username,
+            titleText: displayName,
+            belowTitle: [
+              Text(
+                roleLabel,
+                style: AppStyles.bodySmall(isDark).copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      displayName,
-                      style: AppStyles.body(isDark).copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+              if (participant.role == 'player')
+                Padding(
+                  padding: AppSpacing.padTop4,
+                  child: Text(
+                    participant.characterId == null
+                        ? AppStrings.selectCharacterToParticipate
+                        : AppStrings.characterSelectedForSession,
+                    style: AppStyles.caption(isDark).copyWith(
+                      fontSize: 11,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      roleLabel,
-                      style: AppStyles.bodySmall(isDark).copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                )
+              else
+                Padding(
+                  padding: AppSpacing.padTop4,
+                  child: Text(
+                    '${AppStrings.hp}: ${participant.currentHp ?? participant.maxHp ?? '-'} • ${AppStrings.ac}: ${participant.armorClass ?? '-'}',
+                    style: AppStyles.caption(isDark).copyWith(
+                      fontSize: 11,
                     ),
-                    if (participant.role == 'player')
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          participant.characterId == null
-                              ? AppStrings.selectCharacterToParticipate
-                              : 'Персонаж выбран',
-                          style: AppStyles.caption(isDark).copyWith(
-                            fontSize: 11,
-                          ),
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          '${AppStrings.hp}: ${participant.currentHp ?? participant.maxHp ?? '-'} • ${AppStrings.ac}: ${participant.armorClass ?? '-'}',
-                          style: AppStyles.caption(isDark).copyWith(
-                            fontSize: 11,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              // Бейдж "Игрок" в стиле FriendTile
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppStyles.primary.withOpacity(isDark ? 0.25 : 0.18),
-                      AppStyles.primary.withOpacity(isDark ? 0.15 : 0.1),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: AppStyles.primary.withOpacity(0.3),
-                    width: 1,
                   ),
                 ),
-                child: Text(
-                  participant.role == 'player'
-                      ? AppStrings.player
-                      : participant.role == 'npc'
-                          ? AppStrings.npc
-                          : AppStrings.monster,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppStyles.primary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right,
-                color: AppStyles.textSecondary(isDark),
-                size: 20,
-              ),
             ],
+            badgeLabel: roleLabel,
+            badgeColor: AppStyles.primaryAccent(isDark),
+            endIconColor: AppStyles.textSecondary(isDark),
           ),
         ),
-      ),
     );
   }
 
@@ -525,23 +467,16 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.session.name,
-          style: const TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            color: AppStyles.white,
-          ),
-        ),
+        title: Text(widget.session.name),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.pop(context, _isDirty),
         ),
         actions: [
           if (isMaster) ...[
             IconButton(
               icon: const Icon(Icons.person_remove_outlined),
-              tooltip: 'Удалить участника',
+              tooltip: AppStrings.removeParticipantFromSessionToolbarTooltip,
               onPressed: _showRemoveParticipantDialog,
             ),
             IconButton(
@@ -562,39 +497,39 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SectionHeader(
+                      SectionToolbar(
                         title: AppStrings.lobby,
                         subtitle: AppStrings.lobbySubtitle,
                         icon: Icons.group,
                         isDark: isDark,
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.gap12,
                       if (widget.session.description != null &&
                           widget.session.description!.isNotEmpty) ...[
-                        FantasyCard(
+                        AppSurface(
                           isDark: isDark,
-                          padding: const EdgeInsets.all(16),
+                          variant: AppSurfaceVariant.card,
+                          padding: AppSpacing.medium,
                           child: Text(
                             widget.session.description!,
                             style: AppStyles.body(isDark),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        AppSpacing.gap16,
                       ],
-                      SectionHeader(
+                      SectionToolbar(
                         title: AppStrings.participants,
-                        subtitle:
-                            '${_participants.length} ${_participants.length == 1 ? AppStrings.participant : _participants.length < 5 ? AppStrings.participants2 : AppStrings.participants5}',
+                        subtitle: AppStrings.participantsListHint,
                         icon: Icons.people,
                         isDark: isDark,
+                        countBadge: '${_participants.length}',
                       ),
-                      const SizedBox(height: 12),
+                      AppSpacing.gap12,
                       if (_participants.isEmpty)
                         EmptyState(
                           icon: Icons.people_outline,
                           title: AppStrings.noParticipants,
-                          subtitle:
-                              'Пригласите игроков или добавьте NPC и монстров',
+                          subtitle: AppStrings.lobbyEmptyParticipantsHint,
                           isDark: isDark,
                           padding: EdgeInsets.zero,
                         )
@@ -609,10 +544,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                   participant.userId == authProvider.user?.id;
 
                               return Padding(
-                                padding: EdgeInsets.only(
-                                  bottom:
-                                      index < _participants.length - 1 ? 12 : 0,
-                                ),
+                                padding: index < _participants.length - 1
+                                    ? AppSpacing.padBottom12
+                                    : EdgeInsets.zero,
                                 child: _buildParticipantCard(
                                   context: context,
                                   participant: participant,
@@ -630,5 +564,23 @@ class _LobbyScreenState extends State<LobbyScreen> {
               ),
       ),
     );
+  }
+
+  bool _sameParticipants(
+    List<SessionParticipant> a,
+    List<SessionParticipant> b,
+  ) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    String key(SessionParticipant p) =>
+        '${p.id}|${p.userId}|${p.characterId}|${p.currentHp}|${p.maxHp}|'
+        '${p.armorClass}|${p.initiative}|${p.isReady}|${p.characterName}|'
+        '${p.username}|${p.role}';
+    final aKeys = a.map(key).toList()..sort();
+    final bKeys = b.map(key).toList()..sort();
+    for (var i = 0; i < aKeys.length; i++) {
+      if (aKeys[i] != bKeys[i]) return false;
+    }
+    return true;
   }
 }

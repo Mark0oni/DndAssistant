@@ -1,17 +1,19 @@
-import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import '../data/api/api_exceptions.dart';
 
-/// Сервис для перевода текста через backend
+import '../data/api/api_exceptions.dart';
+import '../data/api/api_service.dart';
+import '../core/config/app_config.dart';
+
+/// Сервис для перевода текста через backend (требуется JWT).
 class TranslateService {
   static String get baseUrl {
-    final url = dotenv.env['API_BASE_URL']?.trim() ??
-        dotenv.env['API_BASE_URI']?.trim();
-    if (url != null && url.isNotEmpty) {
+    final url = AppConfig.apiBaseUrl.trim();
+    if (url.isNotEmpty) {
       return url;
     }
-    return 'http://localhost:3000/api';
+    throw const NetworkException(
+      'API_BASE_URL не настроен. Запусти приложение с --dart-define=API_BASE_URL=...',
+    );
   }
 
   static const Duration _timeout = Duration(seconds: 30);
@@ -39,49 +41,37 @@ class TranslateService {
     return translatedChunks.join('');
   }
 
-  /// Переводит один фрагмент текста
-  static Future<String> _translateChunk(String text,
-      {String target = 'ru'}) async {
-    final url = '$baseUrl/translate';
-    final requestBody = {
-      'text': text,
-      'target': target,
-    };
-
+  static Future<String> _translateChunk(
+    String text, {
+    String target = 'ru',
+  }) async {
     try {
-      final response = await http
-          .post(
-            Uri.parse(url),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(requestBody),
-          )
-          .timeout(_timeout);
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        final translatedText = data['translatedText'] as String?;
-        if (translatedText != null && translatedText.isNotEmpty) {
-          return translatedText;
-        }
-        throw ServerException('Пустой ответ от сервера перевода');
-      } else {
-        throw NetworkException(
-          'Ошибка перевода: ${response.statusCode}',
-          statusCode: response.statusCode,
-        );
+      final data = await ApiService.translateText(
+        text: text,
+        target: target,
+      ).timeout(_timeout);
+      final translatedText = data['translatedText'] as String?;
+      if (translatedText != null && translatedText.isNotEmpty) {
+        return translatedText;
       }
-    } on http.ClientException {
-      throw NetworkException('Нет подключения к интернету');
-    } on NetworkException {
-      rethrow;
+      throw const ServerException('Пустой ответ от сервера перевода');
+    } on UnauthorizedException catch (e) {
+      throw NetworkException(e.message, statusCode: e.statusCode);
+    } on ForbiddenException catch (e) {
+      throw NetworkException(e.message, statusCode: e.statusCode);
+    } on ValidationException catch (e) {
+      throw NetworkException(e.message, statusCode: e.statusCode);
     } on ServerException {
       rethrow;
+    } on ApiException catch (e) {
+      throw NetworkException(e.message, statusCode: e.statusCode);
+    } on http.ClientException {
+      throw const NetworkException('Нет подключения к интернету');
     } catch (e) {
       throw NetworkException('Ошибка при переводе: ${e.toString()}');
     }
   }
 
-  /// Разбивает текст на части по предложениям, стараясь не превышать maxLength
   static List<String> _splitText(String text, int maxLength) {
     if (text.length <= maxLength) return [text];
 
@@ -111,7 +101,6 @@ class TranslateService {
     return chunks;
   }
 
-  /// Проверяет доступность сервиса перевода
   static Future<bool> checkAvailability() async {
     try {
       await _translateChunk('test', target: 'ru');

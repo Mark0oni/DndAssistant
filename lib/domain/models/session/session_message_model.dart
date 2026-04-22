@@ -1,10 +1,11 @@
+/// Модель сообщения сессии.
 class SessionMessage {
   final int id;
   final int sessionId;
   final int? userId;
   final String? username;
   final String message;
-  final String type; // 'user', 'system', 'dice'
+  final String type; // тип: 'user' | 'system' | 'dice'
   final Map<String, dynamic>?
       metadata; // Для dice результатов и другой информации
   final DateTime createdAt;
@@ -20,6 +21,7 @@ class SessionMessage {
     required this.createdAt,
   });
 
+  /// Преобразует Map в модель сообщения сессии.
   factory SessionMessage.fromMap(Map<String, dynamic> map) {
     return SessionMessage(
       id: (map['id'] as num).toInt(),
@@ -35,6 +37,7 @@ class SessionMessage {
     );
   }
 
+  /// Преобразует модель сообщения сессии в Map.
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -48,6 +51,7 @@ class SessionMessage {
     };
   }
 
+  /// Копирует модель сообщения сессии с новыми значениями.
   SessionMessage copyWith({
     int? id,
     int? sessionId,

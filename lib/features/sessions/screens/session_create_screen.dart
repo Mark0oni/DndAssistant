@@ -2,13 +2,17 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/extensions/context_extensions.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_styles.dart';
 import '../../../providers/session_provider.dart';
 import '../../../providers/friend_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../core/widgets/app_surface.dart';
 
 class SessionCreateScreen extends StatefulWidget {
   const SessionCreateScreen({super.key});
@@ -22,6 +26,7 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   bool _allowJoinByCode = false;
+  bool _showRoleLevelInChatMessages = true;
   final Set<int> _selectedFriends = {};
 
   @override
@@ -46,13 +51,9 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
     // Валидация: приватная сессия должна иметь хотя бы одного приглашенного друга
     if (!_allowJoinByCode && _selectedFriends.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Приватная сессия должна иметь хотя бы одного приглашенного друга',
-            ),
-            backgroundColor: AppStyles.error,
-          ),
+        context.showAppToast(
+          AppStrings.privateSessionNeedsFriendInvite,
+          kind: AppToastKind.error,
         );
       }
       return;
@@ -66,17 +67,14 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
           ? null
           : _descriptionController.text.trim(),
       allowJoinByCode: _allowJoinByCode,
+      showRoleLevelInChatMessages: _showRoleLevelInChatMessages,
     );
 
     if (session == null) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              sessionProvider.error ?? AppStrings.sessionCreationError,
-            ),
-            backgroundColor: AppStyles.error,
-          ),
+        context.showAppToast(
+          sessionProvider.error ?? AppStrings.sessionCreationError,
+          kind: AppToastKind.error,
         );
       }
       return;
@@ -96,17 +94,14 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
     }
 
     if (mounted) {
-      Navigator.of(context).pop(session);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            session.inviteCode != null && session.inviteCode!.isNotEmpty
-                ? AppStrings.sessionCreated
-                : AppStrings.sessionCreatedSuccess,
-          ),
-          backgroundColor: AppStyles.success,
-          duration: const Duration(seconds: 3),
-        ),
+      AppMessenger.popRouteAndShow(
+        context,
+        popResult: session,
+        message: session.inviteCode != null && session.inviteCode!.isNotEmpty
+            ? AppStrings.sessionCreated
+            : AppStrings.sessionCreatedSuccess,
+        kind: AppToastKind.success,
+        visibleDuration: const Duration(seconds: 3),
       );
     }
   }
@@ -115,6 +110,7 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final isDark = context.watch<ThemeProvider>().isDark;
+    final textTheme = Theme.of(context).textTheme;
     final sessionProvider = context.watch<SessionProvider>();
     final friendProvider = context.watch<FriendProvider>();
     final friends = friendProvider.friends;
@@ -125,22 +121,26 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
         appBar: AppBar(title: const Text(AppStrings.unavailable)),
         body: Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpacing.dialog,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.block,
                     size: 80, color: AppStyles.textSecondary(isDark)),
-                const SizedBox(height: 16),
+                AppSpacing.gap16,
                 Text(
                   AppStrings.onlyMastersCanCreate,
-                  style: AppStyles.titleMedium(isDark),
+                  style: textTheme.titleMedium?.copyWith(
+                    color: AppStyles.text(isDark),
+                  ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 8),
+                AppSpacing.gap8,
                 Text(
                   AppStrings.onlyMasterCanCreate,
-                  style: AppStyles.body(isDark),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: AppStyles.textSecondary(isDark),
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -152,19 +152,11 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          AppStrings.createSessionTitle,
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            color: AppStyles.white,
-          ),
-        ),
+        title: const Text(AppStrings.createSessionTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
-        iconTheme: const IconThemeData(color: AppStyles.white),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -175,7 +167,7 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Заголовок секции
-                SectionHeader(
+                SectionToolbar(
                   title: AppStrings.createSessionTitle,
                   subtitle: AppStrings.createSessionSubtitle,
                   icon: Icons.group_add,
@@ -183,172 +175,228 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                 ),
                 AppStyles.spacingMedium,
                 // Основная информация
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        AppTextField(
-                          controller: _nameController,
-                          label: AppStrings.sessionName,
-                          hint: AppStrings.enterSessionName,
-                          prefixIcon: Icons.title,
-                          isDark: isDark,
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return AppStrings.enterSessionName;
-                            }
-                            return null;
-                          },
-                        ),
-                        AppStyles.spacingMedium,
-                        AppTextField(
-                          controller: _descriptionController,
-                          label: AppStrings.sessionDescription,
-                          hint: AppStrings.sessionDescriptionHint,
-                          prefixIcon: Icons.description,
-                          maxLines: 4,
-                          isDark: isDark,
-                        ),
-                      ],
-                    ),
+                AppSurface(
+                  isDark: isDark,
+                  variant: AppSurfaceVariant.card,
+                  padding: AppSpacing.large,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppTextField(
+                        controller: _nameController,
+                        label: AppStrings.sessionName,
+                        hint: AppStrings.enterSessionName,
+                        prefixIcon: Icons.title,
+                        isDark: isDark,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return AppStrings.enterSessionName;
+                          }
+                          return null;
+                        },
+                      ),
+                      AppStyles.spacingMedium,
+                      AppTextField(
+                        controller: _descriptionController,
+                        label: AppStrings.sessionDescription,
+                        hint: AppStrings.sessionDescriptionHint,
+                        prefixIcon: Icons.description,
+                        maxLines: 4,
+                        isDark: isDark,
+                      ),
+                    ],
                   ),
                 ),
                 AppStyles.spacingMedium,
                 // Настройки доступа
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                AppSurface(
+                  isDark: isDark,
+                  variant: AppSurfaceVariant.card,
+                  padding: AppSpacing.large,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: AppSpacing.tiny,
+                            decoration: BoxDecoration(
+                              color: AppStyles.primaryAccent(isDark).withOpacity(0.1),
+                              borderRadius: AppRadii.largeRadius,
+                            ),
+                            child: Icon(
+                              Icons.vpn_key,
+                              color: AppStyles.primaryAccent(isDark),
+                              size: 24,
+                            ),
+                          ),
+                          AppSpacing.w12,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppStrings.publicSession,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppStyles.text(isDark),
+                                  ),
+                                ),
+                                AppSpacing.gap4,
+                                Text(
+                                  AppStrings.allowJoinByCode,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: AppStyles.textSecondary(isDark),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: _allowJoinByCode,
+                            onChanged: (value) {
+                              setState(() => _allowJoinByCode = value);
+                            },
+                            activeColor: AppStyles.primaryAccent(isDark),
+                          ),
+                        ],
+                      ),
+                        AppStyles.spacingMedium,
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(8),
+                              padding: AppSpacing.tiny,
                               decoration: BoxDecoration(
-                                color: AppStyles.primary.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(28),
+                                color: AppStyles.primaryAccent(isDark).withOpacity(0.1),
+                                borderRadius: AppRadii.largeRadius,
                               ),
-                              child: const Icon(
-                                Icons.vpn_key,
-                                color: AppStyles.primary,
+                              child: Icon(
+                                Icons.badge_outlined,
+                                color: AppStyles.primaryAccent(isDark),
                                 size: 24,
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            AppSpacing.w12,
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    AppStrings.publicSession,
-                                    style: AppStyles.body(isDark).copyWith(
+                                    AppStrings.sessionChatRoleLevelTitle,
+                                    style: textTheme.bodyMedium?.copyWith(
                                       fontWeight: FontWeight.w600,
+                                      color: AppStyles.text(isDark),
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  AppSpacing.gap4,
                                   Text(
-                                    AppStrings.allowJoinByCode,
-                                    style: AppStyles.bodySmall(isDark),
+                                    AppStrings.sessionChatRoleLevelSubtitle,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: AppStyles.textSecondary(isDark),
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                             Switch(
-                              value: _allowJoinByCode,
+                              value: _showRoleLevelInChatMessages,
                               onChanged: (value) {
-                                setState(() => _allowJoinByCode = value);
+                                setState(() => _showRoleLevelInChatMessages = value);
                               },
-                              activeColor: AppStyles.primary,
+                              activeColor: AppStyles.primaryAccent(isDark),
                             ),
                           ],
                         ),
                       ],
                     ),
                   ),
-                ),
                 AppStyles.spacingMedium,
                 // Пригласить друзей
-                SectionHeader(
+                SectionToolbar(
                   title: AppStrings.inviteFriends,
                   subtitle: _selectedFriends.isEmpty
                       ? AppStrings.selectFriendsToInvite
-                      : '${AppStrings.selected}: ${_selectedFriends.length} ${_selectedFriends.length == 1 ? AppStrings.friendSingular : _selectedFriends.length < 5 ? AppStrings.friends2 : AppStrings.friends5}',
+                      : AppStrings.friendsInviteListHint,
                   icon: Icons.person_add,
                   isDark: isDark,
+                  countBadge: _selectedFriends.isEmpty
+                      ? null
+                      : '${_selectedFriends.length}',
                 ),
                 AppStyles.spacingSmall,
                 if (friends.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 64,
-                            height: 64,
-                            decoration: BoxDecoration(
-                              color: AppStyles.primary.withOpacity(
-                                isDark ? 0.15 : 0.1,
-                              ),
-                              shape: BoxShape.circle,
+                  AppSurface(
+                    isDark: isDark,
+                    variant: AppSurfaceVariant.card,
+                    padding: AppSpacing.large,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: AppStyles.primaryAccent(isDark).withOpacity(
+                              isDark ? 0.15 : 0.1,
                             ),
-                            child: const Icon(
-                              Icons.people_outline,
-                              size: 32,
-                              color: AppStyles.primary,
-                            ),
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(height: 16),
-                          Text(
-                            AppStrings.noFriendsToInvite,
-                            style: AppStyles.body(isDark).copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                          child: Icon(
+                            Icons.people_outline,
+                            size: 32,
+                            color: AppStyles.primaryAccent(isDark),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            AppStrings.addFriendsToInvite,
-                            style: AppStyles.bodySmall(isDark),
-                            textAlign: TextAlign.center,
+                        ),
+                        AppSpacing.gap16,
+                        Text(
+                          AppStrings.noFriendsToInvite,
+                          style: textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppStyles.text(isDark),
                           ),
-                        ],
-                      ),
+                        ),
+                        AppSpacing.gap8,
+                        Text(
+                          AppStrings.addFriendsToInvite,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppStyles.textSecondary(isDark),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   )
                 else
-                  Card(
+                  AppSurface(
+                    isDark: isDark,
+                    variant: AppSurfaceVariant.card,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (_selectedFriends.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.all(16),
+                            padding: AppSpacing.medium,
                             decoration: BoxDecoration(
-                              color: AppStyles.primary.withOpacity(
+                              color: AppStyles.primaryAccent(isDark).withOpacity(
                                 isDark ? 0.15 : 0.1,
                               ),
                               borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(20),
-                                topRight: Radius.circular(20),
+                                topLeft: Radius.circular(AppRadii.large),
+                                topRight: Radius.circular(AppRadii.large),
                               ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.check_circle,
-                                  color: AppStyles.primary,
+                                  color: AppStyles.primaryAccent(isDark),
                                   size: 20,
                                 ),
-                                const SizedBox(width: 8),
+                                AppSpacing.w8,
                                 Text(
                                   '${AppStrings.selected}: ${_selectedFriends.length}',
-                                  style: const TextStyle(
-                                    color: AppStyles.primary,
+                                  style: textTheme.labelLarge?.copyWith(
+                                    color: AppStyles.primaryAccent(isDark),
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 14,
                                   ),
                                 ),
                                 const Spacer(),
@@ -356,11 +404,11 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                                   onPressed: () {
                                     setState(() => _selectedFriends.clear());
                                   },
-                                  child: const Text(
+                                  child: Text(
                                     AppStrings.clear,
-                                    style: TextStyle(
-                                      color: AppStyles.primary,
-                                      fontSize: 12,
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: AppStyles.primaryAccent(isDark),
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
@@ -368,7 +416,7 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                             ),
                           ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                          padding: AppSpacing.symmetricH16V16,
                           child: Container(
                             constraints: const BoxConstraints(maxHeight: 350),
                             child: ListView.builder(
@@ -405,27 +453,28 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                 AppStyles.spacingLarge,
                 // Предупреждение для приватных сессий
                 if (!_allowJoinByCode && _selectedFriends.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.warning_amber_rounded,
-                            color: AppStyles.orange,
-                            size: 24,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'Для приватной сессии необходимо пригласить хотя бы одного друга',
-                              style: AppStyles.bodySmall(isDark).copyWith(
-                                color: AppStyles.orange,
-                              ),
+                  AppSurface(
+                    isDark: isDark,
+                    variant: AppSurfaceVariant.card,
+                    padding: AppSpacing.medium,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: AppStyles.orange,
+                          size: 24,
+                        ),
+                        AppSpacing.w12,
+                        Expanded(
+                          child: Text(
+                            AppStrings.privateSessionNeedsFriendInvite,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppStyles.orange,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 if (!_allowJoinByCode && _selectedFriends.isEmpty)
@@ -467,25 +516,24 @@ class _FriendInviteTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: isLast ? 0 : 10,
-      ),
+      padding: isLast ? EdgeInsets.zero : AppSpacing.padBottom10,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: AppRadii.mediumRadius,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: AppSpacing.dropdownFieldContent,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: AppRadii.mediumRadius,
             border: Border.all(
               color: isSelected
-                  ? AppStyles.primary
+                  ? AppStyles.primaryAccent(isDark)
                   : AppStyles.overlayColor(isDark, 0.08),
               width: isSelected ? 2 : 1,
             ),
             color: isSelected
-                ? AppStyles.primary.withOpacity(isDark ? 0.15 : 0.08)
+                ? AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.15 : 0.08)
                 : Colors.transparent,
           ),
           child: Row(
@@ -493,7 +541,7 @@ class _FriendInviteTile extends StatelessWidget {
               // Аватар
               Stack(
                 children: [
-                  _buildAvatar(friend, isDark),
+                  _buildAvatar(friend, isDark, textTheme),
                   if (isSelected)
                     Positioned(
                       right: 0,
@@ -502,7 +550,7 @@ class _FriendInviteTile extends StatelessWidget {
                         width: 20,
                         height: 20,
                         decoration: BoxDecoration(
-                          color: AppStyles.primary,
+                          color: AppStyles.primaryAccent(isDark),
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: AppStyles.card(isDark),
@@ -518,7 +566,7 @@ class _FriendInviteTile extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(width: 12),
+              AppSpacing.w12,
               // Информация о друге
               Expanded(
                 child: Column(
@@ -526,40 +574,38 @@ class _FriendInviteTile extends StatelessWidget {
                   children: [
                     Text(
                       friend.username,
-                      style: AppStyles.body(isDark).copyWith(
+                      style: textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: isSelected ? AppStyles.primary : null,
+                        color: isSelected
+                            ? AppStyles.primaryAccent(isDark)
+                            : AppStyles.text(isDark),
                       ),
                     ),
                     if (friend.experience != null &&
                         friend.experience!.isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                      AppSpacing.gap6,
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
+                        padding: AppSpacing.pillBadgeTight,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          color: AppStyles.primary.withOpacity(
+                          borderRadius: AppRadii.pillRadius,
+                          color: AppStyles.primaryAccent(isDark).withOpacity(
                             isDark ? 0.2 : 0.12,
                           ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.star,
                               size: 12,
-                              color: AppStyles.primary,
+                              color: AppStyles.primaryAccent(isDark),
                             ),
-                            const SizedBox(width: 4),
+                            AppSpacing.w4,
                             Text(
                               friend.experience!,
-                              style: const TextStyle(
-                                fontSize: 11,
+                              style: textTheme.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: AppStyles.primary,
+                                color: AppStyles.primaryAccent(isDark),
                               ),
                             ),
                           ],
@@ -575,10 +621,10 @@ class _FriendInviteTile extends StatelessWidget {
                 height: 24,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isSelected ? AppStyles.primary : Colors.transparent,
+                  color: isSelected ? AppStyles.primaryAccent(isDark) : Colors.transparent,
                   border: Border.all(
                     color: isSelected
-                        ? AppStyles.primary
+                        ? AppStyles.primaryAccent(isDark)
                         : AppStyles.textSecondary(isDark),
                     width: 2,
                   ),
@@ -598,7 +644,7 @@ class _FriendInviteTile extends StatelessWidget {
     );
   }
 
-  Widget _buildAvatar(dynamic friend, bool isDark) {
+  Widget _buildAvatar(dynamic friend, bool isDark, TextTheme textTheme) {
     if (friend.avatarUrl != null && friend.avatarUrl!.isNotEmpty) {
       try {
         final base64Data = friend.avatarUrl!.split(',').length > 1
@@ -606,7 +652,7 @@ class _FriendInviteTile extends StatelessWidget {
             : friend.avatarUrl!;
         return CircleAvatar(
           radius: 24,
-          backgroundColor: AppStyles.primary.withOpacity(
+          backgroundColor: AppStyles.primaryAccent(isDark).withOpacity(
             isDark ? 0.25 : 0.15,
           ),
           backgroundImage: MemoryImage(
@@ -614,19 +660,19 @@ class _FriendInviteTile extends StatelessWidget {
           ),
         );
       } catch (_) {
-        // Fallback to default avatar
+        // Не удалось декодировать — остаётся аватар по умолчанию ниже
       }
     }
 
     return CircleAvatar(
       radius: 24,
-      backgroundColor: AppStyles.primary.withOpacity(
+      backgroundColor: AppStyles.primaryAccent(isDark).withOpacity(
         isDark ? 0.25 : 0.15,
       ),
       child: Text(
         friend.username.isNotEmpty ? friend.username[0].toUpperCase() : '?',
-        style: const TextStyle(
-          color: AppStyles.primary,
+        style: textTheme.titleMedium?.copyWith(
+          color: AppStyles.primaryAccent(isDark),
           fontWeight: FontWeight.w700,
           fontSize: 18,
         ),

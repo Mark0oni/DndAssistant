@@ -8,8 +8,11 @@ import '../../../domain/models/character/character_model.dart';
 import '../../../core/constants/character_constants.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/extensions/context_extensions.dart';
+import '../../../core/utils/error_handler.dart';
 import '../widgets/form_sections/basic_info_section.dart';
 import '../widgets/form_sections/race_and_class_section.dart';
 import '../widgets/form_sections/abilities_section.dart';
@@ -252,21 +255,37 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
           CharacterConstants.defaultDeathSaveSuccess,
       deathSaveFail: widget.character?.deathSaveFail ??
           CharacterConstants.defaultDeathSaveFail,
+      portraitUrl: widget.character?.portraitUrl,
+      isFavorite: widget.character?.isFavorite ?? false,
+      createdAt: widget.character?.createdAt,
+      updatedAt: widget.character?.updatedAt,
     );
 
+    final provider = Provider.of<CharacterProvider>(context, listen: false);
     try {
+      final bool ok;
       if (widget.character == null) {
-        await Provider.of<CharacterProvider>(context, listen: false)
-            .add(character);
+        ok = await provider.add(character);
       } else {
-        await Provider.of<CharacterProvider>(context, listen: false)
-            .update(character);
+        ok = await provider.update(character);
       }
-      if (mounted) Navigator.pop(context, true);
+      if (!mounted) return;
+      if (!ok) {
+        final err = provider.error;
+        context.showAppToast(
+          err != null && err.isNotEmpty
+              ? '${AppStrings.saveErrorPrefix} $err'
+              : AppStrings.saveErrorPrefix,
+          kind: AppToastKind.error,
+        );
+        return;
+      }
+      Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${AppStrings.saveErrorPrefix} $e')),
+      context.showAppToast(
+        '${AppStrings.saveErrorPrefix} ${ErrorHandler.message(e)}',
+        kind: AppToastKind.error,
       );
     }
   }
@@ -283,21 +302,25 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
         appBar: AppBar(title: const Text(AppStrings.unavailableTitle)),
         body: Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: AppSpacing.screen,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.block, size: 80, color: AppStyles.greyShade(400)),
-                const SizedBox(height: 16),
+                AppSpacing.gap16,
                 Text(
                   AppStrings.characterCreationOnlyForPlayers,
-                  style: AppStyles.titleMedium(isDark),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppStyles.text(isDark),
+                      ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 8),
+                AppSpacing.gap8,
                 Text(
                   AppStrings.masterCreatesNpc,
-                  style: AppStyles.body(isDark),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppStyles.textSecondary(isDark),
+                      ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -310,19 +333,12 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.character == null
-              ? AppStrings.newCharacter
-              : AppStrings.editCharacter,
-          style: const TextStyle(
-              fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white),
+          widget.character == null ? AppStrings.newCharacter : AppStrings.editCharacter,
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
-        backgroundColor: AppStyles.primary,
-        foregroundColor: Colors.white,
       ),
       body: SafeArea(
         child: Form(
@@ -338,7 +354,7 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
                   onLevelChanged: (v) => setState(() => _level = v),
                   isDark: isDark,
                 ),
-                const SizedBox(height: 20),
+                AppSpacing.gap20,
                 RaceAndClassSection(
                   selectedRace: _selectedRace,
                   selectedClass: _selectedClass,
@@ -356,7 +372,7 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
                       setState(() => _selectedAlignment = v),
                   isDark: isDark,
                 ),
-                const SizedBox(height: 20),
+                AppSpacing.gap20,
                 AbilitiesSection(
                   abilityScores: _abilityScoresRu,
                   onApplyStandardArray: _applyStandardArray,
@@ -368,13 +384,13 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
                   },
                   isDark: isDark,
                 ),
-                const SizedBox(height: 20),
+                AppSpacing.gap20,
                 SizedBox(
                   width: double.infinity,
-                  height: 54,
+                  height: AppSpacing.formPrimaryButtonHeight,
                   child: ElevatedButton(
                     onPressed: _save,
-                    style: AppStyles.buttonPrimary,
+                    style: Theme.of(context).elevatedButtonTheme.style,
                     child: Text(
                       widget.character == null
                           ? AppStrings.createCharacter
@@ -383,7 +399,7 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
+                AppSpacing.gap20,
               ],
             ),
           ),

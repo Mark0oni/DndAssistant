@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/theme_provider.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
-import 'styled_dialog.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_dialog.dart';
 
 /// Диалог для выбора числа
 class NumberPickerDialog {
@@ -17,22 +20,23 @@ class NumberPickerDialog {
   }) async {
     int v = initial.clamp(min, max);
 
-    return StyledDialog.show<int>(
-      context: context,
+    return AppDialog.show<int>(
+      context,
       title: title,
       maxHeightFactor: 0.46,
-      body: StatefulBuilder(
+      content: StatefulBuilder(
         builder: (ctx, setLocal) {
           final isDark = Provider.of<ThemeProvider>(ctx, listen: false).isDark;
           final secondary = AppStyles.textSecondary(isDark);
+          final textTheme = Theme.of(ctx).textTheme;
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 subtitle,
-                style: TextStyle(color: secondary),
+                style: textTheme.bodySmall?.copyWith(color: secondary),
               ),
-              const SizedBox(height: 14),
+              AppSpacing.gap14,
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -40,51 +44,27 @@ class NumberPickerDialog {
                     onPressed: v > min ? () => setLocal(() => v--) : null,
                     icon: const Icon(Icons.remove_circle_outline),
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.w8,
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 16,
-                    ),
+                    padding: AppSpacing.symmetricH32V16,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppStyles.primary.withOpacity(isDark ? 0.25 : 0.2),
-                          AppStyles.primary.withOpacity(isDark ? 0.15 : 0.12),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
+                      color: AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.18 : 0.12),
+                      borderRadius: AppRadii.largeRadius,
                       border: Border.all(
-                        color: AppStyles.primary.withOpacity(0.4),
+                        color: AppStyles.primaryAccent(isDark).withOpacity(0.4),
                         width: 2,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppStyles.primary.withOpacity(0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      
                     ),
                     child: Text(
                       '$v',
-                      style: AppStyles.body(isDark).copyWith(
-                        fontSize: 32,
+                      style: textTheme.displaySmall?.copyWith(
                         fontWeight: FontWeight.w900,
-                        color: AppStyles.primary,
-                        shadows: [
-                          Shadow(
-                            color: AppStyles.primary.withOpacity(0.3),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        color: AppStyles.primaryAccent(isDark),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  AppSpacing.w8,
                   IconButton(
                     onPressed: v < max ? () => setLocal(() => v++) : null,
                     icon: const Icon(Icons.add_circle_outline),
@@ -96,47 +76,17 @@ class NumberPickerDialog {
         },
       ),
       actions: [
-        OutlinedButton(
+        AppButton(
+          label: AppStrings.cancel,
           onPressed: () => Navigator.pop(context),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppStyles.text(Provider.of<ThemeProvider>(context, listen: false).isDark),
-            side: BorderSide(
-              color: AppStyles.primary.withOpacity(0.5),
-              width: 2,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-          ),
-          child: Text(
-            AppStrings.cancel,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
+          type: AppButtonType.secondaryOutlined,
+          size: AppButtonSize.compact,
         ),
-        const SizedBox(width: 12),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppStyles.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: AppStyles.borderRadiusRoundValue,
-            ),
-            elevation: 4,
-            shadowColor: AppStyles.primary.withOpacity(0.4),
-          ),
+        AppSpacing.w12,
+        AppButton(
+          label: AppStrings.ok,
           onPressed: () => Navigator.pop(context, v),
-          child: Text(
-            AppStrings.ok,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-            ),
-          ),
+          size: AppButtonSize.compact,
         ),
       ],
     );

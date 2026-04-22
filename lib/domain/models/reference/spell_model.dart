@@ -1,3 +1,4 @@
+/// Модель заклинания.
 class Spell {
   final String slug;
   final String name;

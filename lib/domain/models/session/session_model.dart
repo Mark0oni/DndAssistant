@@ -1,3 +1,4 @@
+/// Модель сессии.
 class Session {
   final int id;
   final String name;
@@ -21,6 +22,7 @@ class Session {
     this.participantsCount,
   });
 
+  /// Преобразует Map в модель сессии.
   factory Session.fromMap(Map<String, dynamic> map) {
     return Session(
       id: (map['id'] as num).toInt(),
@@ -39,6 +41,7 @@ class Session {
     );
   }
 
+  /// Преобразует модель сессии в Map.
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -53,6 +56,7 @@ class Session {
     };
   }
 
+  /// Копирует модель сессии с новыми значениями.
   Session copyWith({
     int? id,
     String? name,

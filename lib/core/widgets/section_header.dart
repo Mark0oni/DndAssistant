@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import '../theme/app_radii.dart';
+import '../theme/app_spacing.dart';
 import '../theme/app_styles.dart';
+import 'app_badge.dart';
 
 /// Общий виджет заголовка секции с иконкой и описанием
 class SectionHeader extends StatelessWidget {
@@ -8,6 +11,8 @@ class SectionHeader extends StatelessWidget {
   final IconData icon;
   final bool isDark;
   final Widget? trailing;
+  /// Необязательный счётчик (количество элементов и т.п.).
+  final String? countBadge;
 
   const SectionHeader({
     super.key,
@@ -16,6 +21,7 @@ class SectionHeader extends StatelessWidget {
     required this.icon,
     required this.isDark,
     this.trailing,
+    this.countBadge,
   });
 
   @override
@@ -27,36 +33,17 @@ class SectionHeader extends StatelessWidget {
       children: [
         // Разделяющая линия
         Container(
-          margin: const EdgeInsets.only(bottom: 12),
+          margin: AppSpacing.marginBottom12,
           height: 2,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Colors.transparent,
-                grayColor.withOpacity(0.3),
-                grayColor.withOpacity(0.3),
-                Colors.transparent,
-              ],
-            ),
+            color: grayColor.withOpacity(0.22),
           ),
         ),
         // Основной контейнер заголовка
         Container(
-          margin: const EdgeInsets.only(bottom: 6),
+          margin: AppSpacing.marginBottom6,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [
-                      grayColor.withOpacity(0.15),
-                      grayColor.withOpacity(0.1),
-                    ]
-                  : [
-                      grayColor.withOpacity(0.12),
-                      grayColor.withOpacity(0.08),
-                    ],
-            ),
+            color: grayColor.withOpacity(isDark ? 0.10 : 0.08),
             borderRadius: AppStyles.borderRadiusMediumValue,
             border: Border.all(
               color: grayColor.withOpacity(0.2),
@@ -64,10 +51,7 @@ class SectionHeader extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
+            padding: AppSpacing.sectionHeaderInner,
             child: Row(
               children: [
                 // Иконка
@@ -76,7 +60,7 @@ class SectionHeader extends StatelessWidget {
                   height: 40,
                   decoration: BoxDecoration(
                     color: grayColor.withOpacity(isDark ? 0.2 : 0.15),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppRadii.smallRadius,
                     border: Border.all(
                       color: grayColor.withOpacity(0.3),
                       width: 1,
@@ -88,23 +72,37 @@ class SectionHeader extends StatelessWidget {
                     size: 22,
                   ),
                 ),
-                const SizedBox(width: 12),
+                AppSpacing.w12,
                 // Текстовая информация
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: AppStyles.titleMedium(isDark).copyWith(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: AppStyles.text(isDark),
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              style: AppStyles.titleMedium(isDark).copyWith(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: AppStyles.text(isDark),
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (countBadge != null) ...[
+                            AppSpacing.w8,
+                            AppBadge(
+                              isDark: isDark,
+                              text: countBadge!,
+                            ),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 4),
+                      AppSpacing.gap4,
                       Text(
                         subtitle,
                         style: AppStyles.bodySmall(isDark).copyWith(
@@ -117,9 +115,9 @@ class SectionHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Trailing виджет (кнопка)
+                // Виджет справа (кнопка)
                 if (trailing != null) ...[
-                  const SizedBox(width: 8),
+                  AppSpacing.w8,
                   trailing!,
                 ],
               ],

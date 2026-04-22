@@ -4,13 +4,13 @@ import 'package:provider/provider.dart';
 import '../../../providers/character_provider.dart';
 import '../../../domain/models/character/character_model.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
-import '../../../core/widgets/app_dialog.dart';
 import '../../../core/utils/character_calculations.dart';
 import '../../../core/constants/character_constants.dart';
+import '../../../core/extensions/context_extensions.dart';
 import '../widgets/character_overview_tab.dart';
 import '../widgets/character_skills_tab.dart';
 import '../widgets/character_attacks_tab.dart';
@@ -60,15 +60,28 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
 
   Future<void> _persist(Character updated) async {
     if (_isReadOnly) return;
+    final prev = _c;
     setState(() {
       _c = updated;
-      _dirty = true;
     });
-    await Provider.of<CharacterProvider>(context, listen: false)
+    final ok = await Provider.of<CharacterProvider>(context, listen: false)
         .update(updated);
+    if (!mounted) return;
+    if (ok) {
+      setState(() {
+        _dirty = true;
+      });
+      return;
+    }
+    setState(() {
+      _c = prev;
+    });
+    context.showAppToast(
+      AppStrings.error,
+      kind: AppToastKind.error,
+    );
   }
 
-  // Build
   @override
   Widget build(BuildContext context) {
     final isDark = Provider.of<ThemeProvider>(context).isDark;
@@ -80,34 +93,30 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            _c.name,
-            style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w900, color: AppStyles.white),
-          ),
+          title: Text(_c.name),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: () => Navigator.pop(context, _dirty),
           ),
-          iconTheme: const IconThemeData(color: AppStyles.white),
-          backgroundColor: AppStyles.primary,
-          foregroundColor: AppStyles.white,
         ),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: AppStyles.paddingScreen,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SectionHeader(
+            child: IgnorePointer(
+              // В режиме просмотра полностью блокируем интерактив контента:
+              // пользователь может только листать и смотреть лист персонажа.
+              ignoring: _isReadOnly,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                SectionToolbar(
                   title: AppStrings.overview,
                   subtitle:
                       '${_c.race} • ${_c.characterClass} • ${AppStrings.level} ${_c.level}',
                   icon: Icons.person,
                   isDark: isDark,
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.gap12,
                 CharacterOverviewTab(
                   character: _c,
                   isDark: isDark,
@@ -120,22 +129,22 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
                   onToggleSaveProf: _toggleSaveProf,
                   onToggleCondition: _toggleCondition,
                 ),
-                const SizedBox(height: 20),
-                SectionHeader(
+                AppSpacing.gap20,
+                SectionToolbar(
                   title: AppStrings.skills,
                   subtitle: AppStrings.skillsSubtitle,
                   icon: Icons.psychology,
                   isDark: isDark,
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.gap12,
                 CharacterSkillsTab(
                   character: _c,
                   isDark: isDark,
                   readOnly: _isReadOnly,
                   onEditSkill: _editSkill,
                 ),
-                const SizedBox(height: 20),
-                SectionHeader(
+                AppSpacing.gap20,
+                SectionToolbar(
                   title: AppStrings.attacks,
                   subtitle: AppStrings.attacksSubtitle,
                   icon: Icons.sports_martial_arts,
@@ -149,7 +158,7 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
                           isDark: isDark,
                         ),
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.gap12,
                 CharacterAttacksTab(
                   character: _c,
                   isDark: isDark,
@@ -157,14 +166,14 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
                   onAddAttack: _addAttack,
                   onAttackMenu: _attackMenu,
                 ),
-                const SizedBox(height: 20),
-                SectionHeader(
+                AppSpacing.gap20,
+                SectionToolbar(
                   title: AppStrings.magic,
                   subtitle: AppStrings.magicSubtitle,
                   icon: Icons.auto_awesome,
                   isDark: isDark,
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.gap12,
                 CharacterSpellsTab(
                   character: _c,
                   isDark: isDark,
@@ -173,8 +182,8 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
                       _persist(_c.copyWith(spellcastingAbility: v)),
                   onEditSpellSlot: _editSpellSlot,
                 ),
-                const SizedBox(height: 20),
-                SectionHeader(
+                AppSpacing.gap20,
+                SectionToolbar(
                   title: AppStrings.inventory,
                   subtitle: AppStrings.inventorySubtitle,
                   icon: Icons.backpack,
@@ -190,7 +199,7 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
                               tooltip: AppStrings.addMoney,
                               isDark: isDark,
                             ),
-                            const SizedBox(width: 8),
+                            AppSpacing.w8,
                             FantasyIconButton(
                               icon: Icons.add,
                               onPressed: _addEquipment,
@@ -200,7 +209,7 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
                           ],
                         ),
                 ),
-                const SizedBox(height: 12),
+                AppSpacing.gap12,
                 CharacterInventoryTab(
                   character: _c,
                   isDark: isDark,
@@ -209,7 +218,8 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
                   onAddEquipment: _addEquipment,
                   onRemoveEquipment: _removeEquipment,
                 ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -344,6 +354,8 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
   }
 
   Future<void> _attackMenu(int idx) async {
+    final isDark = Provider.of<ThemeProvider>(context, listen: false).isDark;
+    final deleteHue = AppStyles.destructiveControlColor(isDark);
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (_) => SafeArea(
@@ -356,8 +368,11 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
               onTap: () => Navigator.pop(context, 'edit'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete),
-              title: const Text(AppStrings.deleteAction),
+              leading: Icon(Icons.delete, color: deleteHue),
+              title: Text(
+                AppStrings.deleteAction,
+                style: TextStyle(color: deleteHue),
+              ),
               onTap: () => Navigator.pop(context, 'delete'),
             ),
           ],
@@ -400,9 +415,11 @@ class _CharacterSheetScreenState extends State<CharacterSheetScreen>
     final isDark = context.watch<ThemeProvider>().isDark;
     final confirmed = await AppConfirmDialog.show(
       context,
-      title: AppStrings.deleteItemQuestion,
-      message: 'Удалить "${_c.equipment[index]}"?',
-      confirmText: 'Удалить',
+      title: AppStrings.deleteEquipmentItemConfirm.replaceAll(
+        '{item}',
+        _c.equipment[index],
+      ),
+      confirmText: AppStrings.delete,
       isDark: isDark,
     );
 

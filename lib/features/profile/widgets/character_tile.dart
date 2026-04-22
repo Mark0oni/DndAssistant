@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../domain/models/character/character_model.dart';
+import '../../../providers/character_provider.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/widgets/fantasy_decorations.dart';
+import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/app_badge.dart';
+import '../../characters/screens/character_sheet_screen.dart';
 
-/// Виджет элемента списка персонажей
+/// Плитка персонажа в профиле с переходом на лист персонажа.
 class CharacterTile extends StatelessWidget {
   final Character character;
   final bool isDark;
@@ -17,10 +22,16 @@ class CharacterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FantasyCard(
+    return AppTile(
       isDark: isDark,
-      onTap: () {
-        Navigator.pushNamed(context, '/character/${character.id}');
+      onTap: () async {
+        final changed = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => CharacterSheetScreen(character: character),
+          ),
+        );
+        if (!context.mounted || changed != true) return;
+        await context.read<CharacterProvider>().loadAll(force: true);
       },
       padding: AppStyles.paddingMedium,
       child: Row(
@@ -32,26 +43,13 @@ class CharacterTile extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppStyles.primary.withOpacity(isDark ? 0.3 : 0.2),
-                      AppStyles.primary.withOpacity(isDark ? 0.2 : 0.12),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(28),
+                  color: AppStyles.sectionLeadIconBackground(isDark),
+                  shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppStyles.primary.withOpacity(0.4),
+                    color: AppStyles.sectionLeadIconBorder(isDark),
                     width: 2,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppStyles.primary.withOpacity(0.2),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+                  
                 ),
                 child: Center(
                   child: Text(
@@ -59,23 +57,19 @@ class CharacterTile extends StatelessWidget {
                         ? character.name[0].toUpperCase()
                         : '?',
                     style: AppStyles.characterInitial(isDark).copyWith(
-                      shadows: [
-                        Shadow(
-                          color: AppStyles.primary.withOpacity(0.3),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      color: AppStyles.text(isDark),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              AppSpacing.gap10,
               SizedBox(
-                width: 90,
+                width: AppSpacing.characterTileNameWidth,
                 child: Text(
                   character.name,
-                  style: AppStyles.characterNameSmall(isDark),
+                  style: AppStyles.characterNameSmall(isDark).copyWith(
+                    color: AppStyles.text(isDark),
+                  ),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -93,21 +87,15 @@ class CharacterTile extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    FantasyBadge(
-                      text: character.race,
-                      color: AppStyles.bronze,
+                    AppBadge(isDark: isDark, text: character.race, color: AppStyles.bronze),
+                    AppBadge(
                       isDark: isDark,
-                    ),
-                    FantasyBadge(
                       text: character.characterClass,
-                      color: AppStyles.primary,
-                      isDark: isDark,
                     ),
-                    FantasyBadge(
+                    AppBadge(
+                      isDark: isDark,
                       text: '${AppStrings.level} ${character.level}',
                       color: AppStyles.gold,
-                      isDark: isDark,
-                      fontWeight: FontWeight.w800,
                     ),
                   ],
                 ),
@@ -117,7 +105,7 @@ class CharacterTile extends StatelessWidget {
           AppStyles.spacingWidthMedium,
           Icon(
             Icons.chevron_right,
-            color: AppStyles.primary.withOpacity(0.7),
+            color: AppStyles.primaryAccent(isDark).withOpacity(0.7),
             size: 24,
           ),
         ],

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
 
@@ -27,13 +29,14 @@ class RolesManagementSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: AppSpacing.medium,
       decoration: BoxDecoration(
-        color: AppStyles.primary.withOpacity(isDark ? 0.1 : 0.05),
-        borderRadius: BorderRadius.circular(20),
+        color: AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.1 : 0.05),
+        borderRadius: AppRadii.largeRadius,
         border: Border.all(
-          color: AppStyles.primary.withOpacity(0.2),
+          color: AppStyles.primaryAccent(isDark).withOpacity(0.2),
         ),
       ),
       child: Column(
@@ -44,36 +47,37 @@ class RolesManagementSection extends StatelessWidget {
               Icon(
                 Icons.swap_horiz,
                 size: 18,
-                color: AppStyles.primary,
+                color: AppStyles.primaryAccent(isDark),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.w8,
               Text(
                 'Управление ролями',
-                style: TextStyle(
-                  fontSize: 14,
+                style: textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppStyles.primary,
+                  color: AppStyles.primaryAccent(isDark),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          AppSpacing.gap16,
           _buildRoleCheckbox(
+            context: context,
             value: isMaster,
             title: AppStrings.master,
             isEnabled: !isLoading && (isMaster ? canRemoveMaster : true),
             onChanged: onMasterChanged,
             isDark: isDark,
           ),
-          const SizedBox(height: 12),
+          AppSpacing.gap12,
           _buildRoleCheckbox(
+            context: context,
             value: isPlayer,
             title: AppStrings.player,
             isEnabled: !isLoading && (isPlayer ? canRemovePlayer : true),
             onChanged: onPlayerChanged,
             isDark: isDark,
           ),
-          const SizedBox(height: 16),
+          AppSpacing.gap16,
           Row(
             children: [
               Icon(
@@ -81,12 +85,11 @@ class RolesManagementSection extends StatelessWidget {
                 size: 16,
                 color: AppStyles.textSecondary(isDark),
               ),
-              const SizedBox(width: 8),
+              AppSpacing.w8,
               Expanded(
                 child: Text(
                   'Должна быть выбрана хотя бы одна роль',
-                  style: TextStyle(
-                    fontSize: 12,
+                  style: textTheme.bodySmall?.copyWith(
                     color: AppStyles.textSecondary(isDark),
                   ),
                 ),
@@ -99,31 +102,33 @@ class RolesManagementSection extends StatelessWidget {
   }
 
   Widget _buildRoleCheckbox({
+    required BuildContext context,
     required bool value,
     required String title,
     required bool isEnabled,
     required Function(bool) onChanged,
     required bool isDark,
   }) {
+    final textTheme = Theme.of(context).textTheme;
     return InkWell(
       onTap: isEnabled ? () => onChanged(!value) : null,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadii.smallRadius,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        padding: AppSpacing.roleRowTapPadding,
         child: Row(
           children: [
             Container(
               width: 24,
               height: 24,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: AppRadii.smallRadius,
                 border: Border.all(
                   color: value
-                      ? AppStyles.primary
+                      ? AppStyles.primaryAccent(isDark)
                       : AppStyles.overlayColor(isDark, 0.3),
                   width: 2,
                 ),
-                color: value ? AppStyles.primary : AppStyles.transparent,
+                color: value ? AppStyles.primaryAccent(isDark) : AppStyles.transparent,
               ),
               child: value
                   ? const Icon(
@@ -133,12 +138,11 @@ class RolesManagementSection extends StatelessWidget {
                     )
                   : null,
             ),
-            const SizedBox(width: 12),
+            AppSpacing.w12,
             Expanded(
               child: Text(
                 title,
-                style: TextStyle(
-                  fontSize: 16,
+                style: textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: isEnabled
                       ? AppStyles.text(isDark)

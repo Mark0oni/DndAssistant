@@ -1,15 +1,19 @@
 import 'dart:convert';
 
+/// Статус заявки в друзья.
 class FriendRequestStatus {
   static const pending = 'pending';
   static const accepted = 'accepted';
   static const declined = 'declined';
 }
 
+/// Статус присутствия друга.
+enum FriendPresence { online, away, offline }
+
 class Friend {
   final String id; // Составной id: "user_id_friend_id" или просто id друга
   final String username;
-  final String? status; // pending, accepted, declined
+  final String? status; // статусы заявки: pending / accepted / declined
   final int? requestedById; // кто отправил заявку (для входящих заявок)
   final int? requestedToId; // кому отправлена заявка (для исходящих заявок)
   final String? role;
@@ -18,7 +22,13 @@ class Friend {
   final String? realName;
   final int? age;
   final DateTime? createdAt;
+  final DateTime? lastSeenAt;
+  final bool isOnline;
   final List<String> roles;
+
+  /// Друзья, общие с текущим пользователем (заполняется в списке `/api/friends`).
+  final int? mutualFriendsCount;
+  final int? charactersCount;
 
   const Friend({
     required this.id,
@@ -32,8 +42,21 @@ class Friend {
     this.realName,
     this.age,
     this.createdAt,
+    this.lastSeenAt,
+    this.isOnline = false,
     List<String>? roles,
+    this.mutualFriendsCount,
+    this.charactersCount,
   }) : roles = roles ?? const [];
+
+  FriendPresence get presence {
+    final last = lastSeenAt;
+    if (last == null) return FriendPresence.offline;
+    final diff = DateTime.now().difference(last);
+    if (diff <= const Duration(minutes: 5)) return FriendPresence.online;
+    if (diff <= const Duration(minutes: 20)) return FriendPresence.away;
+    return FriendPresence.offline;
+  }
 
   factory Friend.fromMap(Map<String, dynamic> map) {
     // ID может быть строкой (составной) или числом (для обратной совместимости)
@@ -56,6 +79,30 @@ class Friend {
       } catch (_) {
         createdAt = null;
       }
+    }
+
+    // Присутствие: last_seen_at + is_online (по возможности)
+    DateTime? lastSeenAt;
+    if (map['last_seen_at'] != null) {
+      try {
+        if (map['last_seen_at'] is String) {
+          lastSeenAt = DateTime.parse(map['last_seen_at']).toLocal();
+        } else if (map['last_seen_at'] is DateTime) {
+          lastSeenAt = (map['last_seen_at'] as DateTime).toLocal();
+        }
+      } catch (_) {
+        lastSeenAt = null;
+      }
+    }
+
+    bool isOnline = false;
+    final rawOnline = map['is_online'];
+    if (rawOnline is bool) {
+      isOnline = rawOnline;
+    } else if (rawOnline is num) {
+      isOnline = rawOnline != 0;
+    } else if (rawOnline is String) {
+      isOnline = rawOnline == '1' || rawOnline.toLowerCase() == 'true';
     }
 
     // Парсим age
@@ -95,6 +142,14 @@ class Friend {
       rolesList = [map['role'].toString()];
     }
 
+    int? parseCount(dynamic v) {
+      if (v == null) return null;
+      if (v is int) return v;
+      if (v is num) return v.toInt();
+      if (v is String) return int.tryParse(v);
+      return null;
+    }
+
     return Friend(
       id: idString,
       username:
@@ -112,7 +167,11 @@ class Friend {
       realName: map['real_name'] as String?,
       age: age,
       createdAt: createdAt,
+      lastSeenAt: lastSeenAt,
+      isOnline: isOnline,
       roles: rolesList,
+      mutualFriendsCount: parseCount(map['mutual_friends_count']),
+      charactersCount: parseCount(map['characters_count']),
     );
   }
 
@@ -129,7 +188,12 @@ class Friend {
       if (realName != null) 'real_name': realName,
       if (age != null) 'age': age,
       if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
+      if (lastSeenAt != null) 'last_seen_at': lastSeenAt!.toIso8601String(),
+      'is_online': isOnline,
       if (roles.isNotEmpty) 'roles': roles,
+      if (mutualFriendsCount != null)
+        'mutual_friends_count': mutualFriendsCount,
+      if (charactersCount != null) 'characters_count': charactersCount,
     };
   }
 }
