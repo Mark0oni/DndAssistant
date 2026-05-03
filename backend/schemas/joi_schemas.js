@@ -110,6 +110,11 @@ const updateAvatarBodySchema = Joi.object({
   }),
 });
 
+/** Синхронизация флага первичного экрана вкладки «Кампании» с локальными prefs приложения. */
+const updateGameTabEntryBodySchema = Joi.object({
+  completed: Joi.boolean().required(),
+});
+
 /** Схема для обновления роли пользователя. */
 const updateUserRoleBodySchema = Joi.object({
   role: Joi.string().valid('Мастер', 'Игрок').required().messages({
@@ -195,6 +200,7 @@ const createSessionBodySchema = Joi.object({
   }),
   description: Joi.string().allow('').max(10_000).default(''),
   allowJoinByCode: Joi.boolean().default(false),
+  maxPlayers: Joi.number().integer().min(1).max(8).default(5),
 });
 
 /** Схема для обновления сессии. */
@@ -202,6 +208,7 @@ const updateSessionBodySchema = Joi.object({
   name: Joi.string().trim().min(1).max(255).optional(),
   description: Joi.alternatives().try(Joi.string().max(10_000), Joi.allow(null)).optional(),
   allowJoinByCode: Joi.boolean().optional(),
+  maxPlayers: Joi.number().integer().min(1).max(8).optional(),
 })
   .min(1)
   .messages({ 'object.min': 'Передайте хотя бы одно поле для обновления' });
@@ -228,21 +235,139 @@ const participantHpBodySchema = Joi.object({
   }),
 });
 
-/** Схема для добавления NPC участника сессии. */
-const addNpcParticipantBodySchema = Joi.object({
-  role: Joi.string().valid('npc', 'monster').required(),
-  name: Joi.string().trim().min(1).max(255).required(),
-  hp: Joi.number().integer().min(0).optional(),
-  ac: Joi.number().integer().min(0).optional(),
-  initiative: Joi.number().integer().optional(),
-});
-
 /** Схема для хода боя. */
 const combatTurnBodySchema = Joi.object({
   participant_id: Joi.number().integer().positive().required().messages({
     'any.required': 'participant_id обязателен',
   }),
   action: Joi.string().trim().max(10_000).allow('').default(''),
+});
+
+/** Схема для переключения готовности участника. */
+const sessionReadyBodySchema = Joi.object({
+  is_ready: Joi.boolean().required().messages({
+    'any.required': 'is_ready обязателен',
+  }),
+});
+
+/** Схема для создания записи журнала. */
+const sessionJournalCreateBodySchema = Joi.object({
+  title: Joi.string().trim().min(1).max(255).required().messages({
+    'any.required': 'Заголовок обязателен',
+    'string.empty': 'Заголовок обязателен',
+  }),
+  description: Joi.string().trim().min(1).max(10_000).required().messages({
+    'any.required': 'Описание обязательно',
+    'string.empty': 'Описание обязательно',
+  }),
+  loot: Joi.string().trim().max(2000).allow(null, '').optional(),
+});
+
+/** Схема для смены режима онлайн-сессии. */
+const sessionModeChangeBodySchema = Joi.object({
+  mode: Joi.string()
+    // Поддерживаем как новые режимы UI, так и исторические значения.
+    .valid(
+      'narration',
+      'actions',
+      'battle',
+      'lobby',
+      'active',
+      'action',
+      'combat',
+      'quick_actions',
+      'paused',
+      'ended'
+    )
+    .required(),
+});
+
+/** Схема для остановки сессии мастером (до следующего запуска). */
+const sessionStopBodySchema = Joi.object({
+  reason: Joi.string().trim().max(500).allow(null, '').optional(),
+});
+
+/** Схема для структурированного игрового действия. */
+const sessionActionBodySchema = Joi.object({
+  action_type: Joi.string()
+    .valid(
+      'skill_check_request',
+      'saving_throw_request',
+      'd20_roll',
+      'player_note',
+      'master_note',
+      'use_item',
+      'cast_spell_out_of_combat',
+      'short_rest_request',
+      'long_rest_request',
+      'scene_event_note',
+      'player_decision'
+    )
+    .required(),
+  participant_id: Joi.number().integer().positive().optional(),
+  requires_master_approval: Joi.boolean().default(false),
+  payload: Joi.object().unknown(true).default({}),
+})
+  // Для заметок требуем payload.note с понятной ошибкой.
+  .custom((value, helpers) => {
+    const type = String(value.action_type || '');
+    const noteTypes = new Set(['player_note', 'master_note', 'scene_event_note']);
+    if (!noteTypes.has(type)) return value;
+    const note = value?.payload?.note;
+    if (typeof note !== 'string' || note.trim().length === 0) {
+      return helpers.error('any.custom', { message: 'note обязателен' });
+    }
+    if (note.length > 2000) {
+      return helpers.error('any.custom', { message: 'note слишком длинный' });
+    }
+    return value;
+  }, 'note validation');
+
+/** Схема для быстрых действий сессии. */
+const sessionQuickActionBodySchema = Joi.object({
+  action_type: Joi.string()
+    .valid(
+      'attack',
+      'damage_roll',
+      'skill_check',
+      'saving_throw',
+      'initiative',
+      'dodge',
+      'dash',
+      'disengage',
+      'help',
+      'hide',
+      'ready',
+      'use_item',
+      'cast_spell',
+      'end_turn',
+      'death_save',
+      'concentration_check'
+    )
+    .required(),
+  participant_id: Joi.number().integer().positive().optional(),
+  payload: Joi.object().unknown(true).default({}),
+});
+
+/** Схема для D&D броска в контексте сессии. */
+const sessionDiceRollBodySchema = Joi.object({
+  formula: Joi.string().trim().max(64).required(),
+  roll_context: Joi.string()
+    .valid(
+      'attack',
+      'damage',
+      'ability_check',
+      'skill_check',
+      'saving_throw',
+      'initiative',
+      'death_save',
+      'generic'
+    )
+    .default('generic'),
+  advantage_state: Joi.string().valid('normal', 'advantage', 'disadvantage').default('normal'),
+  source_type: Joi.string().valid('manual', 'character_stat', 'character_attack', 'spell').default('manual'),
+  participant_id: Joi.number().integer().positive().optional(),
+  payload: Joi.object().unknown(true).default({}),
 });
 
 /** Схема для обновления персонажа участника сессии. */
@@ -267,6 +392,7 @@ module.exports = {
   resetPasswordBodySchema,
   translateBodySchema,
   updateAvatarBodySchema,
+  updateGameTabEntryBodySchema,
   updateUserRoleBodySchema,
   updateUserProfileBodySchema,
   friendRequestBodySchema,
@@ -279,8 +405,14 @@ module.exports = {
   sessionJoinInviteCodeBodySchema,
   sessionInviteFriendBodySchema,
   participantHpBodySchema,
-  addNpcParticipantBodySchema,
   combatTurnBodySchema,
+  sessionReadyBodySchema,
+  sessionJournalCreateBodySchema,
+  sessionModeChangeBodySchema,
+  sessionStopBodySchema,
+  sessionActionBodySchema,
+  sessionQuickActionBodySchema,
+  sessionDiceRollBodySchema,
   sessionParticipantCharacterBodySchema,
   numericCharacterIdParamSchema,
   TRANSLATE_TEXT_MAX,

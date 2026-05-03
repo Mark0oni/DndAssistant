@@ -1,10 +1,6 @@
 import 'dart:convert';
-
-/// Роль пользователя.
-class UserRole {
-  static const master = 'Мастер';
-  static const player = 'Игрок';
-}
+import '../../../core/constants/texts/app/user/user_level_texts.dart';
+import 'user_role_model.dart';
 
 class User {
   final int id;
@@ -36,6 +32,10 @@ class User {
   bool get isPlayer =>
       roles.contains(UserRole.player) || role == UserRole.player;
   bool get hasMultipleRoles => roles.length > 1;
+  bool get isBeginner {
+    final value = experience?.trim().toLowerCase();
+    return value == UserLevelTexts.beginner.toLowerCase();
+  }
 
   Map<String, dynamic> toMap() {
     return {

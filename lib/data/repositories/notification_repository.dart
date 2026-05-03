@@ -1,32 +1,34 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../domain/models/notification/app_notification_model.dart';
-
-/// Репозиторий для работы с уведомлениями.
+/// Репозиторий для работы с уведомлениями
 class NotificationRepository {
-  /// Ключ для хранения уведомлений в SharedPreferences.
-  static const _prefsKey = 'app_notifications_v1';
+  /// Ключ для хранения локального overlay статуса read/unread
+  static const _prefsKeyPrefix = 'app_notifications_read_ids_v2';
+  static const _legacyPrefsKey = 'app_notifications_read_ids_v1';
 
-  /// Загружает уведомления из SharedPreferences.
-  Future<List<AppNotification>> load() async {
+  String _scopedKey(int userId) => '${_prefsKeyPrefix}_$userId';
+
+  Future<Set<String>> loadReadIds(int userId) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_prefsKey) ?? '';
-    try {
-      return AppNotification.decodeList(raw);
-    } catch (_) {
-      return const [];
+    final key = _scopedKey(userId);
+    final scopedRaw = prefs.getStringList(key);
+    if (scopedRaw != null) {
+      return scopedRaw.toSet();
     }
+    final legacyRaw = prefs.getStringList(_legacyPrefsKey) ?? const <String>[];
+    if (legacyRaw.isNotEmpty) {
+      await prefs.setStringList(key, legacyRaw);
+    }
+    return legacyRaw.toSet();
   }
 
-  /// Сохраняет уведомления в SharedPreferences.
-  Future<void> save(List<AppNotification> items) async {
+  Future<void> saveReadIds(int userId, Set<String> ids) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefsKey, AppNotification.encodeList(items));
+    await prefs.setStringList(_scopedKey(userId), ids.toList(growable: false));
   }
 
-  /// Очищает уведомления из SharedPreferences.
-  Future<void> clear() async {
+  Future<void> clear(int userId) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_prefsKey);
+    await prefs.remove(_scopedKey(userId));
   }
 }

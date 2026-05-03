@@ -1,4 +1,4 @@
-/// Модель сообщения сессии.
+/// Модель сообщения сессии
 class SessionMessage {
   final int id;
   final int sessionId;
@@ -21,7 +21,7 @@ class SessionMessage {
     required this.createdAt,
   });
 
-  /// Преобразует Map в модель сообщения сессии.
+  /// Преобразует Map в модель сообщения сессии
   factory SessionMessage.fromMap(Map<String, dynamic> map) {
     return SessionMessage(
       id: (map['id'] as num).toInt(),
@@ -37,7 +37,7 @@ class SessionMessage {
     );
   }
 
-  /// Преобразует модель сообщения сессии в Map.
+  /// Преобразует модель сообщения сессии в Map
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -51,7 +51,7 @@ class SessionMessage {
     };
   }
 
-  /// Копирует модель сообщения сессии с новыми значениями.
+  /// Копирует модель сообщения сессии с новыми значениями
   SessionMessage copyWith({
     int? id,
     int? sessionId,

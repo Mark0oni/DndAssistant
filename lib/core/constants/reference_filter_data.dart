@@ -2,7 +2,7 @@
 class ReferenceFilterData {
   ReferenceFilterData._();
 
-  // === ЗАКЛИНАНИЯ ===
+  // ЗАКЛИНАНИЯ
 
   /// Уровни заклинаний (0-9)
   static const List<int> spellLevels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -30,8 +30,30 @@ class ReferenceFilterData {
     'Necromancy',
     'Illusion',
   ];
+  static const List<String> spellClasses = [
+    'wizard',
+    'sorcerer',
+    'warlock',
+    'cleric',
+    'druid',
+    'paladin',
+    'ranger',
+    'bard',
+    'artificer',
+  ];
+  static const Map<String, String> spellClassesRu = {
+    'wizard': 'Волшебник',
+    'sorcerer': 'Чародей',
+    'warlock': 'Колдун',
+    'cleric': 'Жрец',
+    'druid': 'Друид',
+    'paladin': 'Паладин',
+    'ranger': 'Следопыт',
+    'bard': 'Бард',
+    'artificer': 'Изобретатель',
+  };
 
-  // === МОНСТРЫ ===
+  // МОНСТРЫ
 
   /// Рейтинги опасности (Challenge Rating)
   static const List<String> challengeRatings = [
@@ -106,14 +128,34 @@ class ReferenceFilterData {
     'Растение',
     'Нежить',
   ];
+  static const List<String> monsterSizes = [
+    'Tiny',
+    'Small',
+    'Medium',
+    'Large',
+    'Huge',
+    'Gargantuan',
+  ];
+  static const Map<String, String> monsterSizesRu = {
+    'Tiny': 'Крошечный',
+    'Small': 'Маленький',
+    'Medium': 'Средний',
+    'Large': 'Большой',
+    'Huge': 'Огромный',
+    'Gargantuan': 'Громадный',
+  };
 
-  // === СНАРЯЖЕНИЕ ===
+  // СНАРЯЖЕНИЕ
   // Типы оружия из Open5e API (weapons endpoint)
   static const List<String> equipmentTypes = [
     'Simple Melee Weapons',
     'Simple Ranged Weapons',
     'Martial Melee Weapons',
     'Martial Ranged Weapons',
+    'Light Armor',
+    'Medium Armor',
+    'Heavy Armor',
+    'Shield',
   ];
 
   /// Русские названия типов оружия
@@ -122,6 +164,10 @@ class ReferenceFilterData {
     'Simple Ranged Weapons': 'Простое дальнобойное',
     'Martial Melee Weapons': 'Воинское рукопашное',
     'Martial Ranged Weapons': 'Воинское дальнобойное',
+    'Light Armor': 'Легкая броня',
+    'Medium Armor': 'Средняя броня',
+    'Heavy Armor': 'Тяжелая броня',
+    'Shield': 'Щит',
   };
 
   /// Получить русское название типа оружия
@@ -130,13 +176,23 @@ class ReferenceFilterData {
     return equipmentTypesRu[enType] ?? enType;
   }
 
-  // === УТИЛИТЫ ===
+  // УТИЛИТЫ
 
   /// Получить русское название типа монстра
   static String? getMonsterTypeRu(String? enType) {
     if (enType == null || enType.isEmpty) return null;
     final index = monsterTypesEn.indexOf(enType);
     return index >= 0 ? monsterTypesRu[index] : enType;
+  }
+
+  static String? getMonsterSizeRu(String? enSize) {
+    if (enSize == null || enSize.isEmpty) return null;
+    return monsterSizesRu[enSize] ?? enSize;
+  }
+
+  static String? getSpellClassRu(String? enClass) {
+    if (enClass == null || enClass.isEmpty) return null;
+    return spellClassesRu[enClass] ?? enClass;
   }
 
   /// Получить английское название типа монстра
@@ -171,5 +227,46 @@ class ReferenceFilterData {
   /// Проверить валидность типа снаряжения
   static bool isValidEquipmentType(String? type) {
     return type != null && type.isNotEmpty && equipmentTypes.contains(type);
+  }
+
+  static bool isValidMonsterSize(String? size) {
+    return size != null && size.isNotEmpty && monsterSizes.contains(size);
+  }
+
+  // ПРАВИЛА ДЛЯ НОВИЧКА
+  static const List<String> beginnerGroups = [
+    'all',
+    'basics',
+    'dice',
+    'abilities',
+    'checks',
+    'combat',
+    'hp',
+    'magic',
+    'concentration',
+    'conditions',
+    'first_session',
+    'terms',
+    'faq',
+  ];
+
+  static const Map<String, String> beginnerGroupLabelsRu = {
+    'all': 'Все',
+    'basics': 'Основы',
+    'dice': 'Кубики',
+    'abilities': 'Характеристики',
+    'checks': 'Проверки / атаки / спасброски',
+    'combat': 'Бой',
+    'hp': 'HP и лечение',
+    'magic': 'Магия',
+    'concentration': 'Concentration',
+    'conditions': 'Состояния',
+    'first_session': 'Первая сессия',
+    'terms': 'Термины',
+    'faq': 'FAQ / советы новичку',
+  };
+
+  static String beginnerGroupLabel(String key) {
+    return beginnerGroupLabelsRu[key] ?? key;
   }
 }

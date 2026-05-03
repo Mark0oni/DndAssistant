@@ -30,11 +30,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameCtrl = TextEditingController();
   final _birthDateCtrl = TextEditingController();
 
-  final _experiences = [AppStrings.beginner, AppStrings.amateur, AppStrings.experienced];
-  final _roles = [AppStrings.player, AppStrings.master];
+  final _experiences = [
+    AppStrings.beginner,
+    AppStrings.amateur,
+    AppStrings.experienced
+  ];
 
   String? _experience;
-  String? _role;
   bool _isLoading = false;
   bool _isCheckingUsername = false;
   bool? _isUsernameAvailable;
@@ -66,8 +68,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (birthDate == null) return null;
     final now = DateTime.now();
     var age = now.year - birthDate.year;
-    final hasBirthdayThisYear =
-        now.month > birthDate.month || (now.month == birthDate.month && now.day >= birthDate.day);
+    final hasBirthdayThisYear = now.month > birthDate.month ||
+        (now.month == birthDate.month && now.day >= birthDate.day);
     if (!hasBirthdayThisYear) {
       age -= 1;
     }
@@ -102,10 +104,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
     _usernameDebounce?.cancel();
-    // Дебаунс нужен, чтобы не спамить API при каждом вводе символа.
+    // Дебаунс нужен, чтобы не спамить API при каждом вводе символа
     _usernameDebounce = Timer(const Duration(milliseconds: 400), () async {
       setState(() => _isCheckingUsername = true);
-      final available = await context.read<AuthProvider>().checkUsernameAvailable(login);
+      final available =
+          await context.read<AuthProvider>().checkUsernameAvailable(login);
       if (!mounted) return;
       setState(() {
         _isCheckingUsername = false;
@@ -118,7 +121,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
     final birthDate = _parseBirthDate(_birthDateCtrl.text);
     final age = _calculateAge(birthDate);
-    if (age == null || age < AppConstants.minUserAge || age > AppConstants.maxUserAge) {
+    if (age == null ||
+        age < AppConstants.minUserAge ||
+        age > AppConstants.maxUserAge) {
       ErrorHandler.show(context, AppStrings.birthDateInvalid);
       return;
     }
@@ -137,7 +142,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         realName: _nameCtrl.text.trim(),
         age: age,
         experience: _experience!,
-        preferredRole: _role!,
       );
       if (!mounted) return;
       if (!ok) {
@@ -182,13 +186,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 alignment: Alignment.centerLeft,
                 child: IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back_ios_new),
+                  icon: const Icon(AppStyles.navigationBackIcon),
                 ),
               ),
               AppSpacing.gap8,
-              Text(AppStrings.registerTitle, style: AppStyles.titleLarge(isDark), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(AppStrings.registerTitle,
+                  style: AppStyles.titleLarge(isDark),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis),
               AppSpacing.gap8,
-              Text(AppStrings.registerSubtitle, style: AppStyles.bodySecondary(isDark)),
+              Text(AppStrings.registerSubtitle,
+                  style: AppStyles.bodySecondary(isDark)),
               AppSpacing.gap20,
               Form(
                 key: _formKey,
@@ -200,8 +208,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         labelText: '${AppStrings.username} *',
                         suffixIcon: usernameSuffix,
                       ),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? AppStrings.enterUsername : null,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? AppStrings.enterUsername
+                          : null,
                     ),
                     AppSpacing.gap16,
                     TextFormField(
@@ -213,7 +222,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       validator: (v) {
                         final value = (v ?? '').trim();
                         if (value.isEmpty) return AppStrings.emailRequired;
-                        final ok = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
+                        final ok = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch(value);
                         return ok ? null : AppStrings.emailInvalid;
                       },
                     ),
@@ -263,8 +273,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       decoration: AppStyles.inputDecoration(isDark).copyWith(
                         labelText: '${AppStrings.password} *',
                         suffixIcon: IconButton(
-                          onPressed: () =>
-                              setState(() => _obscurePassword = !_obscurePassword),
+                          onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword),
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_outlined
@@ -291,7 +301,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         labelText: '${AppStrings.confirmPassword} *',
                         suffixIcon: IconButton(
                           onPressed: () => setState(
-                            () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                            () => _obscureConfirmPassword =
+                                !_obscureConfirmPassword,
                           ),
                           icon: Icon(
                             _obscureConfirmPassword
@@ -300,8 +311,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ),
                       ),
-                      validator: (v) =>
-                          v != _passCtrl.text ? AppStrings.passwordsDoNotMatch : null,
+                      validator: (v) => v != _passCtrl.text
+                          ? AppStrings.passwordsDoNotMatch
+                          : null,
                     ),
                     AppSpacing.gap16,
                     SectionToolbar(
@@ -318,29 +330,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         labelText: '${AppStrings.experience} *',
                       ),
                       items: _experiences
-                          .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                          .map(
+                              (e) => DropdownMenuItem(value: e, child: Text(e)))
                           .toList(),
                       onChanged: (v) => setState(() => _experience = v),
-                      validator: (v) => v == null ? AppStrings.selectOption : null,
-                    ),
-                    AppSpacing.gap16,
-                    SectionToolbar(
-                      padding: EdgeInsets.zero,
-                      title: AppStrings.registerRoleHintTitle,
-                      subtitle: AppStrings.registerRoleHintSubtitle,
-                      icon: Icons.groups_2_outlined,
-                      isDark: isDark,
-                    ),
-                    AppSpacing.gap8,
-                    DropdownButtonFormField<String>(
-                      initialValue: _role,
-                      decoration: AppStyles.inputDecoration(isDark).copyWith(
-                        labelText: '${AppStrings.role} *',
-                      ),
-                      items:
-                          _roles.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-                      onChanged: (v) => setState(() => _role = v),
-                      validator: (v) => v == null ? AppStrings.selectOption : null,
+                      validator: (v) =>
+                          v == null ? AppStrings.selectOption : null,
                     ),
                   ],
                 ),

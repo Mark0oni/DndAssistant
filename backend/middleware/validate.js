@@ -10,7 +10,7 @@ function formatJoiMessage(err) {
 }
 
 /**
- * Валидация `req.body` по схеме Joi.
+ * Валидация `req.body` по схеме Joi
  * @param {import('joi').ObjectSchema} schema
  * @returns {import('express').RequestHandler}
  */
@@ -26,7 +26,7 @@ function validateBody(schema) {
 }
 
 /**
- * Валидация `req.params` по схеме Joi.
+ * Валидация `req.params` по схеме Joi
  * @param {import('joi').ObjectSchema} schema
  * @returns {import('express').RequestHandler}
  */
@@ -41,7 +41,7 @@ function validateParams(schema) {
   };
 }
 
-/** Как раньше: 401, если refresh-токен не передан (до Joi). */
+/** Как раньше: 401, если refresh-токен не передан (до Joi) */
 function requireRefreshTokenPresent(req, res, next) {
   const t = req.body?.refreshToken;
   if (t === undefined || t === null || t === '') {

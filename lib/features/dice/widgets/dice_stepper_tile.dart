@@ -36,15 +36,7 @@ class DiceStepperTile extends StatelessWidget {
 
     return Container(
       padding: AppSpacing.levelStepperPanel,
-      decoration: BoxDecoration(
-        color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
-        borderRadius: AppRadii.smallRadius,
-        border: Border.all(
-          color: (isDark ? Colors.white : Colors.black).withOpacity(0.18),
-          width: 1,
-        ),
-        
-      ),
+      decoration: AppStyles.nestedTileDecoration(isDark),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,

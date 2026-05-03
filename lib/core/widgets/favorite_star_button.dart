@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import '../theme/app_styles.dart';
 
-/// Унифицированная кнопка "в избранное" (звёздочка) в стиле справочника.
-///
-/// Важно: стиль намеренно совпадает с кнопкой на экране деталей справочника.
+/// Unified "favorite" star button in reference style
+/// 
+/// Важно: стиль намеренно совпадает с кнопкой на экране деталей справочника
 class FavoriteStarButton extends StatelessWidget {
   final bool isFavorite;
   final GestureTapCallback? onTap;
 
-  /// Размер квадратной кнопки (по умолчанию 40x40 как в справочнике).
+  /// Размер квадратной кнопки (по умолчанию 40x40 как в справочнике)
   final double size;
 
   const FavoriteStarButton({
@@ -20,6 +20,9 @@ class FavoriteStarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final goldColor = AppStyles.gold(isDark);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -31,12 +34,12 @@ class FavoriteStarButton extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: isFavorite
-                ? AppStyles.gold
+                ? goldColor
                 : Colors.white.withOpacity(0.14),
             borderRadius: BorderRadius.circular(size / 2),
             border: Border.all(
               color: isFavorite
-                  ? AppStyles.gold.withOpacity(0.6)
+                  ? goldColor.withValues(alpha: 0.6)
                   : Colors.white.withOpacity(0.28),
               width: 1.5,
             ),

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_strings.dart';
 import '../../../domain/models/character/character_model.dart';
 import '../../profile/widgets/character_detail_tile.dart';
 
-/// Карточка сообщения с листом персонажа в стиле приложения.
+/// Карточка сообщения с листом персонажа в стиле приложения
 class CharacterSheetMessageCard extends StatelessWidget {
   final bool isDark;
   final Map<String, dynamic> character;
@@ -24,7 +25,7 @@ class CharacterSheetMessageCard extends StatelessWidget {
       character: model,
       isDark: isDark,
       showMenu: false,
-      // Поведение карточки в чате полностью управляется родителем.
+      // Поведение карточки в чате полностью управляется родителем
       onTap: onTap,
     );
   }
@@ -40,13 +41,14 @@ Character _toCharacter(Map<String, dynamic> map) {
 
   return Character(
     id: map['id'] is num ? (map['id'] as num).toInt() : null,
-    name: (map['name'] ?? 'Персонаж').toString(),
+    name: (map['name'] ?? AppStrings.character).toString(),
     level: _toInt(map['level'], 1).clamp(1, 20),
-    race: (map['race'] ?? 'Человек').toString(),
+    race: (map['race'] ?? AppStrings.humanRaceDefault).toString(),
     characterClass:
-        (map['class'] ?? map['characterClass'] ?? 'Воин').toString(),
-    background: (map['background'] ?? '—').toString(),
-    alignment: (map['alignment'] ?? '—').toString(),
+        (map['class'] ?? map['characterClass'] ?? AppStrings.fighterClassDefault)
+            .toString(),
+    background: (map['background'] ?? AppStrings.dash).toString(),
+    alignment: (map['alignment'] ?? AppStrings.dash).toString(),
     abilityScores: const {
       'str': 10,
       'dex': 10,

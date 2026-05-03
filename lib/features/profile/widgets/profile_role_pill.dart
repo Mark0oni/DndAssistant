@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
 
-/// Овал с иконкой и подписью (роль / опыт) — как в шапке профиля.
+/// Овал с иконкой и подписью (роль / опыт) — как в шапке профиля
 class ProfileRolePill extends StatelessWidget {
   final bool isDark;
   final String text;
   final IconData icon;
   final Color color;
-  /// Меньше отступы и шрифт (карточка персонажа в профиле).
+  /// Меньше отступы и шрифт (карточка персонажа в профиле)
   final bool compact;
 
   const ProfileRolePill({
@@ -51,7 +51,6 @@ class ProfileRolePill extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final textStyle = compact
         ? textTheme.labelSmall?.copyWith(
-            fontSize: 10.5,
             fontWeight: FontWeight.w800,
             color: color,
           )

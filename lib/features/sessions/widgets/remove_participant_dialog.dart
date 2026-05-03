@@ -8,6 +8,7 @@ import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/utils/error_handler.dart';
+import '../../../core/utils/character_class_icon.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialog.dart';
 import 'session_participant_friend_style_row.dart';
@@ -43,11 +44,11 @@ class _RemoveParticipantDialogState extends State<RemoveParticipantDialog> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    final baseBorderColor =
-        (widget.isDark ? Colors.white : Colors.black).withOpacity(0.18);
-    final selectedBorderColor = AppStyles.warning.withOpacity(0.55);
-    final badgeColor =
-        isSelected ? AppStyles.warning : AppStyles.primaryAccent(widget.isDark);
+    final selectedBorderColor =
+        AppStyles.warning(widget.isDark).withValues(alpha: 0.55);
+    final badgeColor = isSelected
+        ? AppStyles.warning(widget.isDark)
+        : AppStyles.primaryAccent(widget.isDark);
 
     final belowTitle = <Widget>[];
     if (participant.characterName != null &&
@@ -72,12 +73,14 @@ class _RemoveParticipantDialogState extends State<RemoveParticipantDialog> {
           padding: AppSpacing.dropdownFieldContent,
           decoration: BoxDecoration(
             color: isSelected
-                ? AppStyles.warning.withOpacity(widget.isDark ? 0.14 : 0.10)
-                : (widget.isDark ? Colors.white : Colors.black)
-                    .withOpacity(0.08),
+                ? AppStyles.warning(widget.isDark)
+                    .withValues(alpha: widget.isDark ? 0.14 : 0.10)
+                : AppStyles.nestedTileFill(widget.isDark),
             borderRadius: AppRadii.mediumRadius,
             border: Border.all(
-              color: isSelected ? selectedBorderColor : baseBorderColor,
+              color: isSelected
+                  ? selectedBorderColor
+                  : AppStyles.nestedTileBorderColor(widget.isDark),
               width: isSelected ? 2 : 1,
             ),
           ),
@@ -85,6 +88,10 @@ class _RemoveParticipantDialogState extends State<RemoveParticipantDialog> {
             isDark: widget.isDark,
             avatarUrl: participant.avatarUrl,
             username: participant.username,
+            avatarPlaceholderIcon:
+                (participant.characterClass?.trim().isNotEmpty ?? false)
+                    ? characterClassIcon(participant.characterClass)
+                    : null,
             titleText: participant.username,
             belowTitle: belowTitle,
             badgeLabel: AppStrings.player,
@@ -92,7 +99,7 @@ class _RemoveParticipantDialogState extends State<RemoveParticipantDialog> {
             endIcon:
                 isSelected ? Icons.check_circle : Icons.chevron_right,
             endIconColor: isSelected
-                ? AppStyles.warning
+                ? AppStyles.warning(widget.isDark)
                 : AppStyles.textSecondary(widget.isDark),
             endIconSize: isSelected ? 22 : 20,
           ),

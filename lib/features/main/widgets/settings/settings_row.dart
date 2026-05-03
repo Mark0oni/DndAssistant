@@ -23,6 +23,7 @@ class SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasSubtitle = subtitle != null && subtitle!.trim().isNotEmpty;
+    final textTheme = Theme.of(context).textTheme;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -52,23 +53,22 @@ class SettingsRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: AppStyles.body(isDark).copyWith(
-                        fontSize: 16,
+                      style: textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     AppSpacing.gap4,
                     Text(
                       subtitle!,
-                      style: AppStyles.bodySecondary(isDark)
-                          .copyWith(fontSize: 13),
+                      style: textTheme.labelSmall?.copyWith(
+                        color: AppStyles.textSecondary(isDark),
+                      ),
                     ),
                   ],
                 )
               : Text(
                   title,
-                  style: AppStyles.body(isDark).copyWith(
-                    fontSize: 16,
+                  style: textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),

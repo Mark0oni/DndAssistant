@@ -11,7 +11,7 @@ class SectionHeader extends StatelessWidget {
   final IconData icon;
   final bool isDark;
   final Widget? trailing;
-  /// Необязательный счётчик (количество элементов и т.п.).
+  /// Необязательный счётчик (количество элементов и т.п.)
   final String? countBadge;
 
   const SectionHeader({
@@ -27,6 +27,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grayColor = AppStyles.textSecondary(isDark);
+    final textTheme = Theme.of(context).textTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,8 +85,7 @@ class SectionHeader extends StatelessWidget {
                           Expanded(
                             child: Text(
                               title,
-                              style: AppStyles.titleMedium(isDark).copyWith(
-                                fontSize: 20,
+                              style: textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: AppStyles.text(isDark),
                               ),
@@ -105,8 +105,7 @@ class SectionHeader extends StatelessWidget {
                       AppSpacing.gap4,
                       Text(
                         subtitle,
-                        style: AppStyles.bodySmall(isDark).copyWith(
-                          fontSize: 13,
+                        style: textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
                         maxLines: 2,

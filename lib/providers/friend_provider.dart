@@ -1,14 +1,20 @@
 import 'dart:async';
 
-import '../domain/models/friend/friend_model.dart';
-import '../data/repositories/friend_repository.dart';
 import '../core/base_provider.dart';
-import '../services/in_app_notifications/in_app_notifications_scheduler.dart';
+import '../data/repositories/friend_repository.dart';
+import '../data/repositories/read/firestore_friends_repository.dart';
+import '../domain/models/friend/friend_model.dart';
+import '../domain/models/friend/friend_request_status_model.dart';
+import '../core/utils/error_handler.dart';
+import '../services/firebase_chat_auth_service.dart';
 
 class FriendProvider extends BaseProvider {
   final FriendRepository _repo = FriendRepository();
-  Timer? _autoRefreshTimer;
+  final FirestoreFriendsRepository _readRepo = FirestoreFriendsRepository();
+  StreamSubscription<List<Friend>>? _friendCardsSub;
   bool _autoRefreshStarted = false;
+  int? _currentUserId;
+  bool _bindingInProgress = false;
 
   List<Friend> _friends = [];
   List<Friend> _incomingRequests = [];
@@ -31,7 +37,32 @@ class FriendProvider extends BaseProvider {
   String? get incomingPartialError => _incomingPartialError;
   String? get outgoingPartialError => _outgoingPartialError;
 
+  void setUserId(int? userId) {
+    if (_currentUserId == userId) return;
+    _currentUserId = userId;
+    if (userId == null) {
+      stopAutoRefresh();
+      _friends = [];
+      _incomingRequests = [];
+      _outgoingRequests = [];
+      _lastFetchedAt = null;
+      _bindingInProgress = false;
+      notifyListeners();
+      return;
+    }
+    if (_autoRefreshStarted) {
+      _bindRealtimeStream();
+    }
+  }
+
   Future<void> loadAll({bool showLoading = true, bool force = false}) async {
+    if (_bindingInProgress) return;
+    if (_friendCardsSub != null) {
+      if (force) {
+        _bindRealtimeStream();
+      }
+      return;
+    }
     if (!force && _isFresh(_lastFetchedAt)) return;
     final int requestVersion = ++_loadRequestVersion;
     final bool firstLoad = _friends.isEmpty &&
@@ -60,8 +91,9 @@ class FriendProvider extends BaseProvider {
 
           final ap = pr(a.presence);
           final bp = pr(b.presence);
-          if (ap != bp)
-            return bp.compareTo(ap); // порядок: онлайн → отошёл → офлайн
+          if (ap != bp) {
+            return bp.compareTo(ap); // порядок: онлайн, затем отошёл, затем офлайн
+          }
           return a.username.toLowerCase().compareTo(b.username.toLowerCase());
         });
       } catch (e) {
@@ -83,7 +115,6 @@ class FriendProvider extends BaseProvider {
       if (requestVersion != _loadRequestVersion) return;
       _lastFetchedAt = DateTime.now();
       notifyListeners();
-      InAppNotificationsScheduler.instance.schedule();
     }
 
     try {
@@ -97,39 +128,41 @@ class FriendProvider extends BaseProvider {
   }
 
   Future<void> ensureFresh({Duration maxAge = const Duration(seconds: 20)}) async {
+    if (_friendCardsSub != null) return;
     if (_isFresh(_lastFetchedAt, maxAge: maxAge)) return;
     await loadAll(showLoading: false, force: true);
   }
 
-  /// Запускает фоновый авто-refresh друзей/заявок.
-  /// Нужен для сценария "заявка пришла у другого пользователя без ручного refresh".
+  /// Запускает realtime-подписку на friend cards
   void startAutoRefresh({Duration interval = const Duration(seconds: 8)}) {
     if (_autoRefreshStarted) return;
     _autoRefreshStarted = true;
-    _autoRefreshTimer?.cancel();
-    _autoRefreshTimer = Timer.periodic(interval, (_) {
-      loadAll(showLoading: false, force: true);
-    });
-    loadAll(showLoading: false, force: true);
+    _bindRealtimeStream();
   }
 
-  /// Останавливает фоновый авто-refresh (например, при logout).
+  /// Останавливает realtime-подписку (например, при logout)
   void stopAutoRefresh() {
-    _autoRefreshTimer?.cancel();
-    _autoRefreshTimer = null;
+    _friendCardsSub?.cancel();
+    _friendCardsSub = null;
     _autoRefreshStarted = false;
+    _bindingInProgress = false;
   }
 
-  Future<bool> sendRequest(String username) async {
-    final result = await execute(() async {
+  Future<FriendRequestSendResult> sendRequest(String username) async {
+    clearError();
+    try {
       await _repo.sendFriendRequest(username);
-      // Мгновенно обновляем UI: входящие могли измениться у другой стороны,
-      // а здесь убираем stale-снимок через форс-синхронизацию в фоне.
-      notifyListeners();
-      await loadAll(showLoading: false, force: true);
-      return true;
-    });
-    return result != null;
+      return FriendRequestSendResult.sent;
+    } catch (e) {
+      final message = ErrorHandler.message(e);
+      if (_isAlreadyRequestedError(message)) {
+        // Повторная отправка не должна валить весь блок друзей
+        clearError();
+        return FriendRequestSendResult.alreadySent;
+      }
+      setError(message);
+      return FriendRequestSendResult.failed;
+    }
   }
 
   Future<bool> acceptRequest(String requestId) async {
@@ -146,6 +179,7 @@ class FriendProvider extends BaseProvider {
         Friend(
           id: acceptedFriendId?.toString() ?? target.id,
           username: target.username,
+          firebaseUid: target.firebaseUid,
           avatarUrl: target.avatarUrl,
           role: target.role,
           experience: target.experience,
@@ -156,6 +190,7 @@ class FriendProvider extends BaseProvider {
           isOnline: target.isOnline,
           roles: target.roles,
           status: FriendRequestStatus.accepted,
+          gameTabEntryCompleted: target.gameTabEntryCompleted,
         ),
         ..._friends,
       ];
@@ -164,11 +199,14 @@ class FriendProvider extends BaseProvider {
 
     try {
       await _repo.acceptFriendRequest(requestId);
-      await loadAll(showLoading: false, force: true);
       return true;
     } catch (e) {
       _incomingRequests = prevIncoming;
-      await loadAll(showLoading: false, force: true);
+      _friends = _friends
+          .where((f) => _extractUserIdFromFriendModelId(f.id) !=
+              _extractOtherUserIdFromCompositeId(requestId))
+          .toList();
+      notifyListeners();
       setError(e.toString());
       return false;
     }
@@ -181,7 +219,6 @@ class FriendProvider extends BaseProvider {
 
     try {
       await _repo.declineFriendRequest(requestId);
-      await loadAll(showLoading: false, force: true);
       return true;
     } catch (e) {
       _incomingRequests = prevIncoming;
@@ -198,7 +235,6 @@ class FriendProvider extends BaseProvider {
 
     try {
       await _repo.cancelFriendRequest(requestId);
-      await loadAll(showLoading: false, force: true);
       return true;
     } catch (e) {
       _outgoingRequests = prevOutgoing;
@@ -215,7 +251,6 @@ class FriendProvider extends BaseProvider {
 
     try {
       await _repo.removeFriend(friendId);
-      await loadAll(showLoading: false, force: true);
       return true;
     } catch (e) {
       _friends = prevFriends;
@@ -268,9 +303,167 @@ class FriendProvider extends BaseProvider {
     return parts.first;
   }
 
+  bool _isAlreadyRequestedError(String message) {
+    final normalized = message.toLowerCase();
+    return normalized.contains('заявка уже отправлена') ||
+        normalized.contains('already sent') ||
+        normalized.contains('already requested') ||
+        normalized.contains('duplicate');
+  }
+
   @override
   void dispose() {
     stopAutoRefresh();
     super.dispose();
+  }
+
+  void _bindRealtimeStream() {
+    _bindRealtimeStreamInternal();
+  }
+
+  Future<void> _bindRealtimeStreamInternal() async {
+    final userId = _currentUserId;
+    if (userId == null || _bindingInProgress) return;
+    _bindingInProgress = true;
+    final firstLoad = _friends.isEmpty &&
+        _incomingRequests.isEmpty &&
+        _outgoingRequests.isEmpty;
+
+    await _friendCardsSub?.cancel();
+    _friendCardsSub = null;
+    _setLoadingPhase(
+      firstLoad: firstLoad,
+      loading: true,
+    );
+
+    try {
+      await FirebaseChatAuthService.instance.startIfNeeded(expectedUserId: userId);
+    } catch (error) {
+      if (_currentUserId != userId) {
+        _bindingInProgress = false;
+        return;
+      }
+      _setLoadingPhase(
+        firstLoad: firstLoad,
+        loading: false,
+      );
+      setError(ErrorHandler.message(error));
+      _bindingInProgress = false;
+      return;
+    }
+
+    if (_currentUserId != userId) {
+      _bindingInProgress = false;
+      return;
+    }
+
+    _friendCardsSub = _readRepo.watchFriendCards(userId: userId).listen(
+      (cards) {
+        _bindingInProgress = false;
+        _applyProjectedFriends(cards, currentUserId: userId);
+        _lastFetchedAt = DateTime.now();
+        clearError();
+        _friendsPartialError = null;
+        _incomingPartialError = null;
+        _outgoingPartialError = null;
+        _setLoadingPhase(
+          firstLoad: firstLoad,
+          loading: false,
+        );
+        notifyListeners();
+      },
+      onError: (error) async {
+        _bindingInProgress = false;
+        _setLoadingPhase(
+          firstLoad: firstLoad,
+          loading: false,
+        );
+        setError(ErrorHandler.message(error));
+      },
+    );
+  }
+
+  void _applyProjectedFriends(List<Friend> cards, {required int currentUserId}) {
+    final accepted = <Friend>[];
+    final incoming = <Friend>[];
+    final outgoing = <Friend>[];
+
+    for (final card in cards) {
+      switch (card.status) {
+        case 'incoming_pending':
+          incoming.add(
+            card.copyWith(
+              id: '${_extractUserIdFromFriendModelId(card.id) ?? card.id}_$currentUserId',
+              status: FriendRequestStatus.pending,
+            ),
+          );
+          break;
+        case 'outgoing_pending':
+          outgoing.add(
+            card.copyWith(
+              id: '${currentUserId}_${_extractUserIdFromFriendModelId(card.id) ?? card.id}',
+              status: FriendRequestStatus.pending,
+            ),
+          );
+          break;
+        default:
+          accepted.add(card.copyWith(status: FriendRequestStatus.accepted));
+      }
+    }
+
+    accepted.sort((a, b) {
+      int pr(FriendPresence p) {
+        switch (p) {
+          case FriendPresence.online:
+            return 2;
+          case FriendPresence.away:
+            return 1;
+          case FriendPresence.offline:
+            return 0;
+        }
+      }
+
+      final ap = pr(a.presence);
+      final bp = pr(b.presence);
+      if (ap != bp) {
+        return bp.compareTo(ap);
+      }
+      return a.username.toLowerCase().compareTo(b.username.toLowerCase());
+    });
+
+    _friends = accepted;
+    _incomingRequests = incoming;
+    _outgoingRequests = outgoing;
+  }
+}
+
+enum FriendRequestSendResult {
+  sent,
+  alreadySent,
+  failed,
+}
+
+extension on Friend {
+  Friend copyWith({String? id, String? status}) {
+    return Friend(
+      id: id ?? this.id,
+      username: username,
+      firebaseUid: firebaseUid,
+      status: status ?? this.status,
+      requestedById: requestedById,
+      requestedToId: requestedToId,
+      role: role,
+      experience: experience,
+      avatarUrl: avatarUrl,
+      realName: realName,
+      age: age,
+      createdAt: createdAt,
+      lastSeenAt: lastSeenAt,
+      isOnline: isOnline,
+      roles: roles,
+      mutualFriendsCount: mutualFriendsCount,
+      charactersCount: charactersCount,
+      gameTabEntryCompleted: gameTabEntryCompleted,
+    );
   }
 }

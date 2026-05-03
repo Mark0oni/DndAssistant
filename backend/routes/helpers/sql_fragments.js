@@ -4,7 +4,9 @@ const SESSION_ROW_COLS =
 
 /** Те же колонки sessions, но с префиксом `s.` для JOIN/list запросов. */
 const SESSION_LIST_SELECT_S =
-  's.id, s.name, s.description, s.master_id, s.invite_code, s.allow_join_by_code, s.is_active, s.current_round, s.created_at';
+  "s.id, s.name, s.description, s.master_id, s.invite_code, s.allow_join_by_code, s.is_active, s.current_round, s.created_at, " +
+  "(SELECT u.login FROM users u WHERE u.id = s.master_id) AS master_name, " +
+  "(SELECT u.avatar_url FROM users u WHERE u.id = s.master_id) AS master_avatar_url";
 
 const PARTICIPANT_ROW_COLS =
   'id, session_id, user_id, role, name, character_id, character_name, max_hp, current_hp, armor_class, initiative, is_active, is_ready, created_at';

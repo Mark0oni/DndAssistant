@@ -30,6 +30,13 @@ class ReferenceItem {
     };
   }
 
+  /// Оригинальное имя (EN из источника/кэша), если нужно показать язык источника
+  String get nameOriginal {
+    final en = data['name_en']?.toString().trim();
+    if (en != null && en.isNotEmpty) return en;
+    return name;
+  }
+
   // Геттеры для удобного доступа к данным
   String? getString(String key) => data[key]?.toString();
   int? getInt(String key) => data[key] is int ? data[key] as int : int.tryParse(data[key]?.toString() ?? '');

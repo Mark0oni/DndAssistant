@@ -4,7 +4,7 @@ import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 
-/// Заголовок сворачиваемой секции профиля (как шапка «Друзья» / «Персонажи»).
+/// Заголовок сворачиваемой секции профиля (как шапка «Друзья» / «Персонажи»)
 class ProfileCollapsibleSectionHeader extends StatelessWidget {
   final bool isDark;
   final String title;
@@ -26,6 +26,7 @@ class ProfileCollapsibleSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gray = AppStyles.textSecondary(isDark);
+    final textTheme = Theme.of(context).textTheme;
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadii.mediumRadius,
@@ -49,10 +50,8 @@ class ProfileCollapsibleSectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: AppStyles.titleMedium(isDark).copyWith(
-                fontSize: 17,
+              style: textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w600,
-                height: 1.25,
                 color: AppStyles.text(isDark),
               ),
             ),

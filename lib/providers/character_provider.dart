@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import '../domain/models/character/character_constants.dart';
 import '../domain/models/character/character_model.dart';
 import '../data/repositories/character_repository.dart';
 import '../data/repositories/session_repository.dart';
@@ -19,6 +22,7 @@ class CharacterProvider extends BaseProvider {
     sorted.sort(_compareCharacters);
     return sorted;
   }
+
   bool get isInitialLoading => _isInitialLoading;
   bool get isRefreshing => _isRefreshing;
   DateTime? get lastFetchedAt => _lastFetchedAt;
@@ -55,7 +59,8 @@ class CharacterProvider extends BaseProvider {
     }
   }
 
-  Future<void> ensureFresh({Duration maxAge = const Duration(seconds: 20)}) async {
+  Future<void> ensureFresh(
+      {Duration maxAge = const Duration(seconds: 20)}) async {
     if (_isFresh(_lastFetchedAt, maxAge: maxAge)) return;
     await loadAll(force: true);
   }
@@ -212,31 +217,150 @@ class CharacterProvider extends BaseProvider {
     }
   }
 
-  Future<Character?> getById(int id, {int? userId}) async {
+  /// Локальный поиск по [id], при отсутствии — `GET /characters/:id`.
+  /// Ответ сервера **не сохраняем** в SQLite: `insert()` выдавал новый id и ломал связь с кампанией.
+  ///
+  /// [expectedCharacterOwnerUserId]: если SQLite вернул строку с другим `userId`, считаем промахом
+  /// (локальный autoincrement совпал с чужим серверным `character_id`) и идём в API.
+  Future<Character?> getById(
+    int id, {
+    int? userId,
+    int? expectedCharacterOwnerUserId,
+  }) async {
     final result = await execute(() async {
       final originalUserId = _userId;
-      if (userId != null) {
-        _repo.setUserId(userId);
-      } else {
-        _repo.setUserId(null);
-      }
-
-      var character = await _repo.getById(id);
-
-      if (character == null) {
-        try {
-          final serverData = await _sessionRepo.getCharacter(id);
-          character = Character.fromMap(_convertServerDataToLocal(serverData));
-          await _repo.create(character);
-        } catch (e) {
-          return null;
+      try {
+        if (userId != null) {
+          _repo.setUserId(userId);
+        } else {
+          _repo.setUserId(null);
         }
-      }
 
-      _repo.setUserId(originalUserId);
-      return character;
+        var character = await _repo.getById(id);
+        if (character != null && expectedCharacterOwnerUserId != null) {
+          final owner = character.userId;
+          if (owner == null || owner != expectedCharacterOwnerUserId) {
+            character = null;
+          }
+        }
+
+        if (character == null) {
+          try {
+            final serverData = await _sessionRepo.getCharacter(id);
+            character = _characterFromServerRow(
+                Map<String, dynamic>.from(serverData));
+          } catch (e) {
+            return null;
+          }
+        }
+
+        return character;
+      } finally {
+        _repo.setUserId(originalUserId);
+      }
     });
     return result;
+  }
+
+  /// Резерв, если `/characters/:id` недоступен: лист по участнику и сессии.
+  Future<Character?> fetchCharacterViaCampaignParticipant({
+    required int sessionId,
+    required int participantId,
+  }) async {
+    final result = await execute(() async {
+      try {
+        final serverData =
+            await _sessionRepo.getSessionParticipantCharacterView(
+          sessionId: sessionId,
+          participantId: participantId,
+        );
+        return _characterFromServerRow(Map<String, dynamic>.from(serverData));
+      } catch (_) {
+        return null;
+      }
+    });
+    return result;
+  }
+
+  Character? _characterFromServerRow(Map<String, dynamic> serverWire) {
+    try {
+      final local = _convertServerDataToLocal(serverWire);
+      _coerceMysqlWireCharacterMapForFromMap(local);
+      return Character.fromMap(local);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int? _charWireAsInt(dynamic v) {
+    if (v == null) return null;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    final s = v.toString().trim();
+    if (s.isEmpty) return null;
+    return int.tryParse(s);
+  }
+
+  String? _wireJsonEncodeForCharacterField(dynamic v) {
+    if (v == null) return null;
+    if (v is String) return v;
+    try {
+      return jsonEncode(v);
+    } catch (_) {
+      return v.toString();
+    }
+  }
+
+  void _coerceMysqlWireCharacterMapForFromMap(Map<String, dynamic> m) {
+    m['id'] = _charWireAsInt(m['id']);
+    m['userId'] = _charWireAsInt(m['userId']);
+    m['level'] = _charWireAsInt(m['level']) ?? CharacterConstants.defaultLevel;
+    m['experience'] = _charWireAsInt(m['experience']) ??
+        CharacterConstants.defaultExperience;
+    m['maxHp'] = _charWireAsInt(m['maxHp']) ?? CharacterConstants.defaultMaxHp;
+    m['currentHp'] = _charWireAsInt(m['currentHp']);
+    m['armorClass'] = _charWireAsInt(m['armorClass']) ??
+        CharacterConstants.defaultArmorClass;
+    m['speed'] = _charWireAsInt(m['speed']) ?? CharacterConstants.defaultSpeed;
+    m['deathSaveSuccess'] = _charWireAsInt(m['deathSaveSuccess']) ??
+        CharacterConstants.defaultDeathSaveSuccess;
+    m['deathSaveFail'] = _charWireAsInt(m['deathSaveFail']) ??
+        CharacterConstants.defaultDeathSaveFail;
+    m['hitDiceUsed'] = _charWireAsInt(m['hitDiceUsed']) ??
+        CharacterConstants.defaultHitDiceUsed;
+
+    final insp = m['inspiration'];
+    if (insp is bool) {
+      m['inspiration'] = insp ? 1 : 0;
+    } else {
+      m['inspiration'] = ((_charWireAsInt(insp) ?? 0) != 0) ? 1 : 0;
+    }
+
+    final fav = m['isFavorite'];
+    if (fav is bool) {
+      m['isFavorite'] = fav ? 1 : 0;
+    } else if (fav != null) {
+      m['isFavorite'] = ((_charWireAsInt(fav) ?? 0) != 0) ? 1 : 0;
+    }
+
+    const jsonKeys = [
+      'abilityScores',
+      'savingThrows',
+      'skills',
+      'expertiseSkills',
+      'conditions',
+      'attacks',
+      'equipment',
+      'currency',
+      'knownSpells',
+      'spellSlots',
+    ];
+    for (final k in jsonKeys) {
+      final v = m[k];
+      if (v != null) {
+        m[k] = _wireJsonEncodeForCharacterField(v);
+      }
+    }
   }
 
   Map<String, dynamic> _convertServerDataToLocal(
@@ -296,7 +420,8 @@ class CharacterProvider extends BaseProvider {
     return 0;
   }
 
-  bool _isFresh(DateTime? moment, {Duration maxAge = const Duration(seconds: 20)}) {
+  bool _isFresh(DateTime? moment,
+      {Duration maxAge = const Duration(seconds: 20)}) {
     if (moment == null) return false;
     return DateTime.now().difference(moment) <= maxAge;
   }

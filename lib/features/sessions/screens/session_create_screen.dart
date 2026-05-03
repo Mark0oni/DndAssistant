@@ -11,8 +11,11 @@ import '../../../providers/session_provider.dart';
 import '../../../providers/friend_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/theme_provider.dart';
-import '../../../core/widgets/widgets.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_surface.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/section_toolbar.dart';
+import '../../../core/widgets/marquee_text.dart';
 
 class SessionCreateScreen extends StatefulWidget {
   const SessionCreateScreen({super.key});
@@ -27,6 +30,7 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
   final _descriptionController = TextEditingController();
   bool _allowJoinByCode = false;
   bool _showRoleLevelInChatMessages = true;
+  int _maxPlayers = 5;
   final Set<int> _selectedFriends = {};
 
   @override
@@ -68,6 +72,7 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
           : _descriptionController.text.trim(),
       allowJoinByCode: _allowJoinByCode,
       showRoleLevelInChatMessages: _showRoleLevelInChatMessages,
+      maxPlayers: _maxPlayers,
     );
 
     if (session == null) {
@@ -118,7 +123,9 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
     // Проверка прав доступа
     if (!auth.isMaster) {
       return Scaffold(
-        appBar: AppBar(title: const Text(AppStrings.unavailable)),
+        appBar: AppBar(
+          title: const MarqueeText(text: AppStrings.unavailable),
+        ),
         body: Center(
           child: Padding(
             padding: AppSpacing.dialog,
@@ -152,9 +159,9 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppStrings.createSessionTitle),
+        title: const MarqueeText(text: AppStrings.createSessionTitle),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(AppStyles.navigationBackIcon),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -188,6 +195,8 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                         hint: AppStrings.enterSessionName,
                         prefixIcon: Icons.title,
                         isDark: isDark,
+                        minLines: 1,
+                        maxLines: 8,
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return AppStrings.enterSessionName;
@@ -201,7 +210,8 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                         label: AppStrings.sessionDescription,
                         hint: AppStrings.sessionDescriptionHint,
                         prefixIcon: Icons.description,
-                        maxLines: 4,
+                        minLines: 2,
+                        maxLines: 14,
                         isDark: isDark,
                       ),
                     ],
@@ -221,7 +231,8 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                           Container(
                             padding: AppSpacing.tiny,
                             decoration: BoxDecoration(
-                              color: AppStyles.primaryAccent(isDark).withOpacity(0.1),
+                              color: AppStyles.primaryAccent(isDark)
+                                  .withOpacity(0.1),
                               borderRadius: AppRadii.largeRadius,
                             ),
                             child: Icon(
@@ -257,59 +268,119 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                             onChanged: (value) {
                               setState(() => _allowJoinByCode = value);
                             },
-                            activeColor: AppStyles.primaryAccent(isDark),
+                            activeThumbColor: AppStyles.primaryAccent(isDark),
                           ),
                         ],
                       ),
-                        AppStyles.spacingMedium,
-                        Row(
-                          children: [
-                            Container(
-                              padding: AppSpacing.tiny,
-                              decoration: BoxDecoration(
-                                color: AppStyles.primaryAccent(isDark).withOpacity(0.1),
-                                borderRadius: AppRadii.largeRadius,
-                              ),
-                              child: Icon(
-                                Icons.badge_outlined,
-                                color: AppStyles.primaryAccent(isDark),
-                                size: 24,
-                              ),
+                      AppStyles.spacingMedium,
+                      Row(
+                        children: [
+                          Container(
+                            padding: AppSpacing.tiny,
+                            decoration: BoxDecoration(
+                              color: AppStyles.primaryAccent(isDark)
+                                  .withOpacity(0.1),
+                              borderRadius: AppRadii.largeRadius,
                             ),
-                            AppSpacing.w12,
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    AppStrings.sessionChatRoleLevelTitle,
-                                    style: textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: AppStyles.text(isDark),
-                                    ),
+                            child: Icon(
+                              Icons.badge_outlined,
+                              color: AppStyles.primaryAccent(isDark),
+                              size: 24,
+                            ),
+                          ),
+                          AppSpacing.w12,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppStrings.sessionChatRoleLevelTitle,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppStyles.text(isDark),
                                   ),
-                                  AppSpacing.gap4,
-                                  Text(
-                                    AppStrings.sessionChatRoleLevelSubtitle,
-                                    style: textTheme.bodySmall?.copyWith(
-                                      color: AppStyles.textSecondary(isDark),
-                                    ),
+                                ),
+                                AppSpacing.gap4,
+                                Text(
+                                  AppStrings.sessionChatRoleLevelSubtitle,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: AppStyles.textSecondary(isDark),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                            Switch(
-                              value: _showRoleLevelInChatMessages,
-                              onChanged: (value) {
-                                setState(() => _showRoleLevelInChatMessages = value);
-                              },
-                              activeColor: AppStyles.primaryAccent(isDark),
+                          ),
+                          Switch(
+                            value: _showRoleLevelInChatMessages,
+                            onChanged: (value) {
+                              setState(
+                                  () => _showRoleLevelInChatMessages = value);
+                            },
+                            activeThumbColor: AppStyles.primaryAccent(isDark),
+                          ),
+                        ],
+                      ),
+                      AppStyles.spacingMedium,
+                      Row(
+                        children: [
+                          Container(
+                            padding: AppSpacing.tiny,
+                            decoration: BoxDecoration(
+                              color: AppStyles.primaryAccent(isDark)
+                                  .withOpacity(0.1),
+                              borderRadius: AppRadii.largeRadius,
                             ),
-                          ],
+                            child: Icon(
+                              Icons.groups_2_outlined,
+                              color: AppStyles.primaryAccent(isDark),
+                              size: 24,
+                            ),
+                          ),
+                          AppSpacing.w12,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppStrings.sessionMaxPlayersLabel,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppStyles.text(isDark),
+                                  ),
+                                ),
+                                AppSpacing.gap4,
+                                Text(
+                                  AppStrings.sessionPlayersCountLabel
+                                      .replaceAll('{count}', '$_maxPlayers'),
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: AppStyles.textSecondary(isDark),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          activeTrackColor:
+                              AppStyles.primaryAccent(isDark),
+                          thumbColor: AppStyles.primaryAccent(isDark),
                         ),
-                      ],
-                    ),
+                        child: Slider(
+                          value: _maxPlayers.toDouble(),
+                          min: 1,
+                          max: 8,
+                          divisions: 7,
+                          label: '$_maxPlayers',
+                          onChanged: (value) {
+                            setState(() => _maxPlayers = value.round());
+                          },
+                        ),
+                      ),
+                    ],
                   ),
+                ),
                 AppStyles.spacingMedium,
                 // Пригласить друзей
                 SectionToolbar(
@@ -376,7 +447,8 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                           Container(
                             padding: AppSpacing.medium,
                             decoration: BoxDecoration(
-                              color: AppStyles.primaryAccent(isDark).withOpacity(
+                              color:
+                                  AppStyles.primaryAccent(isDark).withOpacity(
                                 isDark ? 0.15 : 0.1,
                               ),
                               borderRadius: const BorderRadius.only(
@@ -461,7 +533,7 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                       children: [
                         Icon(
                           Icons.warning_amber_rounded,
-                          color: AppStyles.orange,
+                          color: AppStyles.orange(isDark),
                           size: 24,
                         ),
                         AppSpacing.w12,
@@ -469,7 +541,7 @@ class _SessionCreateScreenState extends State<SessionCreateScreen> {
                           child: Text(
                             AppStrings.privateSessionNeedsFriendInvite,
                             style: textTheme.bodySmall?.copyWith(
-                              color: AppStyles.orange,
+                              color: AppStyles.orange(isDark),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -533,7 +605,8 @@ class _FriendInviteTile extends StatelessWidget {
               width: isSelected ? 2 : 1,
             ),
             color: isSelected
-                ? AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.15 : 0.08)
+                ? AppStyles.primaryAccent(isDark)
+                    .withOpacity(isDark ? 0.15 : 0.08)
                 : Colors.transparent,
           ),
           child: Row(
@@ -621,7 +694,9 @@ class _FriendInviteTile extends StatelessWidget {
                 height: 24,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isSelected ? AppStyles.primaryAccent(isDark) : Colors.transparent,
+                  color: isSelected
+                      ? AppStyles.primaryAccent(isDark)
+                      : Colors.transparent,
                   border: Border.all(
                     color: isSelected
                         ? AppStyles.primaryAccent(isDark)
@@ -671,10 +746,9 @@ class _FriendInviteTile extends StatelessWidget {
       ),
       child: Text(
         friend.username.isNotEmpty ? friend.username[0].toUpperCase() : '?',
-        style: textTheme.titleMedium?.copyWith(
+        style: textTheme.titleSmall?.copyWith(
           color: AppStyles.primaryAccent(isDark),
           fontWeight: FontWeight.w700,
-          fontSize: 18,
         ),
       ),
     );

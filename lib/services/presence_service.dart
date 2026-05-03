@@ -6,8 +6,8 @@ import 'package:provider/provider.dart';
 import '../data/api/api_service.dart';
 import '../providers/auth_provider.dart';
 
-/// Лёгкий heartbeat присутствия.
-/// Обновляет last_seen даже без действий пользователя.
+/// Лёгкий heartbeat присутствия
+/// Обновляет last_seen даже без действий пользователя
 class PresenceService with WidgetsBindingObserver {
   PresenceService._();
   static final PresenceService instance = PresenceService._();
@@ -52,7 +52,7 @@ class PresenceService with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // При возврате в приложение — снова расписание; в фоне таймер останавливаем.
+    // При возврате в приложение — снова расписание; в фоне таймер останавливаем
     if (state == AppLifecycleState.resumed) {
       _schedule();
     } else if (state == AppLifecycleState.paused ||

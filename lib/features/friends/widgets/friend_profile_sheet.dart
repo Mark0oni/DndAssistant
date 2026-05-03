@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_strings.dart';
@@ -20,7 +21,7 @@ import '../../profile/widgets/profile_stats_row.dart';
 import 'friend_presence_caption.dart';
 import 'remove_friend_button.dart';
 
-/// Строка под ником: точка + полный текст статуса (время последнего визита и т.д.).
+/// Строка под ником: точка + полный текст статуса (время последнего визита и т.д.)
 class _FriendPresenceStrip extends StatelessWidget {
   final Friend friend;
   final bool isDark;
@@ -35,8 +36,8 @@ class _FriendPresenceStrip extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final presence = friend.presence;
     final statusColor = switch (presence) {
-      FriendPresence.online => AppStyles.success,
-      FriendPresence.away => AppStyles.warning,
+      FriendPresence.online => AppStyles.success(isDark),
+      FriendPresence.away => AppStyles.warning(isDark),
       FriendPresence.offline => AppStyles.textSecondary(isDark),
     };
     final statusText = friendPresenceCaption(friend);
@@ -74,7 +75,7 @@ class _FriendPresenceStrip extends StatelessWidget {
   }
 }
 
-/// Модальный лист профиля друга (оформление как карточка профиля).
+/// Модальный лист профиля друга (оформление как карточка профиля)
 class FriendProfileSheet extends StatefulWidget {
   final Friend friend;
   final bool isDark;
@@ -112,12 +113,14 @@ class _FriendProfileSheetState extends State<FriendProfileSheet> {
         me != null ? _extractFriendUserId(me.id, friend.id) : null;
     final inbox = context.read<ChatInboxProvider>();
 
-    final isMaster = friend.role == AppStrings.master;
+    final maskGameRoles = friend.shouldMaskGameRolesForFriendUi;
+    final isMaster =
+        !maskGameRoles && friend.role == AppStrings.master;
 
     final hasExpandableContent =
         (friend.realName != null && friend.realName!.trim().isNotEmpty) ||
-        friend.age != null ||
-        friend.createdAt != null;
+            friend.age != null ||
+            friend.createdAt != null;
 
     final stats = <UserProfileStat>[
       if (friend.mutualFriendsCount != null)
@@ -151,116 +154,136 @@ class _FriendProfileSheetState extends State<FriendProfileSheet> {
                 child: SingleChildScrollView(
                   padding: AppSpacing.screen,
                   child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        margin: AppSpacing.sheetHandleMarginTop,
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: borderColor,
-                          borderRadius:
-                              const BorderRadius.all(Radius.circular(2)),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          margin: AppSpacing.sheetHandleMarginTop,
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: borderColor,
+                            borderRadius:
+                                const BorderRadius.all(Radius.circular(2)),
+                          ),
                         ),
                       ),
-                    ),
-                    AppSpacing.gap12,
-                    AppSurface(
-                      isDark: isDark,
-                      variant: AppSurfaceVariant.card,
-                      padding: AppSpacing.large,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          UserProfileHeader(
-                            isDark: isDark,
-                            username: friend.username,
-                            userId: resolvedUserId,
-                            isMaster: isMaster,
-                            avatarUrl: friend.avatarUrl,
-                            isUploadingAvatar: false,
-                            allowAvatarEdit: false,
-                            onAvatarTap: () {},
-                            allowEdit: false,
-                            onEditTap: () {},
-                            roles: friend.roles,
-                            experience: friend.experience,
-                            stats: stats,
-                            betweenUsernameAndRoles: _FriendPresenceStrip(
-                              friend: friend,
+                      const SizedBox(height: AppSpacing.sheetHandleToContentGap),
+                      AppSurface(
+                        isDark: isDark,
+                        variant: AppSurfaceVariant.card,
+                        padding: AppSpacing.large,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            UserProfileHeader(
                               isDark: isDark,
-                            ),
-                          ),
-                          if (hasExpandableContent) ...[
-                            AppSpacing.gap18,
-                            ExpandableSection(
-                              isExpanded: _detailsExpanded,
-                              onToggle: () => setState(
-                                () => _detailsExpanded = !_detailsExpanded,
-                              ),
-                              title: Text(
-                                AppStrings.details,
-                                style: textTheme.titleSmall?.copyWith(
-                                  color: AppStyles.text(isDark),
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              child: UserProfileDetails(
+                              username: friend.username,
+                              userId: resolvedUserId,
+                              isMaster: isMaster,
+                              avatarUrl: friend.avatarUrl,
+                              isUploadingAvatar: false,
+                              allowAvatarEdit: false,
+                              onAvatarTap: () {},
+                              allowEdit: false,
+                              onEditTap: () {},
+                              roles: maskGameRoles ? const <String>[] : friend.roles,
+                              role: maskGameRoles ? null : friend.role,
+                              experience: friend.experience,
+                              showPendingRolePlaceholder: maskGameRoles,
+                              stats: stats,
+                              betweenUsernameAndRoles: _FriendPresenceStrip(
+                                friend: friend,
                                 isDark: isDark,
-                                realName: friend.realName,
-                                age: friend.age,
-                                createdAt: friend.createdAt,
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    AppSpacing.gap16,
-                    if (me != null && resolvedUserId != null)
-                      StreamBuilder<void>(
-                        stream: inbox.updates,
-                        builder: (_, __) {
-                          final unread = inbox.unreadForFriend(resolvedUserId);
-                          final unreadSuffix =
-                              unread > 0 ? ' ($unread)' : '';
-                          return AppButton(
-                            label:
-                                '${AppStrings.friendProfileSendMessage}$unreadSuffix',
-                            icon: Icons.chat_bubble_outline,
-                            isFullWidth: true,
-                            type: AppButtonType.positive,
-                            onPressed: () {
-                              Navigator.pop(context);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ChatScreen(
-                                    conversation: ConversationRef.dm(
-                                      userIdA: me.id,
-                                      userIdB: resolvedUserId,
-                                    ),
-                                    memberUserIds: [me.id, resolvedUserId],
-                                    title: friend.username,
-                                    dmPeerUserId: resolvedUserId,
+                            if (hasExpandableContent) ...[
+                              AppSpacing.gap18,
+                              ExpandableSection(
+                                isExpanded: _detailsExpanded,
+                                onToggle: () => setState(
+                                  () => _detailsExpanded = !_detailsExpanded,
+                                ),
+                                title: Text(
+                                  AppStrings.details,
+                                  style: textTheme.titleSmall?.copyWith(
+                                    color: AppStyles.text(isDark),
+                                    fontWeight: FontWeight.w900,
                                   ),
                                 ),
-                              );
-                            },
-                          );
-                        },
+                                child: UserProfileDetails(
+                                  isDark: isDark,
+                                  realName: friend.realName,
+                                  age: friend.age,
+                                  createdAt: friend.createdAt,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    AppSpacing.gap8,
-                    RemoveFriendButton(
-                      friendId: widget.friend.id,
-                      isDark: isDark,
-                    ),
-                    AppSpacing.gap12,
-                  ],
-                ),
+                      AppSpacing.gap16,
+                      if (me != null && resolvedUserId != null)
+                        StreamBuilder<void>(
+                          stream: inbox.updates,
+                          builder: (_, __) {
+                            final unread =
+                                inbox.unreadForFriend(resolvedUserId);
+                            final unreadSuffix = unread > 0 ? ' ($unread)' : '';
+                            return AppButton(
+                              label:
+                                  '${AppStrings.friendProfileSendMessage}$unreadSuffix',
+                              icon: Icons.chat_bubble_outline,
+                              isFullWidth: true,
+                              type: AppButtonType.positive,
+                              onPressed: () {
+                                final myUid = FirebaseAuth.instance.currentUser?.uid;
+                                final peerUid = friend.firebaseUid?.trim();
+                                if (myUid == null ||
+                                    myUid.isEmpty ||
+                                    peerUid == null ||
+                                    peerUid.isEmpty) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Чат временно недоступен. Обновите список друзей.',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  return;
+                                }
+                                final conversation = ConversationRef.dmByFirebaseUids(
+                                  uidA: myUid,
+                                  uidB: peerUid,
+                                );
+                                Navigator.pop(context);
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ChatScreen(
+                                      conversation: conversation,
+                                      memberUserIds: [me.id, resolvedUserId],
+                                      title: friend.username,
+                                      dmPeerUserId: resolvedUserId,
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      AppSpacing.gap8,
+                      RemoveFriendButton(
+                        friendId: widget.friend.id,
+                        isDark: isDark,
+                      ),
+                      AppSpacing.gap12,
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -276,11 +299,8 @@ int? _extractFriendUserId(int myId, String friendId) {
   final direct = int.tryParse(raw);
   if (direct != null) return direct;
 
-  final parts = raw
-      .split('_')
-      .map((p) => int.tryParse(p))
-      .whereType<int>()
-      .toList();
+  final parts =
+      raw.split('_').map((p) => int.tryParse(p)).whereType<int>().toList();
   if (parts.isEmpty) return null;
   if (parts.length == 1) return parts.first;
   if (parts[0] == myId && parts.length >= 2) return parts[1];

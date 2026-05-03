@@ -23,6 +23,7 @@ class ErrorDisplayWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
     final themeIsDark = isDark || isDarkTheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return Center(
       child: Padding(
@@ -55,8 +56,7 @@ class ErrorDisplayWidget extends StatelessWidget {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: AppStyles.titleMedium(themeIsDark).copyWith(
-                  fontSize: 18,
+                style: textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: AppStyles.error,
                 ),

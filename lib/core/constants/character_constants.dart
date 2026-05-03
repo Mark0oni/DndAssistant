@@ -65,8 +65,8 @@ class CharacterConstants {
   static const bool defaultInspiration = false;
 
   // Значения по умолчанию для строк
-  static const String defaultRace = 'Человек';
-  static const String defaultCharacterClass = 'Воин';
+  static const String defaultRace = AppStrings.humanRaceDefault;
+  static const String defaultCharacterClass = AppStrings.fighterClassDefault;
   static const String defaultBackground = '—';
   static const String defaultAlignment = '—';
 
@@ -82,63 +82,62 @@ class CharacterConstants {
 
   /// Список навыков
   static const List<String> skills = [
-    'Акробатика',
-    'Анализ',
-    'Атлетика',
-    'Внимательность',
-    'Выживание',
-    'Выступление',
-    'Запугивание',
-    'История',
-    'Ловкость рук',
-    'Магия',
-    'Медицина',
-    'Обман',
-    'Природа',
-    'Проницательность',
-    'Религия',
-    'Скрытность',
-    'Убеждение',
-    'Уход за животными',
+    AppStrings.skillAcrobatics,
+    AppStrings.skillArcana,
+    AppStrings.skillAthletics,
+    AppStrings.skillPerception,
+    AppStrings.skillSurvival,
+    AppStrings.skillPerformance,
+    AppStrings.skillIntimidation,
+    AppStrings.skillHistory,
+    AppStrings.skillSleightOfHand,
+    AppStrings.skillMagic,
+    AppStrings.skillMedicine,
+    AppStrings.skillDeception,
+    AppStrings.skillNature,
+    AppStrings.skillInsight,
+    AppStrings.skillReligion,
+    AppStrings.skillStealth,
+    AppStrings.skillPersuasion,
+    AppStrings.skillAnimalHandling,
   ];
 
   /// Связь навыков с характеристиками
   static const Map<String, String> skillAbility = {
-    'Акробатика': 'dex',
-    'Ловкость рук': 'dex',
-    'Скрытность': 'dex',
-    'Атлетика': 'str',
-    'Анализ': 'int',
-    'История': 'int',
-    'Магия': 'int',
-    'Природа': 'int',
-    'Религия': 'int',
-    'Внимательность': 'wis',
-    'Выживание': 'wis',
-    'Медицина': 'wis',
-    'Проницательность': 'wis',
-    'Уход за животными': 'wis',
-    'Выступление': 'cha',
-    'Запугивание': 'cha',
-    'Обман': 'cha',
-    'Убеждение': 'cha',
+    AppStrings.skillAcrobatics: 'dex',
+    AppStrings.skillSleightOfHand: 'dex',
+    AppStrings.skillStealth: 'dex',
+    AppStrings.skillAthletics: 'str',
+    AppStrings.skillArcana: 'int',
+    AppStrings.skillHistory: 'int',
+    AppStrings.skillMagic: 'int',
+    AppStrings.skillNature: 'int',
+    AppStrings.skillReligion: 'int',
+    AppStrings.skillPerception: 'wis',
+    AppStrings.skillSurvival: 'wis',
+    AppStrings.skillMedicine: 'wis',
+    AppStrings.skillInsight: 'wis',
+    AppStrings.skillAnimalHandling: 'wis',
+    AppStrings.skillPerformance: 'cha',
+    AppStrings.skillIntimidation: 'cha',
+    AppStrings.skillDeception: 'cha',
+    AppStrings.skillPersuasion: 'cha',
   };
 
   /// Все состояния
   static const List<String> conditionsAll = [
-    'Ослеплён',
-    'Оглушён',
-    'Очарован',
-    'Испуган',
-    'Захвачен',
-    'Опутан',
-    'Парализован',
-    'Отравлен',
-    'Окаменевший',
-    'Сбит с ног',
-    'Без сознания',
-    'Невидим',
-    'Обездвижен',
+    AppStrings.conditionBlinded,
+    AppStrings.conditionStunned,
+    AppStrings.conditionCharmed,
+    AppStrings.conditionFrightened,
+    AppStrings.conditionGrappled,
+    AppStrings.conditionRestrained,
+    AppStrings.conditionParalyzed,
+    AppStrings.conditionPoisoned,
+    AppStrings.conditionPetrified,
+    AppStrings.conditionProne,
+    AppStrings.conditionUnconscious,
+    AppStrings.conditionInvisible,
+    AppStrings.conditionIncapacitated,
   ];
 }
-

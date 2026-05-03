@@ -1,14 +1,18 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const { runProjectionWithRetry } = require('../../services/projections/retry');
+const { enqueueProjectionTask, drainProjectionOutbox } = require('../../services/projections/outbox');
 
 /**
- * Маршруты аутентификации, сброса пароля и профиля пользователя под `/api`.
+ * Маршруты аутентификации, сброса пароля и профиля пользователя под `/api`
  * @param {import('express').Router} router
  * @param {Record<string, unknown>} deps
  */
 function registerAuthUserRoutes(router, deps) {
   const {
     db,
+    projectionServices,
     asyncHandler,
     validateBody,
     requireRefreshTokenPresent,
@@ -30,12 +34,33 @@ function registerAuthUserRoutes(router, deps) {
     forgotPasswordBodySchema,
     resetPasswordBodySchema,
     updateAvatarBodySchema,
+    updateGameTabEntryBodySchema,
     updateUserRoleBodySchema,
     updateUserProfileBodySchema,
     NotFound,
     Forbidden,
     ValidationError,
   } = deps;
+
+  const runProjection = async (job) => {
+    return runProjectionWithRetry(job, { tag: 'auth_projection' });
+  };
+  
+  const reconcileUserReadModels = async (userId) => {
+    const okA = await runProjection(() =>
+      projectionServices.friendProjectionService.syncFriendListForUser(userId)
+    );
+    const okB = await runProjection(() =>
+      projectionServices.notificationProjectionService.syncNotificationsForUser(userId)
+    );
+    const okC = await runProjection(() =>
+      projectionServices.sessionProjectionService.syncUserSessionCards(userId)
+    );
+    if (!(okA && okB && okC)) {
+      await enqueueProjectionTask(db, 'user_reconcile', { userId });
+    }
+    await drainProjectionOutbox({ db, projectionServices, limit: 10 });
+  };
 
   const issueSession = async (user, req) => {
     const sid = generateSessionId();
@@ -63,7 +88,7 @@ function registerAuthUserRoutes(router, deps) {
   router.get('/user', authenticateToken, async (req, res) => {
     try {
       const [rows] = await db.promise().query(
-        'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at FROM users WHERE id = ?',
+        'SELECT id, login, firebase_uid, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE id = ?',
         [req.user.userId]
       );
       if (rows.length === 0) return res.status(404).json({ error: 'Пользователь не найден' });
@@ -88,11 +113,41 @@ function registerAuthUserRoutes(router, deps) {
       );
 
       const [rows] = await db.promise().query(
-        'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at FROM users WHERE id = ?',
+        'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE id = ?',
         [userId]
       );
       if (rows.length === 0) throw new NotFound('Пользователь не найден');
 
+      await runProjection(() =>
+        projectionServices.friendProjectionService.syncUserAndFriends(userId)
+      );
+      await runProjection(() =>
+        projectionServices.sessionProjectionService.syncSessionsForUser(userId)
+      );
+
+      res.json(sanitizeUser(rows[0]));
+    })
+  );
+
+  router.put(
+    '/user/game-tab-entry',
+    authenticateToken,
+    validateBody(updateGameTabEntryBodySchema),
+    asyncHandler(async (req, res) => {
+      const userId = req.user.userId;
+      const { completed } = req.validated;
+      await db.promise().query(
+        'UPDATE users SET game_tab_entry_completed = ? WHERE id = ?',
+        [completed ? 1 : 0, userId]
+      );
+      const [rows] = await db.promise().query(
+        'SELECT id, login, firebase_uid, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE id = ?',
+        [userId]
+      );
+      if (rows.length === 0) throw new NotFound('Пользователь не найден');
+      await runProjection(() =>
+        projectionServices.friendProjectionService.syncUserAndFriends(userId)
+      );
       res.json(sanitizeUser(rows[0]));
     })
   );
@@ -107,7 +162,7 @@ function registerAuthUserRoutes(router, deps) {
       const { role, add } = req.validated;
 
       const [userRows] = await db.promise().query(
-        'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at FROM users WHERE id = ?',
+        'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE id = ?',
         [userId]
       );
       if (userRows.length === 0) throw new NotFound('Пользователь не найден');
@@ -143,8 +198,14 @@ function registerAuthUserRoutes(router, deps) {
       );
 
       const [updatedRows] = await db.promise().query(
-        'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at FROM users WHERE id = ?',
+        'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE id = ?',
         [userId]
+      );
+      await runProjection(() =>
+        projectionServices.friendProjectionService.syncUserAndFriends(userId)
+      );
+      await runProjection(() =>
+        projectionServices.sessionProjectionService.syncSessionsForUser(userId)
       );
       res.json(sanitizeUser(updatedRows[0]));
     })
@@ -236,7 +297,7 @@ function registerAuthUserRoutes(router, deps) {
       }
 
       const [rows] = await db.promise().query(
-        'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at FROM users WHERE id = ?',
+        'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE id = ?',
         [userId]
       );
       if (rows.length === 0) {
@@ -251,6 +312,13 @@ function registerAuthUserRoutes(router, deps) {
           'Email не сохранился в базе. Проверьте, что в таблице users есть колонка email и что сервер обновлён до версии с поддержкой смены email в профиле.'
         );
       }
+
+      await runProjection(() =>
+        projectionServices.friendProjectionService.syncUserAndFriends(userId)
+      );
+      await runProjection(() =>
+        projectionServices.sessionProjectionService.syncSessionsForUser(userId)
+      );
 
       res.json(sanitizeUser(rows[0]));
     })
@@ -325,11 +393,13 @@ function registerAuthUserRoutes(router, deps) {
 
       const salt = await bcrypt.genSalt(10);
       const password_hash = await bcrypt.hash(password, salt);
+      const firebaseUid = `fu_${crypto.randomUUID().replace(/-/g, '')}`;
 
       const [result] = await db.promise().query(
-        `INSERT INTO users (login, email, password_hash, real_name, age, experience, preferred_role)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO users (firebase_uid, login, email, password_hash, real_name, age, experience, preferred_role, game_tab_entry_completed)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
         [
+          firebaseUid,
           login,
           normalizedEmail,
           password_hash,
@@ -341,6 +411,17 @@ function registerAuthUserRoutes(router, deps) {
       );
       const createdUser = { id: result.insertId, login, real_name, preferred_role, email: normalizedEmail };
       const session = await issueSession(createdUser, req);
+
+      await runProjection(() =>
+        projectionServices.friendProjectionService.syncFriendListForUser(createdUser.id)
+      );
+      await runProjection(() =>
+        projectionServices.notificationProjectionService.syncNotificationsForUser(createdUser.id)
+      );
+      await runProjection(() =>
+        projectionServices.sessionProjectionService.syncUserSessionCards(createdUser.id)
+      );
+      await reconcileUserReadModels(createdUser.id);
 
       res.status(201).json({
         message: 'Пользователь зарегистрирован',
@@ -372,6 +453,7 @@ function registerAuthUserRoutes(router, deps) {
       const match = await bcrypt.compare(password, user.password_hash);
       if (!match) throw new ValidationError('Неверный логин или пароль');
       const session = await issueSession(user, req);
+      await reconcileUserReadModels(user.id);
 
       res.json({
         message: 'Успешный вход',
@@ -503,9 +585,11 @@ function registerAuthUserRoutes(router, deps) {
       }
 
       if (session.refresh_token_hash !== refreshTokenHash) {
+        // Отзываем только эту сессию: параллельные refresh одного и того же токена
+        // после ротации дают расхождение по хешу без компрометации всех устройств.
         await db
           .promise()
-          .query('UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = ?', [userId]);
+          .query('UPDATE auth_sessions SET revoked_at = NOW() WHERE id = ?', [sid]);
         throw new Forbidden('Недействительный токен');
       }
 
@@ -518,6 +602,7 @@ function registerAuthUserRoutes(router, deps) {
 
       const [userRows] = await db.promise().query('SELECT login FROM users WHERE id = ?', [userId]);
       if (userRows.length === 0) throw new NotFound('Пользователь не найден');
+      await reconcileUserReadModels(userId);
 
       const newAccessToken = jwt.sign(
         { userId, login: userRows[0].login, sid },
@@ -562,51 +647,6 @@ function registerAuthUserRoutes(router, deps) {
   });
 
 
-  router.post('/logout-all', authenticateToken, async (req, res) => {
-    try {
-      const userId = req.user.userId;
-      await db
-        .promise()
-        .query('UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = ? AND revoked_at IS NULL', [userId]);
-      res.json({ message: 'Успешный выход со всех устройств' });
-    } catch (_) {
-      res.status(500).json({ error: 'Ошибка сервера' });
-    }
-  });
-
-
-  router.get('/auth-sessions', authenticateToken, async (req, res) => {
-    try {
-      const userId = req.user.userId;
-      const [rows] = await db.promise().query(
-        `
-        SELECT id, created_at, last_used_at, rotated_at, user_agent, ip
-        FROM auth_sessions
-        WHERE user_id = ? AND revoked_at IS NULL
-        ORDER BY COALESCE(last_used_at, created_at) DESC
-        `,
-        [userId]
-      );
-      res.json({ data: rows });
-    } catch (_) {
-      res.status(500).json({ error: 'Ошибка сервера' });
-    }
-  });
-
-
-  router.delete('/auth-sessions/:id', authenticateToken, async (req, res) => {
-    try {
-      const userId = req.user.userId;
-      const sessionId = String(req.params.id);
-      await db.promise().query(
-        'UPDATE auth_sessions SET revoked_at = NOW() WHERE id = ? AND user_id = ?',
-        [sessionId, userId]
-      );
-      res.json({ message: 'Сессия завершена' });
-    } catch (_) {
-      res.status(500).json({ error: 'Ошибка сервера' });
-    }
-  });
 }
 
 module.exports = { registerAuthUserRoutes };

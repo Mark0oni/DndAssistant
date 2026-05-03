@@ -4,7 +4,7 @@ import '../constants/app_strings.dart';
 import '../theme/app_styles.dart';
 import '../theme/app_colors.dart';
 
-/// Тип баннера: цвет, заголовок по умолчанию и иконка.
+/// Тип баннера: цвет, заголовок по умолчанию и иконка
 enum AppToastKind {
   success,
   error,
@@ -12,7 +12,7 @@ enum AppToastKind {
   info,
 }
 
-/// Всплывающая скруглённая плашка под вырезом камеры с анимацией.
+/// Всплывающая скруглённая плашка под вырезом камеры с анимацией
 class AppMessenger {
   AppMessenger._();
 
@@ -100,11 +100,11 @@ class AppMessenger {
   static void showInfo(BuildContext context, String message) =>
       show(context, message: message, kind: AppToastKind.info);
 
-  /// Закрывает текущий маршрут (например диалог) и показывает тост на корневом overlay.
-  ///
+  /// Закрывает текущий маршрут (например диалог) и показывает тост на корневом overlay
+  /// 
   /// Тост планируется на кадр после [Navigator.pop]: вставка в [Overlay] в том же
   /// кадре, что и закрытие маршрута, иногда бросает исключение; вызывающий `try/catch`
-  /// (например диалог настроек) тогда ошибочно показывал «ошибку» при успешном API.
+  /// (например диалог настроек) тогда ошибочно показывал «ошибку» при успешном API
   static void popRouteAndShow(
     BuildContext dialogContext, {
     required String message,
@@ -128,7 +128,7 @@ class AppMessenger {
           visibleDuration: visibleDuration,
         );
       } catch (_) {
-        // Один повтор на следующий кадр — редкий гон при закрытии диалога.
+        // Один повтор на следующий кадр — редкий гон при закрытии диалога
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (overlay.mounted) {
             try {
@@ -208,11 +208,11 @@ class _ToastOverlayState extends State<_ToastOverlay>
   Color _accent(AppToastKind k, bool isDark) {
     switch (k) {
       case AppToastKind.success:
-        return AppStyles.success;
+        return AppStyles.success(isDark);
       case AppToastKind.error:
         return AppStyles.error;
       case AppToastKind.warning:
-        return AppStyles.warning;
+        return AppStyles.warning(isDark);
       case AppToastKind.info:
         return AppStyles.primaryAccent(isDark);
     }
@@ -237,6 +237,7 @@ class _ToastOverlayState extends State<_ToastOverlay>
     final accent = _accent(widget.kind, isDark);
     final surface = AppColors.toastSurface(isDark);
     final onSurface = AppStyles.text(isDark);
+    final textTheme = Theme.of(context).textTheme;
     final maxToastWidth =
         (MediaQuery.sizeOf(context).width - 32).clamp(200.0, 380.0);
 
@@ -305,8 +306,7 @@ class _ToastOverlayState extends State<_ToastOverlay>
                                           widget.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 13,
+                                          style: textTheme.labelSmall?.copyWith(
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: 0.2,
                                             color: accent,
@@ -316,8 +316,7 @@ class _ToastOverlayState extends State<_ToastOverlay>
                                         Text(
                                           widget.message,
                                           textAlign: TextAlign.start,
-                                          style: TextStyle(
-                                            fontSize: 15,
+                                          style: textTheme.bodySmall?.copyWith(
                                             height: 1.35,
                                             fontWeight: FontWeight.w500,
                                             color: onSurface,

@@ -1,10 +1,11 @@
 import 'package:http/http.dart' as http;
 
+import '../core/constants/app_strings.dart';
 import '../data/api/api_exceptions.dart';
 import '../data/api/api_service.dart';
 import '../core/config/app_config.dart';
 
-/// Сервис для перевода текста через backend (требуется JWT).
+/// Сервис для перевода текста через backend (требуется JWT)
 class TranslateService {
   static String get baseUrl {
     final url = AppConfig.apiBaseUrl.trim();
@@ -12,7 +13,7 @@ class TranslateService {
       return url;
     }
     throw const NetworkException(
-      'API_BASE_URL не настроен. Запусти приложение с --dart-define=API_BASE_URL=...',
+      AppStrings.apiBaseUrlMissing,
     );
   }
 
@@ -52,9 +53,9 @@ class TranslateService {
       ).timeout(_timeout);
       final translatedText = data['translatedText'] as String?;
       if (translatedText != null && translatedText.isNotEmpty) {
-        return translatedText;
+        return _sanitizeMarkdownFormatting(translatedText);
       }
-      throw const ServerException('Пустой ответ от сервера перевода');
+      throw const ServerException(AppStrings.translateServerEmptyResponse);
     } on UnauthorizedException catch (e) {
       throw NetworkException(e.message, statusCode: e.statusCode);
     } on ForbiddenException catch (e) {
@@ -66,9 +67,9 @@ class TranslateService {
     } on ApiException catch (e) {
       throw NetworkException(e.message, statusCode: e.statusCode);
     } on http.ClientException {
-      throw const NetworkException('Нет подключения к интернету');
+      throw const NetworkException(AppStrings.noInternetTranslate);
     } catch (e) {
-      throw NetworkException('Ошибка при переводе: ${e.toString()}');
+      throw NetworkException('${AppStrings.translateErrorPrefix}${e.toString()}');
     }
   }
 
@@ -99,6 +100,56 @@ class TranslateService {
     }
 
     return chunks;
+  }
+
+  static String _sanitizeMarkdownFormatting(String input) {
+    var text = input.trim();
+    if (text.isEmpty) return text;
+
+    // Убираем markdown-разметку, которую иногда возвращает переводчик
+    text = text.replaceAllMapped(
+      RegExp(r'\[([^\]]+)\]\(([^)]+)\)'),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'```([\s\S]*?)```'),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'`([^`]+)`'),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'^\s{0,3}#{1,6}\s*(.+)$', multiLine: true),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'^\s{0,3}>\s?(.*)$', multiLine: true),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'\*\*([\s\S]*?)\*\*'),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'__([\s\S]*?)__'),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'(?<=\s|^)\*([^*\n]+)\*(?=\s|$)'),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'(?<=\s|^)_([^_\n]+)_(?=\s|$)'),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'~~([\s\S]*?)~~'),
+      (m) => (m.group(1) ?? '').trim(),
+    );
+    text = text.replaceAll(RegExp(r'^\s*([-*_]\s*){3,}$', multiLine: true), '');
+
+    return text;
   }
 
   static Future<bool> checkAvailability() async {

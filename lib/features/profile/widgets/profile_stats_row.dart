@@ -3,7 +3,7 @@ import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 
-/// Одна метрика в строке статистики профиля / карточки друга.
+/// Одна метрика в строке статистики профиля / карточки друга
 class UserProfileStat {
   final String label;
   final int value;
@@ -16,7 +16,7 @@ class UserProfileStat {
   });
 }
 
-/// Строка с числами и подписями (как в карточке профиля).
+/// Строка с числами и подписями (как в карточке профиля)
 class ProfileStatsRow extends StatelessWidget {
   final bool isDark;
   final List<UserProfileStat> stats;

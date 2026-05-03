@@ -5,9 +5,8 @@ import '../theme/app_spacing.dart';
 import '../theme/app_styles.dart';
 import 'app_button.dart';
 import 'app_dialog_hero_header.dart';
-import 'app_overlay_toast.dart';
 
-/// Выровнять кнопки диалога в одну строку на всю ширину (как в эталонных модалках).
+/// Выровнять кнопки диалога в одну строку на всю ширину (как в эталонных модалках)
 Widget _layoutAppDialogActions(List<Widget> actions) {
   if (actions.isEmpty) return const SizedBox.shrink();
   if (actions.length == 1) {
@@ -31,16 +30,16 @@ Widget _layoutAppDialogActions(List<Widget> actions) {
   );
 }
 
-/// Тон кнопки подтверждения в [AppConfirmDialog].
+/// Тон кнопки подтверждения в [AppConfirmDialog]
 enum AppConfirmTone {
-  /// Красная заливка: удаление, выход, отмена подписки и т.п.
+  /// Красная заливка: удаление, выход, отмена подписки и т.п
   destructive,
 
-  /// Зелёная заливка: присоединиться, принять, подтвердить безопасное действие.
+  /// Зелёная заливка: присоединиться, принять, подтвердить безопасное действие
   positive,
 }
 
-/// Базовый диалог приложения: красная hero-шапка + кремовое тело + действия.
+/// Базовый диалог приложения: красная hero-шапка + кремовое тело + действия
 class AppDialog extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -50,9 +49,9 @@ class AppDialog extends StatelessWidget {
   final bool isDark;
   final bool showClose;
   final Color? headerColor;
-  /// Ограничение ширины карточки; по умолчанию почти на всю ширину экрана с учётом inset.
+  /// Ограничение ширины карточки; по умолчанию почти на всю ширину экрана с учётом inset
   final double? maxWidth;
-  /// Ограничение высоты; по умолчанию 90% высоты экрана.
+  /// Ограничение высоты; по умолчанию 90% высоты экрана
   final double? maxHeight;
 
   const AppDialog({
@@ -69,7 +68,7 @@ class AppDialog extends StatelessWidget {
     this.maxHeight,
   });
 
-  /// Прокручиваемый диалог в стиле приложения (как старые диалоги персонажа).
+  /// Прокручиваемый диалог в стиле приложения (как старые диалоги персонажа)
   static Future<T?> show<T>(
     BuildContext context, {
     required String title,
@@ -110,7 +109,7 @@ class AppDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final dialogTheme = Theme.of(context).dialogTheme;
     final screenW = MediaQuery.sizeOf(context).width;
-    // `DialogThemeData.insetPadding` nullable — как у дефолтного Material-диалога.
+    // `DialogThemeData.insetPadding` nullable — как у дефолтного Material-диалога
     const fallbackInsets =
         EdgeInsets.symmetric(horizontal: 40, vertical: 24);
     final insetPadding = dialogTheme.insetPadding ?? fallbackInsets;
@@ -324,21 +323,3 @@ class AppInfoDialog extends StatelessWidget {
   }
 }
 
-/// Утилита для показа уведомлений с единым стилем (плашка под вырезом камеры).
-class AppSnackBar {
-  static void showSuccess(BuildContext context, String message) {
-    AppMessenger.showSuccess(context, message);
-  }
-
-  static void showError(BuildContext context, String message) {
-    AppMessenger.showError(context, message);
-  }
-
-  static void showInfo(BuildContext context, String message) {
-    AppMessenger.showInfo(context, message);
-  }
-
-  static void showWarning(BuildContext context, String message) {
-    AppMessenger.showWarning(context, message);
-  }
-}

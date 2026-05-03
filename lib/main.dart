@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'providers/auth_provider.dart';
+import 'providers/game_tab_entry_notifier.dart';
 import 'providers/character_provider.dart';
 import 'providers/friend_provider.dart';
 import 'providers/chat_inbox_provider.dart';
@@ -16,12 +19,20 @@ import 'app_navigator_key.dart';
 import 'features/auth/screens/welcome_screen.dart';
 import 'features/main/screens/home_screen.dart';
 import 'router/app_router.dart';
-import 'services/in_app_notifications/in_app_notifications_scheduler.dart';
 import 'services/presence_service.dart';
 import 'services/firebase_chat_auth_service.dart';
+import 'data/api/api_service.dart';
 
+import 'core/constants/app_strings.dart';
 import 'core/theme/app_styles.dart';
+import 'core/theme/app_accent_scope.dart';
 
+/// Главная функция приложения
+/// Инициализирует Firebase и SharedPreferences
+/// Создает экземпляр приложения с темой по умолчанию
+/// Создает провайдеры для работы с данными
+/// Возвращает приложение с темой по умолчанию
+/// [initialIsDark] - начальная тема приложения
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
@@ -32,9 +43,9 @@ Future<void> main() async {
   runApp(DndAssistantApp(initialIsDark: isDark));
 }
 
-/// Главное приложение для DnD Assistant.
+/// Главное приложение для DnD Assistant
 class DndAssistantApp extends StatelessWidget {
-  /// Инициализирует приложение с темой.
+  /// Инициализирует приложение с темой по умолчанию
   final bool initialIsDark;
   const DndAssistantApp({super.key, required this.initialIsDark});
 
@@ -46,7 +57,22 @@ class DndAssistantApp extends StatelessWidget {
           create: (_) => ThemeProvider(initialIsDark: initialIsDark),
         ),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, GameTabEntryNotifier>(
+          create: (_) => GameTabEntryNotifier(),
+          update: (_, auth, previous) {
+            final n = previous!;
+            n.onAuthUserChanged(auth.userId);
+            return n;
+          },
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, NotificationsProvider>(
+          create: (_) => NotificationsProvider(),
+          update: (_, auth, notifications) {
+            notifications ??= NotificationsProvider();
+            notifications.setUserId(auth.userId);
+            return notifications;
+          },
+        ),
         ChangeNotifierProxyProvider<AuthProvider, CharacterProvider>(
           create: (_) => CharacterProvider(),
           update: (_, auth, character) {
@@ -55,20 +81,34 @@ class DndAssistantApp extends StatelessWidget {
             return character;
           },
         ),
-        ChangeNotifierProvider(create: (_) => FriendProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, FriendProvider>(
+          create: (_) => FriendProvider(),
+          update: (_, auth, friends) {
+            friends ??= FriendProvider();
+            friends.setUserId(auth.userId);
+            return friends;
+          },
+        ),
         Provider<ChatInboxProvider>(
           create: (_) => ChatInboxProvider(),
           dispose: (_, inbox) => inbox.dispose(),
         ),
         ChangeNotifierProvider(create: (_) => ReferenceProvider()),
-        ChangeNotifierProvider(create: (_) => SessionProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, SessionProvider>(
+          create: (_) => SessionProvider(),
+          update: (_, auth, sessions) {
+            sessions ??= SessionProvider();
+            sessions.setUserId(auth.userId);
+            return sessions;
+          },
+        ),
       ],
       child: const _Root(),
     );
   }
 }
 
-/// Корневой виджет для DnD Assistant.
+/// Корневой виджет для DnD Assistant
 class _Root extends StatefulWidget {
   const _Root();
 
@@ -76,18 +116,21 @@ class _Root extends StatefulWidget {
   State<_Root> createState() => _RootState();
 }
 
+/// Состояние корневого виджета
 class _RootState extends State<_Root> with WidgetsBindingObserver {
   bool _hydrated = false;
-  bool _notificationsHydrated = false;
   bool _presenceStarted = false;
   bool _friendsAutoRefreshStarted = false;
   bool _firebaseChatStarted = false;
-  bool _inAppNotificationsKickoff = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ApiService.onAuthInvalidated = () async {
+      if (!mounted) return;
+      await context.read<AuthProvider>().discardLocalSession();
+    };
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _hydrated) return;
@@ -100,30 +143,22 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
         }
       });
     });
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _notificationsHydrated) return;
-      _notificationsHydrated = true;
-      final notifications =
-          Provider.of<NotificationsProvider>(context, listen: false);
-      notifications.hydrate();
-    });
   }
 
   @override
   void dispose() {
+    ApiService.onAuthInvalidated = null;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      final auth = Provider.of<AuthProvider>(context, listen: false);
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed && mounted) {
+      final auth = context.read<AuthProvider>();
       if (auth.isAuthed) {
-        InAppNotificationsScheduler.instance.schedule();
-        Provider.of<FriendProvider>(context, listen: false)
-            .ensureFresh(maxAge: Duration.zero);
+        unawaited(ApiService.refreshAccessSoonIfStale());
       }
     }
   }
@@ -153,7 +188,8 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
         try {
-          await FirebaseChatAuthService.instance.startIfNeeded();
+          await FirebaseChatAuthService.instance
+              .startIfNeeded(expectedUserId: auth.userId);
         } catch (_) {}
       });
     }
@@ -170,22 +206,17 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
       FirebaseChatAuthService.instance.stop();
     }
 
-    if (auth.isAuthed && !_inAppNotificationsKickoff) {
-      _inAppNotificationsKickoff = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        InAppNotificationsScheduler.instance.schedule();
-      });
-    }
-    if (!auth.isAuthed) {
-      _inAppNotificationsKickoff = false;
-    }
-
     return MaterialApp(
       navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       themeMode: themeProvider.isDark ? ThemeMode.dark : ThemeMode.light,
       theme: AppStyles.getTheme(false),
       darkTheme: AppStyles.getTheme(true),
+      builder: (context, child) {
+        return AppAccentScope(
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: _buildHome(auth),
       onGenerateRoute: AppRouter.generateRoute,
     );
@@ -195,6 +226,35 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
     if (auth.isLoading) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (!auth.isAuthed && auth.shouldRetrySessionLoad) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    auth.error ??
+                        AppStrings.noInternetConnection,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  TextButton(
+                    onPressed: () {
+                      auth.hydrate();
+                    },
+                    child: Text(AppStrings.retry),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
     }
 

@@ -2,13 +2,16 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_styles.dart';
 
-/// Виджет аватара пользователя или персонажа (base64 / data URL или сеть).
+/// Виджет аватара пользователя или персонажа (base64 / data URL или сеть)
 class AvatarWidget extends StatelessWidget {
   final String? avatarUrl;
   final String username;
   final double radius;
   final bool isMaster;
   final bool isDark;
+
+  /// Если нет изображения или оно не загрузилось — показать эту иконку вместо буквы из [username]
+  final IconData? placeholderIcon;
 
   const AvatarWidget({
     super.key,
@@ -17,12 +20,21 @@ class AvatarWidget extends StatelessWidget {
     this.radius = 20,
     this.isMaster = false,
     required this.isDark,
+    this.placeholderIcon,
   });
 
   Color get _mutedPrimary =>
       AppStyles.primaryAccent(isDark).withValues(alpha: isDark ? 0.25 : 0.15);
 
-  Widget _initialLetter(BuildContext context) {
+  Widget _fallbackContent(BuildContext context) {
+    final icon = placeholderIcon;
+    if (icon != null) {
+      return Icon(
+        icon,
+        size: radius * 1.05,
+        color: AppStyles.primaryAccent(isDark),
+      );
+    }
     return Text(
       username.isNotEmpty ? username[0].toUpperCase() : '?',
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -46,7 +58,7 @@ class AvatarWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final raw = avatarUrl?.trim();
     if (raw == null || raw.isEmpty) {
-      return _circleShell(child: _initialLetter(context));
+      return _circleShell(child: _fallbackContent(context));
     }
 
     final lower = raw.toLowerCase();
@@ -61,7 +73,8 @@ class AvatarWidget extends StatelessWidget {
               raw,
               fit: BoxFit.cover,
               gaplessPlayback: true,
-              errorBuilder: (_, __, ___) => Center(child: _initialLetter(context)),
+              errorBuilder: (_, __, ___) =>
+                  Center(child: _fallbackContent(context)),
               loadingBuilder: (context, child, loadingProgress) {
                 if (loadingProgress == null) return child;
                 return Center(
@@ -88,7 +101,7 @@ class AvatarWidget extends StatelessWidget {
         image: MemoryImage(base64Decode(base64Data)),
       );
     } catch (_) {
-      return _circleShell(child: _initialLetter(context));
+      return _circleShell(child: _fallbackContent(context));
     }
   }
 }

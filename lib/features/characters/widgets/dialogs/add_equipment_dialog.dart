@@ -11,12 +11,15 @@ import '../../../../core/widgets/app_dialog.dart';
 class AddEquipmentDialog {
   static Future<String?> show({
     required BuildContext context,
+    String? initialName,
+    String? title,
+    String? confirmLabel,
   }) async {
-    final nameCtl = TextEditingController();
+    final nameCtl = TextEditingController(text: initialName ?? '');
 
     final result = await AppDialog.show<String>(
       context,
-      title: AppStrings.addItem,
+      title: title ?? AppStrings.addItem,
       maxHeightFactor: 0.5,
       content: StatefulBuilder(
         builder: (ctx, setLocal) {
@@ -40,7 +43,7 @@ class AddEquipmentDialog {
         ),
         AppSpacing.w12,
         AppButton(
-          label: AppStrings.add,
+          label: confirmLabel ?? AppStrings.add,
           size: AppButtonSize.compact,
           onPressed: () {
             final name = nameCtl.text.trim();

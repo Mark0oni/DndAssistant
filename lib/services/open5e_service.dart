@@ -11,10 +11,15 @@ class Open5eService {
   static const String _baseUrl = 'https://api.open5e.com/v1';
   static const int _defaultLimit = 50;
 
+  /// Open5e иногда отвечает 403 без корректного User-Agent
+  static const Map<String, String> _headers = {
+    'User-Agent': 'DndAssistant/1.0 (Flutter; +https://open5e.com)',
+  };
+
   /// Выполняет запрос к API и возвращает один объект (без пагинации)
   Future<Map<String, dynamic>> _makeItemRequest(String endpoint) async {
     final uri = Uri.parse('$_baseUrl$endpoint');
-    final response = await http.get(uri);
+    final response = await http.get(uri, headers: _headers);
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body) as Map<String, dynamic>;
@@ -41,7 +46,7 @@ class Open5eService {
       },
     );
 
-    final response = await http.get(uri);
+    final response = await http.get(uri, headers: _headers);
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -59,7 +64,7 @@ class Open5eService {
     String url,
     ReferenceItem Function(Map<String, dynamic>) itemConverter,
   ) async {
-    final response = await http.get(Uri.parse(url));
+    final response = await http.get(Uri.parse(url), headers: _headers);
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -83,8 +88,9 @@ class Open5eService {
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
     if (level != null) queryParams['level_int'] = level.toString();
     if (school != null && school.isNotEmpty) queryParams['school'] = school;
-    if (dndClass != null && dndClass.isNotEmpty)
+    if (dndClass != null && dndClass.isNotEmpty) {
       queryParams['dnd_class__slug'] = dndClass.toLowerCase();
+    }
 
     if (url != null) {
       return loadPage(url, _spellToReferenceItem);
@@ -141,6 +147,7 @@ class Open5eService {
     String? search,
     String? challengeRating,
     String? type,
+    String? size,
     String? url,
   }) async {
     final queryParams = <String, dynamic>{};
@@ -149,6 +156,7 @@ class Open5eService {
       queryParams['challenge_rating'] = challengeRating;
     }
     if (type != null && type.isNotEmpty) queryParams['type'] = type;
+    if (size != null && size.isNotEmpty) queryParams['size'] = size;
 
     if (url != null) {
       return loadPage(url, _monsterToReferenceItem);
@@ -158,29 +166,129 @@ class Open5eService {
         _monsterToReferenceItem);
   }
 
+  Future<ReferenceItem?> getMonsterBySlug(String slug) async {
+    try {
+      final json = await _makeItemRequest('/monsters/$slug/');
+      return _monsterToReferenceItem(json);
+    } on NetworkException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
   ReferenceItem _monsterToReferenceItem(Map<String, dynamic> json) {
     final monster = Monster.fromJson(json);
+    final description = _monsterDescriptionFromJson(json, monster);
     return ReferenceItem(
       id: monster.slug,
       name: monster.name,
-      description: '${monster.size} ${monster.type}, ${monster.alignment}',
+      description: description,
       data: {
+        'slug': monster.slug,
         'size': monster.size,
         'type': monster.type,
+        'subtype': _stringValue(json['subtype']),
+        'group': _stringValue(json['group']),
         'alignment': monster.alignment,
         'armorClass': monster.armorClass,
+        'armorDesc': _stringValue(json['armor_desc']),
         'hitPoints': monster.hitPoints,
         'hitDice': monster.hitDice,
         'challengeRating': monster.challengeRating,
         'speed': monster.speed,
+        'senses': _stringValue(json['senses']),
+        'languages': _stringValue(json['languages']),
+        'damageVulnerabilities': _stringValue(json['damage_vulnerabilities']),
+        'damageResistances': _stringValue(json['damage_resistances']),
+        'damageImmunities': _stringValue(json['damage_immunities']),
+        'conditionImmunities': _stringValue(json['condition_immunities']),
+        'skills': _stringValue(json['skills']),
+        'savingThrows': _stringValue(json['saving_throws']),
+        'perception': _stringValue(json['perception']),
+        'challengeXp': _stringValue(json['challenge_rating_xp']),
+        'desc': _open5eDescToPlainText(json['desc']) ?? '',
+        'legendaryDesc': _stringValue(json['legendary_desc']),
+        'spellList': _stringValue(json['spell_list']),
+        'environments': _stringListValue(json['environments']),
         'strength': monster.strength,
         'dexterity': monster.dexterity,
         'constitution': monster.constitution,
         'intelligence': monster.intelligence,
         'wisdom': monster.wisdom,
         'charisma': monster.charisma,
+        'actions': _stringListValue(json['actions']),
+        'bonusActions': _stringListValue(json['bonus_actions']),
+        'reactions': _stringListValue(json['reactions']),
+        'specialAbilities': _stringListValue(json['special_abilities']),
+        'legendaryActions': _stringListValue(json['legendary_actions']),
+        'documentTitle': _stringValue(json['document__title']),
+        'documentUrl': _stringValue(json['document__url']),
       },
     );
+  }
+
+  String _monsterDescriptionFromJson(
+    Map<String, dynamic> json,
+    Monster monster,
+  ) {
+    final fromDesc = _open5eDescToPlainText(json['desc']);
+    if (fromDesc != null && fromDesc.trim().isNotEmpty) return fromDesc;
+    final specials = json['special_abilities'];
+    if (specials is List && specials.isNotEmpty) {
+      final first = specials.first;
+      if (first is Map<String, dynamic>) {
+        final t = _open5eDescToPlainText(first['desc']);
+        if (t != null && t.trim().isNotEmpty) return t;
+      }
+    }
+    return '${monster.size} ${monster.type}, ${monster.alignment}'.trim();
+  }
+
+  String _stringValue(dynamic raw) =>
+      raw == null ? '' : raw.toString().trim();
+
+  List<String> _stringListValue(dynamic raw) {
+    if (raw is List) {
+      return raw.map((e) => e.toString()).toList(growable: false);
+    }
+    return const [];
+  }
+
+  /// Тело описания секции правил (/sections/{slug}/)
+  Future<String?> getSectionDescriptionBySlug(String slug) async {
+    try {
+      final json = await _makeItemRequest('/sections/$slug/');
+      return _open5eDescToPlainText(json['desc']);
+    } on NetworkException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// Описание класса (/classes/{slug}/)
+  Future<String?> getClassDescriptionBySlug(String slug) async {
+    try {
+      final json = await _makeItemRequest('/classes/$slug/');
+      return _open5eDescToPlainText(json['desc']);
+    } on NetworkException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// Декодирует поле Open5e `desc` (строка или список абзацев)
+  String? _open5eDescToPlainText(dynamic desc) {
+    if (desc == null) return null;
+    if (desc is String) {
+      final t = desc.trim();
+      return t.isEmpty ? null : desc;
+    }
+    if (desc is List && desc.isNotEmpty) {
+      final joined =
+          desc.map((e) => e.toString().trim()).where((s) => s.isNotEmpty).join('\n\n');
+      return joined.isEmpty ? null : joined;
+    }
+    return null;
   }
 
   // === СНАРЯЖЕНИЕ ===
@@ -269,6 +377,16 @@ class Open5eService {
         _featToReferenceItem);
   }
 
+  Future<ReferenceItem?> getFeatBySlug(String slug) async {
+    try {
+      final json = await _makeItemRequest('/feats/$slug/');
+      return _featToReferenceItem(json);
+    } on NetworkException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
   ReferenceItem _featToReferenceItem(Map<String, dynamic> json) {
     String description = '';
     if (json['desc'] != null) {
@@ -305,6 +423,16 @@ class Open5eService {
 
     return _makeRequest('/conditions/',
         queryParams.isEmpty ? null : queryParams, _conditionToReferenceItem);
+  }
+
+  Future<ReferenceItem?> getConditionBySlug(String slug) async {
+    try {
+      final json = await _makeItemRequest('/conditions/$slug/');
+      return _conditionToReferenceItem(json);
+    } on NetworkException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
   }
 
   ReferenceItem _conditionToReferenceItem(Map<String, dynamic> json) {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Токены типографики (декоративные тени у текста по умолчанию выключены).
+/// Токены типографики (декоративные тени у текста по умолчанию выключены)
 class AppTypography {
   AppTypography._();
 
@@ -12,7 +12,7 @@ class AppTypography {
         color: isDark ? AppColors.text(isDark) : AppColors.primaryAccent(false),
       );
 
-  /// Заголовки экранов и секций: в тёмной теме максимальная читаемость без «красного полотна».
+  /// Заголовки экранов и секций: в тёмной теме максимальная читаемость без «красного полотна»
   static TextStyle titleMedium(bool isDark) => TextStyle(
         fontSize: 24,
         fontWeight: FontWeight.w800,

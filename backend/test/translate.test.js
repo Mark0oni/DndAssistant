@@ -1,3 +1,10 @@
+#!/usr/bin/env node
+/* eslint-disable no-console */
+
+/**
+ * Тесты сервиса перевода текста. 
+ */
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

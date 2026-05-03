@@ -1,4 +1,4 @@
-/// Модель монстра.
+/// Модель монстра
 class Monster {
   final String slug;
   final String name;

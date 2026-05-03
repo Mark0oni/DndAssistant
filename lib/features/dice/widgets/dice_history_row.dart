@@ -27,14 +27,9 @@ class DiceHistoryRow extends StatelessWidget {
       padding: AppSpacing.padBottom12,
       child: Container(
         padding: AppSpacing.dropdownFieldContent,
-        decoration: BoxDecoration(
-          color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
+        decoration: AppStyles.nestedTileDecoration(
+          isDark,
           borderRadius: AppRadii.mediumRadius,
-          border: Border.all(
-            color: (isDark ? Colors.white : Colors.black).withOpacity(0.18),
-            width: 1,
-          ),
-          
         ),
         child: Row(
           children: [
@@ -84,10 +79,10 @@ class DiceHistoryRow extends StatelessWidget {
             Container(
               padding: AppSpacing.horizontalSmall,
               decoration: BoxDecoration(
-                color: AppStyles.success.withOpacity(isDark ? 0.18 : 0.12),
+                color: AppStyles.success(isDark).withOpacity(isDark ? 0.18 : 0.12),
                 borderRadius: AppRadii.pillRadius,
                 border: Border.all(
-                  color: AppStyles.success.withOpacity(0.3),
+                  color: AppStyles.success(isDark).withOpacity(0.3),
                   width: 1,
                 ),
               ),
@@ -95,7 +90,7 @@ class DiceHistoryRow extends StatelessWidget {
                 '${entry.total}',
                 style: textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w900,
-                  color: AppStyles.success,
+                  color: AppStyles.success(isDark),
                 ),
               ),
             ),
@@ -132,7 +127,7 @@ class DiceHistoryRow extends StatelessWidget {
 
     final modStr = modifier > 0 ? '+$modifier' : '$modifier';
     final modColor = modifier > 0
-        ? AppStyles.success.withOpacity(0.8)
+        ? AppStyles.success(isDark).withOpacity(0.8)
         : AppStyles.gameHighlightRed(isDark).withOpacity(0.8);
 
     final rollsText = rolls.length == 1

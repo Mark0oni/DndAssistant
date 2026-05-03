@@ -12,7 +12,7 @@ import '../../../domain/models/character/character_model.dart';
 import 'character_detail_tile.dart';
 
 /// Карточка со списком персонажей: та же композиция, что у блока «Друзья» —
-/// один внешний [AppSurface], строки внутри на всю ширину.
+/// один внешний [AppSurface], строки внутри на всю ширину
 class CharactersDetailCard extends StatelessWidget {
   final bool isDark;
   final VoidCallback? onAddCharacter;
@@ -25,6 +25,7 @@ class CharactersDetailCard extends StatelessWidget {
 
   Widget _headerRow(BuildContext context, int favoriteCount) {
     final gray = AppStyles.textSecondary(isDark);
+    final textTheme = Theme.of(context).textTheme;
     return Row(
       children: [
         Container(
@@ -45,10 +46,8 @@ class CharactersDetailCard extends StatelessWidget {
         Expanded(
           child: Text(
             AppStrings.characters,
-            style: AppStyles.titleMedium(isDark).copyWith(
-              fontSize: 17,
+            style: textTheme.bodyLarge?.copyWith(
               fontWeight: FontWeight.w600,
-              height: 1.25,
               color: AppStyles.text(isDark),
             ),
           ),
@@ -71,7 +70,8 @@ class CharactersDetailCard extends StatelessWidget {
                 Icon(
                   Icons.star_rounded,
                   size: 17,
-                  color: favoriteCount > 0 ? AppStyles.gold : gray,
+                  color:
+                      favoriteCount > 0 ? AppStyles.gold(isDark) : gray,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -141,7 +141,6 @@ class CharactersDetailCard extends StatelessWidget {
               EmptyState(
                 icon: Icons.person_off,
                 title: AppStrings.noCharacters,
-                subtitle: null,
                 isDark: isDark,
                 padding: EdgeInsets.zero,
               ),
@@ -168,6 +167,7 @@ class CharactersDetailCard extends StatelessWidget {
                   child: CharacterDetailTile(
                     character: char,
                     isDark: isDark,
+                    profileCompact: true,
                   ),
                 );
               }),

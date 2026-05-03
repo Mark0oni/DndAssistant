@@ -23,88 +23,46 @@ class DiceResultPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final textColor = AppStyles.text(isDark);
     final secondary = AppStyles.textSecondary(isDark);
 
     final has = total != null;
     final diceSum = rolls.fold<int>(0, (sum, v) => sum + v);
 
     return Container(
-      padding: AppStyles.paddingLarge,
-      decoration: BoxDecoration(
-        borderRadius: AppStyles.borderRadiusLargeValue,
-        color: AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.18 : 0.12),
-        border: Border.all(
-          color: AppStyles.primaryAccent(isDark).withOpacity(0.4),
-          width: 2,
-        ),
-        
+      padding: AppSpacing.dropdownFieldContent,
+      decoration: AppStyles.nestedTileDecoration(
+        isDark,
+        borderRadius: AppRadii.mediumRadius,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppStyles.sectionLeadIconBackground(isDark),
+              borderRadius: AppRadii.pillRadius,
+              border: Border.all(
+                color: AppStyles.sectionLeadIconBorder(isDark),
+                width: 1.5,
+              ),
+            ),
+            child: Icon(Icons.casino, color: AppStyles.sectionLeadIconTint(isDark), size: 22),
+          ),
+          AppSpacing.w12,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   diceLabel,
-                  style: textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: secondary,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppStyles.text(isDark),
                   ),
                 ),
-                AppSpacing.gap12,
-                if (has)
-                  Container(
-                    padding: AppSpacing.symmetricH16V16,
-                    decoration: BoxDecoration(
-                      color: AppStyles.card(isDark),
-                      borderRadius: AppStyles.borderRadiusMediumValue,
-                      border: Border.all(
-                        color: AppStyles.primaryAccent(isDark).withOpacity(0.4),
-                        width: 2,
-                      ),
-                      
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            'Итого: ',
-                            style: textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: textColor,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          Text(
-                            '$total',
-                            style: textTheme.displaySmall?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              color: AppStyles.primaryAccent(isDark),
-                              height: 1.0,
-                              letterSpacing: -1,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  Text(
-                    'Готов к броску',
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppStyles.primaryAccent(isDark).withOpacity(0.7),
-                    ),
-                  ),
-                AppSpacing.gap10,
+                AppSpacing.gap4,
                 if (has)
                   _buildBreakdown(
                     diceSum,
@@ -112,53 +70,39 @@ class DiceResultPanel extends StatelessWidget {
                     rolls,
                     textTheme,
                     secondary,
-                    textColor,
                     isDark,
                   )
                 else
                   Text(
-                    'Выбери куб, количество и модификатор.',
+                    '—',
                     style: textTheme.bodySmall?.copyWith(color: secondary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
               ],
             ),
           ),
-          AppSpacing.w12,
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: ((has && rolls.contains(20) && diceLabel.contains('d20'))
-                      ? AppStyles.success
-                      : (has && rolls.contains(1) && diceLabel.contains('d20'))
-                          ? AppStyles.gameHighlightRed(isDark)
-                          : AppStyles.primaryAccent(isDark))
-                  .withOpacity(isDark ? 0.18 : 0.12),
-              borderRadius: AppRadii.pillRadius,
-              border: Border.all(
-                color: (has && rolls.contains(20) && diceLabel.contains('d20'))
-                    ? AppStyles.success.withOpacity(0.5)
-                    : (has && rolls.contains(1) && diceLabel.contains('d20'))
-                        ? AppStyles.gameHighlightRed(isDark).withOpacity(0.5)
-                        : AppStyles.primaryAccent(isDark).withOpacity(0.5),
-                width: 2,
+          if (has) ...[
+            AppSpacing.w12,
+            Container(
+              padding: AppSpacing.horizontalSmall,
+              decoration: BoxDecoration(
+                color: AppStyles.success(isDark).withOpacity(isDark ? 0.18 : 0.12),
+                borderRadius: AppRadii.pillRadius,
+                border: Border.all(
+                  color: AppStyles.success(isDark).withOpacity(0.3),
+                  width: 1,
+                ),
               ),
-              
+              child: Text(
+                '$total',
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: AppStyles.success(isDark),
+                ),
+              ),
             ),
-            child: Icon(
-              has && rolls.contains(20) && diceLabel.contains('d20')
-                  ? Icons.whatshot
-                  : (has && rolls.contains(1) && diceLabel.contains('d20'))
-                      ? Icons.error_outline
-                      : Icons.bolt,
-              color: (has && rolls.contains(20) && diceLabel.contains('d20'))
-                  ? AppStyles.success
-                  : (has && rolls.contains(1) && diceLabel.contains('d20'))
-                      ? AppStyles.gameHighlightRed(isDark)
-                      : AppStyles.primaryAccent(isDark),
-              size: 28,
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -170,21 +114,28 @@ class DiceResultPanel extends StatelessWidget {
     List<int> rolls,
     TextTheme textTheme,
     Color secondary,
-    Color textColor,
     bool isDark,
   ) {
     if (modifier == 0) {
+      if (rolls.length == 1) {
+        return Text(
+          '${rolls.first}',
+          style: textTheme.bodySmall?.copyWith(color: secondary),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
+      }
       return Text(
-        rolls.length == 1
-            ? 'Выпало: ${rolls.first}'
-            : 'Выпало: ${rolls.join(', ')} (${diceSum})',
+        '${rolls.join(', ')} = $diceSum',
         style: textTheme.bodySmall?.copyWith(color: secondary),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       );
     }
 
     final modStr = modifier > 0 ? '+$modifier' : '$modifier';
     final modColor = modifier > 0
-        ? AppStyles.success.withOpacity(0.8)
+        ? AppStyles.success(isDark).withOpacity(0.8)
         : AppStyles.gameHighlightRed(isDark).withOpacity(0.8);
 
     return Row(

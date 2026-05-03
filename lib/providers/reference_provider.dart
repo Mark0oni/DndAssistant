@@ -2,6 +2,7 @@ import 'dart:async';
 import '../domain/models/reference/reference_category_model.dart';
 import '../domain/models/reference/reference_favorite_model.dart';
 import '../domain/models/reference/reference_item_model.dart';
+import '../domain/reference/reference_list_sort_mode.dart';
 import '../data/repositories/reference_favorites_repository.dart';
 import '../data/repositories/reference_repository.dart';
 import '../core/base_provider.dart';
@@ -18,6 +19,7 @@ class ReferenceProvider extends BaseProvider {
   String? _currentCategoryId;
   String _searchQuery = '';
   Map<String, dynamic> _filters = {};
+  ReferenceListSortMode _sortMode = ReferenceListSortMode.defaultOrder;
 
   String? _nextUrl;
   String? _previousUrl;
@@ -55,7 +57,10 @@ class ReferenceProvider extends BaseProvider {
   bool get isPaginating => _isPaginating;
   DateTime? get lastCategoryItemsFetchedAt => _lastCategoryItemsFetchedAt;
 
-  String _favoriteKey(String categoryId, String itemId) => '$categoryId::$itemId';
+  ReferenceListSortMode get sortMode => _sortMode;
+
+  String _favoriteKey(String categoryId, String itemId) =>
+      '$categoryId::$itemId';
 
   /// Проверяет, добавлен ли элемент в избранное
   bool isFavorite(String categoryId, String itemId) {
@@ -95,6 +100,7 @@ class ReferenceProvider extends BaseProvider {
     if (categoryChanged) {
       _filters = {};
       _searchQuery = '';
+      _sortMode = ReferenceListSortMode.defaultOrder;
       _currentItems = [];
       _nextUrl = null;
       _previousUrl = null;
@@ -108,7 +114,7 @@ class ReferenceProvider extends BaseProvider {
       _previousUrl = null;
     }
 
-    // Особая категория: "Избранное"
+    // Особая категория справочника: избранное
     if (categoryId == ReferenceConstants.categoryFavorites) {
       await executeWithLoading(() async {
         await _refreshFavoriteKeys();
@@ -117,7 +123,8 @@ class ReferenceProvider extends BaseProvider {
             ? search
             : (search ?? (_searchQuery.isEmpty ? null : _searchQuery));
 
-        final favorites = await _favoritesRepository.getAll(search: activeSearch);
+        final favorites =
+            await _favoritesRepository.getAll(search: activeSearch);
 
         _currentItems = favorites
             .map(
@@ -136,6 +143,7 @@ class ReferenceProvider extends BaseProvider {
         _nextUrl = null;
         _previousUrl = null;
         _totalCount = _currentItems.length;
+        _applyListSort();
       });
       return;
     }
@@ -167,14 +175,63 @@ class ReferenceProvider extends BaseProvider {
       _previousUrl = response.previous;
       _totalCount = response.count;
       _lastCategoryItemsFetchedAt = DateTime.now();
+      _applyListSort();
       notifyListeners();
     });
     _setLoadPhase(initial: wasInitial, loading: false);
   }
 
+  /// Клиентская сортировка поверх выдачи репозитория
+  void _applyListSort() {
+    switch (_sortMode) {
+      case ReferenceListSortMode.defaultOrder:
+        return;
+      case ReferenceListSortMode.nameAsc:
+        _currentItems.sort((a, b) => a.name.compareTo(b.name));
+        return;
+      case ReferenceListSortMode.spellLevelAsc:
+        if (_currentCategoryId == ReferenceConstants.categorySpells) {
+          _currentItems.sort((a, b) {
+            final la = a.getInt('level') ?? 0;
+            final lb = b.getInt('level') ?? 0;
+            final c = la.compareTo(lb);
+            if (c != 0) return c;
+            return a.name.compareTo(b.name);
+          });
+        }
+        return;
+      case ReferenceListSortMode.beginnerLearningOrder:
+        if (_currentCategoryId == ReferenceConstants.categoryBeginnerRules) {
+          _currentItems.sort((a, b) {
+            final oa = a.getInt('learningOrder') ?? 9999;
+            final ob = b.getInt('learningOrder') ?? 9999;
+            final c = oa.compareTo(ob);
+            if (c != 0) return c;
+            return a.name.compareTo(b.name);
+          });
+        }
+        return;
+    }
+  }
+
+  /// Устанавливает режим сортировки и пересортировывает текущий список без повторной загрузки
+  void setSortMode(ReferenceListSortMode mode) {
+    if (_sortMode == mode) return;
+    _sortMode = mode;
+    // Перезагрузка в исходный порядок невозможна без refetch — defaultOrder = текущий порядок в памяти
+    if (mode == ReferenceListSortMode.defaultOrder) {
+      if (_currentCategoryId != null) {
+        unawaited(loadCategoryItems(categoryId: _currentCategoryId!));
+      }
+      return;
+    }
+    _applyListSort();
+    notifyListeners();
+  }
+
   /// Поиск с debounce
   void searchItems(String query) {
-    _searchQuery = query;
+    _searchQuery = query.trim();
 
     _searchDebounceTimer?.cancel();
 
@@ -238,6 +295,7 @@ class ReferenceProvider extends BaseProvider {
       _previousUrl = response.previous;
       _totalCount = response.count;
       _lastCategoryItemsFetchedAt = DateTime.now();
+      _applyListSort();
       notifyListeners();
     });
     _setPaginating(false);
@@ -263,6 +321,7 @@ class ReferenceProvider extends BaseProvider {
       _previousUrl = response.previous;
       _totalCount = response.count;
       _lastCategoryItemsFetchedAt = DateTime.now();
+      _applyListSort();
       notifyListeners();
     });
     _setPaginating(false);
@@ -284,13 +343,31 @@ class ReferenceProvider extends BaseProvider {
         );
 
         if (item != null) {
-          // Обновляем в списке только если мы реально на экране этой категории
-          if (_currentCategoryId == categoryId) {
-            final index = _currentItems.indexWhere((i) => i.id == itemId);
-            if (index != -1) {
-              _currentItems[index] = item;
-              notifyListeners();
+          // Обновляем элемент в текущем списке (категория или избранное с той же карточкой)
+          final index = _currentItems.indexWhere((i) {
+            if (i.id != itemId) return false;
+            if (_currentCategoryId == categoryId) return true;
+            final favCat = i.data['__categoryId']?.toString();
+            return favCat == categoryId;
+          });
+          if (index != -1) {
+            final previous = _currentItems[index];
+            final mergedData = Map<String, dynamic>.from(item.data);
+            final favCat = previous.data['__categoryId']?.toString();
+            if (favCat != null) {
+              mergedData['__categoryId'] = favCat;
             }
+            final addedAt = previous.data['__addedAt'];
+            if (addedAt != null) {
+              mergedData['__addedAt'] = addedAt;
+            }
+            _currentItems[index] = ReferenceItem(
+              id: item.id,
+              name: item.name,
+              description: item.description,
+              data: mergedData,
+            );
+            notifyListeners();
           }
         }
 
@@ -314,7 +391,8 @@ class ReferenceProvider extends BaseProvider {
       final exists = _favoriteKeys.contains(key);
 
       if (exists) {
-        await _favoritesRepository.remove(categoryId: categoryId, itemId: item.id);
+        await _favoritesRepository.remove(
+            categoryId: categoryId, itemId: item.id);
         _favoriteKeys.remove(key);
       } else {
         final fav = ReferenceFavorite(
@@ -328,7 +406,7 @@ class ReferenceProvider extends BaseProvider {
         _favoriteKeys.add(key);
       }
 
-      // Если сейчас открыт список "Избранное" — обновим его сразу
+      // Если сейчас открыт список избранного справочника, сразу обновляем его
       if (_currentCategoryId == ReferenceConstants.categoryFavorites) {
         await loadCategoryItems(
           categoryId: ReferenceConstants.categoryFavorites,
@@ -348,6 +426,7 @@ class ReferenceProvider extends BaseProvider {
     _currentCategoryId = null;
     _searchQuery = '';
     _filters = {};
+    _sortMode = ReferenceListSortMode.defaultOrder;
     _nextUrl = null;
     _previousUrl = null;
     _totalCount = 0;

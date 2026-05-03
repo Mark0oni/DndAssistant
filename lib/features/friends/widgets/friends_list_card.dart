@@ -33,7 +33,7 @@ class _FriendsListCardState extends State<FriendsListCard> {
   bool _onlineOnly = false;
   String _lastInboxSyncKey = '';
 
-  /// Сегменты в цветах приложения (primary / пергаментные нейтрали).
+  /// Сегменты в цветах приложения (primary / пергаментные нейтрали)
   ButtonStyle _filterSegmentStyle(bool isDark) {
     return ButtonStyle(
       visualDensity: VisualDensity.compact,
@@ -72,6 +72,7 @@ class _FriendsListCardState extends State<FriendsListCard> {
     required BuildContext context,
     required int count,
   }) {
+    final textTheme = Theme.of(context).textTheme;
     final gray = AppStyles.textSecondary(widget.isDark);
     return Row(
       children: [
@@ -93,8 +94,7 @@ class _FriendsListCardState extends State<FriendsListCard> {
         Expanded(
           child: Text(
             AppStrings.friends,
-            style: AppStyles.titleMedium(widget.isDark).copyWith(
-              fontSize: 17,
+            style: textTheme.bodyLarge?.copyWith(
               fontWeight: FontWeight.w600,
               height: 1.25,
               color: AppStyles.text(widget.isDark),
@@ -189,7 +189,6 @@ class _FriendsListCardState extends State<FriendsListCard> {
               EmptyState(
                 icon: Icons.people_outline,
                 title: AppStrings.noFriends,
-                subtitle: null,
                 isDark: isDark,
                 padding: EdgeInsets.zero,
               ),
@@ -212,17 +211,18 @@ class _FriendsListCardState extends State<FriendsListCard> {
                 Container(
                   padding: AppSpacing.symmetricH12V8,
                   decoration: BoxDecoration(
-                    color: AppStyles.warning.withOpacity(isDark ? 0.18 : 0.1),
+                    color: AppStyles.warning(isDark)
+                        .withValues(alpha: isDark ? 0.18 : 0.1),
                     borderRadius: AppRadii.smallRadius,
                     border: Border.all(
-                      color: AppStyles.warning.withOpacity(0.35),
+                      color: AppStyles.warning(isDark).withValues(alpha: 0.35),
                       width: 1,
                     ),
                   ),
                   child: Text(
                     AppStrings.partialDataWarning,
                     style: AppStyles.bodySmall(isDark).copyWith(
-                      color: AppStyles.warning,
+                      color: AppStyles.warning(isDark),
                       fontWeight: FontWeight.w700,
                     ),
                   ),

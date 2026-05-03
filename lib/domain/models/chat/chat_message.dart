@@ -2,14 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'chat_sender_badge.dart';
 
-/// Тип сообщения в чате.
+/// Тип сообщения в чате
 enum ChatMessageKind {
   text,
   dice,
   characterSheet,
   system;
 
-  /// Преобразует строку в тип сообщения.
+  /// Преобразует строку в тип сообщения
   static ChatMessageKind fromString(String v) {
     switch (v) {
       case 'text':
@@ -24,7 +24,7 @@ enum ChatMessageKind {
     return ChatMessageKind.text;
   }
 
-  /// Преобразует тип сообщения в строку.
+  /// Преобразует тип сообщения в строку
   String get wire {
     switch (this) {
       case ChatMessageKind.text:
@@ -39,10 +39,10 @@ enum ChatMessageKind {
   }
 }
 
-/// Статус локального сообщения.
+/// Статус локального сообщения
 enum ChatLocalStatus { sending, sent, failed }
 
-/// Сообщение в чате.
+/// Сообщение в чате
 
 class ChatMessage {
   final String id;
@@ -60,7 +60,7 @@ class ChatMessage {
   final DateTime createdAt;
   final List<int> readByUserIds;
 
-  /// Не сохраняется; для оптимистичного UI.
+  /// Не сохраняется; для оптимистичного UI
   final ChatLocalStatus? localStatus;
 
   const ChatMessage({

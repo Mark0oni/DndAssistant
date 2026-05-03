@@ -46,7 +46,9 @@ class ExpandableSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       DefaultTextStyle.merge(
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
                         child: title,
                       ),
                       if (subtitle != null) ...[

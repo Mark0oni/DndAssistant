@@ -56,17 +56,7 @@ class CharacterSkillsTab extends StatelessWidget {
                   borderRadius: AppRadii.smallRadius,
                   child: Container(
                     padding: AppSpacing.dropdownFieldContent,
-                    decoration: BoxDecoration(
-                      color: (isDark ? Colors.white : Colors.black)
-                          .withOpacity(0.08),
-                      borderRadius: AppRadii.smallRadius,
-                      border: Border.all(
-                        color: (isDark ? Colors.white : Colors.black)
-                            .withOpacity(0.18),
-                        width: 1,
-                      ),
-                      
-                    ),
+                    decoration: AppStyles.nestedTileDecoration(isDark),
                     child: Row(
                       children: [
                         Expanded(
@@ -97,13 +87,13 @@ class CharacterSkillsTab extends StatelessWidget {
                               padding: AppSpacing.symmetricH10V6,
                               decoration: BoxDecoration(
                                 color: (bonus >= 0
-                                        ? AppStyles.success
+                                        ? AppStyles.success(isDark)
                                         : AppStyles.gameHighlightRed(isDark))
                                     .withOpacity(0.18),
                                 borderRadius: AppRadii.smallRadius,
                                 border: Border.all(
                                   color: bonus >= 0
-                                      ? AppStyles.success.withOpacity(0.3)
+                                      ? AppStyles.success(isDark).withOpacity(0.3)
                                       : AppStyles.gameHighlightRed(isDark)
                                           .withOpacity(0.3),
                                   width: 1,
@@ -114,7 +104,7 @@ class CharacterSkillsTab extends StatelessWidget {
                                 style: textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w900,
                                   color: bonus >= 0
-                                      ? AppStyles.success
+                                      ? AppStyles.success(isDark)
                                       : AppStyles.gameHighlightRed(isDark),
                                 ),
                               ),
@@ -124,16 +114,18 @@ class CharacterSkillsTab extends StatelessWidget {
                               Container(
                                 padding: AppSpacing.inkIconInsetMedium,
                                 decoration: BoxDecoration(
-                                  color: AppStyles.gold.withOpacity(0.18),
+                                  color:
+                                      AppStyles.gold(isDark).withValues(alpha: 0.18),
                                   borderRadius: AppRadii.smallRadius,
                                   border: Border.all(
-                                    color: AppStyles.gold.withOpacity(0.4),
+                                    color:
+                                        AppStyles.gold(isDark).withValues(alpha: 0.4),
                                     width: 1,
                                   ),
                                 ),
                                 child: Icon(
                                   Icons.star,
-                                  color: AppStyles.gold,
+                                  color: AppStyles.gold(isDark),
                                   size: 18,
                                 ),
                               ),
@@ -141,16 +133,16 @@ class CharacterSkillsTab extends StatelessWidget {
                               Container(
                                 padding: AppSpacing.inkIconInsetMedium,
                                 decoration: BoxDecoration(
-                                  color: AppStyles.success.withOpacity(0.18),
+                                  color: AppStyles.success(isDark).withOpacity(0.18),
                                   borderRadius: AppRadii.smallRadius,
                                   border: Border.all(
-                                    color: AppStyles.success.withOpacity(0.4),
+                                    color: AppStyles.success(isDark).withOpacity(0.4),
                                     width: 1,
                                   ),
                                 ),
                                 child: Icon(
                                   Icons.check_circle,
-                                  color: AppStyles.success,
+                                  color: AppStyles.success(isDark),
                                   size: 18,
                                 ),
                               ),

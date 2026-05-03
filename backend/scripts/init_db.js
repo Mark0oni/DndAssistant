@@ -1,3 +1,10 @@
+#!/usr/bin/env node
+/* eslint-disable no-console */
+
+/**
+ * Инициализирует базу данных с помощью скрипта init.sql.
+ */
+
 const fs = require('fs');
 const path = require('path');
 

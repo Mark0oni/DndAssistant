@@ -4,7 +4,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_styles.dart';
 
-/// Однострочный ряд настроек: иконка в рамке + заголовок + chevron (как в Telegram).
+/// Однострочный ряд настроек: иконка в рамке + заголовок + chevron (как в Telegram)
 class SettingsChevronActionRow extends StatelessWidget {
   final bool isDark;
   final IconData icon;
@@ -29,6 +29,7 @@ class SettingsChevronActionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveChevron = chevronColor ??
         AppStyles.textSecondary(isDark).withOpacity(0.7);
+    final textTheme = Theme.of(context).textTheme;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -53,8 +54,7 @@ class SettingsChevronActionRow extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: AppStyles.body(isDark).copyWith(
-              fontSize: 16,
+            style: textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
               color: titleColor,
             ),

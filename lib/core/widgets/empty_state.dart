@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_accent_scope.dart';
 import '../theme/app_styles.dart';
 import 'fantasy_decorations.dart';
 
@@ -6,8 +7,8 @@ import 'fantasy_decorations.dart';
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final Color? iconColor;
-  /// Акцент для плашки с иконкой, заголовка и боковых орнаментов.
-  /// Если null — используется [AppStyles.primaryAccent].
+  /// Акцент для плашки с иконкой, заголовка и боковых орнаментов
+  /// Если null — используется [AppStyles.primaryAccent]
   final Color? accentColor;
   final String title;
   final String? subtitle;
@@ -29,7 +30,8 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = accentColor ?? AppStyles.primaryAccent(isDark);
+    final accent = accentColor ?? AppAccentScope.resolve(context, isDark);
+    final textTheme = Theme.of(context).textTheme;
     return Center(
       child: Padding(
         padding: padding ?? const EdgeInsets.all(24),
@@ -46,7 +48,7 @@ class EmptyState extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: accent.withOpacity(isDark ? 0.20 : 0.14),
+                    color: accent.withValues(alpha: isDark ? 0.20 : 0.14),
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(20),
                       topRight: Radius.circular(20),
@@ -58,7 +60,7 @@ class EmptyState extends StatelessWidget {
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
-                          color: accent.withOpacity(0.3),
+                          color: accent.withValues(alpha: 0.3),
                           width: 1.5,
                         ),
                       ),
@@ -80,15 +82,14 @@ class EmptyState extends StatelessWidget {
                   CustomPaint(
                     size: const Size(20, 30),
                     painter: OrnamentPainter(
-                      color: accent.withOpacity(0.4),
+                      color: accent.withValues(alpha: 0.4),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       title,
-                      style: AppStyles.titleMedium(isDark).copyWith(
-                        fontSize: 22,
+                      style: textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w900,
                         color: accent,
                       ),
@@ -100,7 +101,7 @@ class EmptyState extends StatelessWidget {
                   CustomPaint(
                     size: const Size(20, 30),
                     painter: OrnamentPainter(
-                      color: accent.withOpacity(0.4),
+                      color: accent.withValues(alpha: 0.4),
                     ),
                   ),
                 ],
@@ -111,13 +112,15 @@ class EmptyState extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
                     subtitle!,
-                    style: AppStyles.bodySmall(isDark).copyWith(
-                      fontSize: 15,
+                    style: textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppStyles.textSecondary(isDark),
+                      height: 1.35,
                     ),
                     textAlign: TextAlign.center,
                     softWrap: true,
+                    maxLines: 5,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],

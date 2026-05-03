@@ -1,4 +1,4 @@
-/// Бейдж отправителя сообщения.
+/// Бейдж отправителя сообщения
 class ChatSenderBadge {
   final String? roleLabel;
   final int? level;

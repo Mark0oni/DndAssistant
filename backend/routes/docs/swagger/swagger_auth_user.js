@@ -1,6 +1,6 @@
 /**
- * Фрагменты OpenAPI для swagger-jsdoc (модуль auth и профиль пользователя).
- * В runtime не импортировать.
+ * Фрагменты OpenAPI для swagger-jsdoc (модуль auth и профиль пользователя)
+ * В runtime не импортировать
  */
 
   /**
@@ -405,88 +405,6 @@
    *                 message:
    *                   type: string
    *                   example: "Успешный выход"
-   */
-
-  /**
-   * @swagger
-   * /api/logout-all:
-   *   post:
-   *     summary: Выход со всех устройств
-   *     description: Ревокает все refresh-сессии пользователя.
-   *     tags: [Auth]
-   *     security:
-   *       - bearerAuth: []
-   *     responses:
-   *       200:
-   *         description: Успешный выход
-   *         content:
-   *           application/json:
-   *             schema:
-   *               type: object
-   *               properties:
-   *                 message:
-   *                   type: string
-   *                   example: "Успешный выход со всех устройств"
-   *       401:
-   *         description: Токен не предоставлен
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/Error'
-   *       403:
-   *         description: Неверный токен
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/Error'
-   */
-
-  /**
-   * @swagger
-   * /api/auth-sessions:
-   *   get:
-   *     summary: Список активных устройств (refresh-сессий)
-   *     tags: [Auth]
-   *     security:
-   *       - bearerAuth: []
-   *     responses:
-   *       200:
-   *         description: Список активных сессий
-   *         content:
-   *           application/json:
-   *             schema:
-   *               type: object
-   *               properties:
-   *                 data:
-   *                   type: array
-   *                   items:
-   *                     type: object
-   *                     properties:
-   *                       id: { type: string }
-   *                       created_at: { type: string }
-   *                       last_used_at: { type: string, nullable: true }
-   *                       rotated_at: { type: string, nullable: true }
-   *                       user_agent: { type: string, nullable: true }
-   *                       ip: { type: string, nullable: true }
-   */
-
-  /**
-   * @swagger
-   * /api/auth-sessions/{id}:
-   *   delete:
-   *     summary: Выйти с конкретного устройства (refresh-сессии)
-   *     tags: [Auth]
-   *     security:
-   *       - bearerAuth: []
-   *     parameters:
-   *       - in: path
-   *         name: id
-   *         required: true
-   *         schema:
-   *           type: string
-   *     responses:
-   *       200:
-   *         description: Сессия завершена
    */
 
 module.exports = {};

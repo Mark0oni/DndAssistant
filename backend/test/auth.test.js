@@ -1,3 +1,9 @@
+#!/usr/bin/env node
+/* eslint-disable no-console */
+
+/**
+ * Тесты аутентификации и авторизации.
+ */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -15,6 +21,8 @@ function createFakeDb() {
   const refreshTokens = new Map(); // userId -> tokenHash
   const authSessions = new Map(); // sid -> { user_id, refresh_token_hash, revoked_at }
   const passwordResetTokens = [];
+  const projectionOutbox = [];
+  let projectionOutboxAutoId = 1;
   let userAutoId = 1;
   let prtAutoId = 1;
 
@@ -26,9 +34,72 @@ function createFakeDb() {
           const q = String(sql).trim();
 
           if (
+            q.startsWith('CREATE TABLE IF NOT EXISTS projection_outbox')
+          ) {
+            return [{ affectedRows: 0 }, []];
+          }
+
+          if (
+            q.startsWith('INSERT INTO projection_outbox')
+          ) {
+            const [taskType, payloadJson] = params;
+            projectionOutbox.push({
+              id: projectionOutboxAutoId++,
+              task_type: String(taskType),
+              payload_json: typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson,
+              status: 'pending',
+              attempts: 0,
+              available_at: new Date(),
+              last_error: null,
+            });
+            return [{ affectedRows: 1 }, []];
+          }
+
+          if (
+            q.startsWith('SELECT id, task_type, payload_json, attempts') &&
+            q.includes('FROM projection_outbox')
+          ) {
+            const limit = Number(params[0] ?? 20);
+            const rows = projectionOutbox
+              .filter((r) => r.status === 'pending')
+              .slice(0, limit)
+              .map((r) => ({
+                id: r.id,
+                task_type: r.task_type,
+                payload_json: r.payload_json,
+                attempts: r.attempts,
+              }));
+            return [rows, []];
+          }
+
+          if (
+            q.startsWith("UPDATE projection_outbox SET status = 'done'")
+          ) {
+            const id = Number(params[0]);
+            const row = projectionOutbox.find((r) => r.id === id);
+            if (row) row.status = 'done';
+            return [{ affectedRows: row ? 1 : 0 }, []];
+          }
+
+          if (
+            q.startsWith('UPDATE projection_outbox') &&
+            q.includes('SET attempts = ?')
+          ) {
+            const [attempts, lastError, status, _delay, idRaw] = params;
+            const id = Number(idRaw);
+            const row = projectionOutbox.find((r) => r.id === id);
+            if (row) {
+              row.attempts = Number(attempts);
+              row.last_error = String(lastError);
+              row.status = String(status);
+            }
+            return [{ affectedRows: row ? 1 : 0 }, []];
+          }
+
+          if (
             q.startsWith('SELECT * FROM users WHERE login = ?') ||
             q.startsWith(
-              'SELECT id, login, email, password_hash, real_name, age, experience, preferred_role, roles, avatar_url, created_at FROM users WHERE login = ?'
+              'SELECT id, login, email, password_hash, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE login = ?'
             )
           ) {
             const login = params[0];
@@ -72,7 +143,10 @@ function createFakeDb() {
 
           if (
             q.startsWith(
-              'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at FROM users WHERE id = ?'
+              'SELECT id, login, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE id = ?'
+            ) ||
+            q.startsWith(
+              'SELECT id, login, firebase_uid, email, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE id = ?'
             )
           ) {
             const id = params[0];
@@ -104,6 +178,7 @@ function createFakeDb() {
           }
 
           if (q.startsWith('INSERT INTO users')) {
+            let firebase_uid = null;
             let login;
             let email = null;
             let password_hash;
@@ -111,10 +186,43 @@ function createFakeDb() {
             let age;
             let experience;
             let preferred_role;
-            [login, email, password_hash, real_name, age, experience, preferred_role] = params;
+            let game_tab_entry_completed = 1;
+            if (
+              q.includes(
+                '(firebase_uid, login, email, password_hash, real_name, age, experience, preferred_role, game_tab_entry_completed)'
+              )
+            ) {
+              [
+                firebase_uid,
+                login,
+                email,
+                password_hash,
+                real_name,
+                age,
+                experience,
+                preferred_role,
+              ] = params;
+              game_tab_entry_completed = 0;
+            } else if (
+              q.includes('(firebase_uid, login, email, password_hash, real_name, age, experience, preferred_role)')
+            ) {
+              [
+                firebase_uid,
+                login,
+                email,
+                password_hash,
+                real_name,
+                age,
+                experience,
+                preferred_role,
+              ] = params;
+            } else {
+              [login, email, password_hash, real_name, age, experience, preferred_role] = params;
+            }
             const now = new Date().toISOString();
             users.push({
               id: userAutoId++,
+              firebase_uid,
               login,
               email,
               password_hash,
@@ -125,6 +233,7 @@ function createFakeDb() {
               roles: null,
               avatar_url: null,
               created_at: now,
+              game_tab_entry_completed,
             });
             return [{ insertId: users[users.length - 1].id }, []];
           }
@@ -251,6 +360,27 @@ function createFakeDb() {
               u[field] = params[i];
             }
             return [{ affectedRows: 1 }, []];
+          }
+
+          // Projection queries triggered by auth routes.
+          // In auth tests we only validate auth behavior, so empty read-model
+          // snapshots are sufficient and prevent noisy "unsupported query" logs.
+          if (
+            (q.startsWith('SELECT') &&
+              q.includes('AS friend_user_id') &&
+              q.includes('FROM friends f')) ||
+            (q.startsWith('SELECT') &&
+              q.includes('AS request_id') &&
+              q.includes('FROM friends f')) ||
+            (q.startsWith('SELECT') &&
+              q.includes('FROM session_invites si') &&
+              q.includes("si.status = 'pending'")) ||
+            (q.startsWith('SELECT friend_id') &&
+              q.includes('FROM friends') &&
+              q.includes("status = 'accepted'")) ||
+            (q.startsWith('SELECT DISTINCT s.id') && q.includes('FROM sessions s'))
+          ) {
+            return [[], []];
           }
 
           throw new Error(`FakeDB: unsupported query: ${q}`);

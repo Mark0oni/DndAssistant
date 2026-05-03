@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import '../api/api_service.dart';
+import '../api/api_exceptions.dart';
 import '../api/secure_storage.dart';
+import '../../core/constants/app_strings.dart';
 import '../../domain/models/user/user_model.dart';
 
-/// Репозиторий для работы с авторизацией и регистрацией.
+/// Репозиторий для работы с авторизацией и регистрацией
 class AuthRepository {
-  /// Логинит пользователя.
+  /// Логинит пользователя
   Future<Map<String, dynamic>> login({
     required String login,
     required String password,
@@ -14,25 +18,25 @@ class AuthRepository {
     final refreshToken = response['refreshToken'];
 
     if (accessToken is! String || accessToken.isEmpty) {
-      throw Exception('Не получен accessToken');
+      throw Exception(AppStrings.accessTokenMissing);
     }
     if (refreshToken is! String || refreshToken.isEmpty) {
-      throw Exception('Не получен refreshToken');
+      throw Exception(AppStrings.refreshTokenMissing);
     }
 
     await ApiService.saveTokens(access: accessToken, refresh: refreshToken);
     return response;
   }
 
-  /// Регистрирует пользователя.
+  /// Регистрирует пользователя
   Future<void> register({
     required String login,
     required String email,
     required String password,
     String realName = '',
     int age = 0,
-    String experience = 'Новичок',
-    String preferredRole = 'Игрок',
+    String experience = AppStrings.beginner,
+    String preferredRole = AppStrings.player,
   }) async {
     await ApiService.register(
       login: login,
@@ -45,14 +49,14 @@ class AuthRepository {
     );
   }
 
-  /// Запрашивает сброс пароля.
+  /// Запрашивает сброс пароля
   Future<Map<String, dynamic>> requestPasswordReset({
     required String email,
   }) {
     return ApiService.requestPasswordReset(email: email);
   }
 
-  /// Сбрасывает пароль с токеном.
+  /// Сбрасывает пароль с токеном
   Future<void> resetPasswordWithToken({
     required String token,
     required String newPassword,
@@ -63,28 +67,40 @@ class AuthRepository {
     );
   }
 
-  /// Проверяет, свободен ли логин.
+  /// Проверяет, свободен ли логин
   Future<Map<String, dynamic>> checkUsernameAvailable({
     required String login,
   }) {
     return ApiService.checkUsernameAvailable(login: login);
   }
 
-  /// Получает текущего пользователя.
+  /// Есть ли сохранённый refresh-токен (локальная сессия возможна без загруженного профиля)
+  Future<bool> hasStoredRefreshToken() async {
+    final t = await SecureStorage.getRefreshToken();
+    return t != null && t.isNotEmpty;
+  }
+
+  /// Получает текущего пользователя
   Future<User?> getCurrentUser() async {
     try {
       final data = await ApiService.getUser();
       return User.fromMap(data);
     } catch (e) {
+      if (e is NetworkException || e is TimeoutException) {
+        rethrow;
+      }
       final errorStr = e.toString();
       if (errorStr.contains('401') ||
           errorStr.contains('Unauthorized') ||
-          errorStr.contains('Сессия истекла')) {
+          errorStr.contains(AppStrings.sessionExpired)) {
         try {
           await ApiService.refreshTokenIfNeeded();
           final data = await ApiService.getUser();
           return User.fromMap(data);
-        } catch (_) {
+        } catch (e2) {
+          if (e2 is NetworkException || e2 is TimeoutException) {
+            rethrow;
+          }
           return null;
         }
       }
@@ -92,34 +108,34 @@ class AuthRepository {
     }
   }
 
-  /// Удаляет сохранённые токены без запросов к API.
+  /// Удаляет сохранённые токены без запросов к API
   Future<void> clearStoredTokens() => SecureStorage.removeTokens();
 
-  /// Выходит из аккаунта.
+  /// Выходит из аккаунта
   Future<void> logout() => ApiService.logout();
 
-  /// Выходит из аккаунта на всех устройствах.
-  Future<void> logoutAllDevices() => ApiService.logoutAllDevices();
+  /// Сообщает серверу, пройден ли первичный экран вкладки «Кампании» (карточки друзей)
+  Future<void> syncGameTabEntryCompleted(bool completed) async {
+    try {
+      await ApiService.syncGameTabEntryCompleted(completed);
+    } catch (_) {
+      // Не блокируем локальный prefs; при следующем входе повторим
+    }
+  }
 
-  /// Получает список авторизованных сессий.
-  Future<List<dynamic>> getAuthSessions() => ApiService.getAuthSessions();
-
-  /// Отозывает авторизацию сессии.
-  Future<void> revokeAuthSession(String id) => ApiService.revokeAuthSession(id);
-
-  /// Обновляет аватар пользователя.
+  /// Обновляет аватар пользователя
   Future<User?> updateAvatar(String avatarUrl) async {
     final data = await ApiService.updateAvatar(avatarUrl);
     return User.fromMap(data);
   }
 
-  /// Обновляет роль пользователя.
+  /// Обновляет роль пользователя
   Future<User?> updateRole({required String role, bool add = true}) async {
     final data = await ApiService.updateRole(role: role, add: add);
     return User.fromMap(data);
   }
 
-  /// Обновляет профиль пользователя.
+  /// Обновляет профиль пользователя
   Future<User?> updateProfile({
     required String username,
     required String email,
@@ -137,7 +153,7 @@ class AuthRepository {
     return User.fromMap(data);
   }
 
-  /// Меняет пароль пользователя.
+  /// Меняет пароль пользователя
   Future<void> changePassword({
     required String oldPassword,
     required String newPassword,
@@ -148,12 +164,16 @@ class AuthRepository {
     );
   }
 
-  /// Очищает токены, если они истекли.
+  /// Очищает токены, если они истекли
   Future<void> clearTokensIfExpired() async {
     try {
       await ApiService.refreshTokenIfNeeded();
+    } on UnauthorizedException {
+      await logout();
+    } on ForbiddenException {
+      await logout();
     } catch (_) {
-      await ApiService.logout();
+      // сеть / 5xx — не трогаем локальную сессию
     }
   }
 }

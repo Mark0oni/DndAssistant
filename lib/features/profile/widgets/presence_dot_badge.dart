@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_styles.dart';
 
-/// Индикатор «в сети» на аватаре в стиле Telegram: белое кольцо + цветная точка.
+/// Индикатор «в сети» на аватаре в стиле Telegram: белое кольцо + цветная точка
 class PresenceDotBadge extends StatelessWidget {
   final Color presenceColor;
   final String tooltip;
-  /// Внешний диаметр (включая белую обводку).
+  /// Внешний диаметр (включая белую обводку)
   final double outerDiameter;
 
-  /// Карточка друга / шапка профиля.
+  /// Карточка друга / шапка профиля
   static const double large = 17;
 
-  /// Строка в списке друзей.
+  /// Строка в списке друзей
   static const double small = 11;
 
   const PresenceDotBadge({

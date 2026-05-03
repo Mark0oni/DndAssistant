@@ -75,19 +75,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   alignment: Alignment.centerLeft,
                   child: IconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_ios_new),
+                    icon: const Icon(AppStyles.navigationBackIcon),
                   ),
                 ),
                 AppSpacing.gap8,
                 Text(
-                  'Вход в аккаунт',
+                  AppStrings.loginAccountTitle,
                   style: AppStyles.titleLarge(isDark),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 AppSpacing.gap8,
                 Text(
-                  'Введите обязательные поля, чтобы продолжить',
+                  AppStrings.loginAccountSubtitle,
                   style: AppStyles.bodySecondary(isDark),
                 ),
                 AppSpacing.gap24,

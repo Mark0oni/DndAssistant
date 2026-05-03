@@ -5,7 +5,6 @@ import '../../../domain/models/friend/friend_model.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_styles.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/chat_inbox_provider.dart';
@@ -19,10 +18,22 @@ class FriendTile extends StatelessWidget {
   final Friend friend;
   final bool isDark;
 
+  /// Замена действия при тапе (например выбор получателя без открытия профиля)
+  final VoidCallback? onTapOverride;
+
+  /// Правый блок вместо шеврона (чек для приглашения в кампанию и т.п.)
+  final Widget? trailingAccessory;
+
+  /// Скрывает бейдж непрочитанных DM в специальных режимах (приглашения и т.д.)
+  final bool hideInboxUnreadBadge;
+
   const FriendTile({
     super.key,
     required this.friend,
     required this.isDark,
+    this.onTapOverride,
+    this.trailingAccessory,
+    this.hideInboxUnreadBadge = false,
   });
 
   void _showFriendProfile(BuildContext context) {
@@ -34,7 +45,7 @@ class FriendTile extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: AppStyles.transparent,
       // Иначе дублируется с полоской-«ручкой» внутри [FriendProfileSheet]
-      // (в теме задано BottomSheetThemeData.showDragHandle: true).
+      // (в теме задано BottomSheetThemeData.showDragHandle: true)
       showDragHandle: false,
       builder: (context) => FriendProfileSheet(
         friend: friend,
@@ -49,8 +60,8 @@ class FriendTile extends StatelessWidget {
 
     final presence = friend.presence;
     final statusColor = switch (presence) {
-      FriendPresence.online => AppStyles.success,
-      FriendPresence.away => AppStyles.warning,
+      FriendPresence.online => AppStyles.success(isDark),
+      FriendPresence.away => AppStyles.warning(isDark),
       FriendPresence.offline => AppStyles.textSecondary(isDark),
     };
     final listTooltip = friendPresenceShortCaption(friend);
@@ -63,7 +74,7 @@ class FriendTile extends StatelessWidget {
       padding: AppSpacing.padBottom12,
       child: AppTile(
         isDark: isDark,
-        onTap: () => _showFriendProfile(context),
+        onTap: onTapOverride ?? () => _showFriendProfile(context),
         padding: AppSpacing.dropdownFieldContent,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -75,7 +86,7 @@ class FriendTile extends StatelessWidget {
                   avatarUrl: friend.avatarUrl,
                   username: friend.username,
                   radius: 20,
-                  isMaster: friend.role == AppStrings.master,
+                  isMaster: friend.showsMasterRingOnFriendList,
                   isDark: isDark,
                 ),
                 Positioned(
@@ -101,7 +112,7 @@ class FriendTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (peerId != null)
+            if (peerId != null && !hideInboxUnreadBadge)
               StreamBuilder<void>(
                 stream: inbox.updates,
                 builder: (_, __) {
@@ -124,11 +135,14 @@ class FriendTile extends StatelessWidget {
                   );
                 },
               ),
-            Icon(
-              Icons.chevron_right,
-              color: AppStyles.textSecondary(isDark),
-              size: 20,
-            ),
+            if (trailingAccessory != null)
+              trailingAccessory!
+            else
+              Icon(
+                Icons.chevron_right,
+                color: AppStyles.textSecondary(isDark),
+                size: 20,
+              ),
           ],
         ),
       ),

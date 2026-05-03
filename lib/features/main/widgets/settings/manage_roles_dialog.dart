@@ -8,6 +8,7 @@ import '../../../../core/utils/error_handler.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_dialog.dart';
 import '../../../../providers/auth_provider.dart';
+import '../../../../providers/game_tab_entry_notifier.dart';
 import '../../../profile/widgets/profile_sections/roles_management_section.dart';
 
 class ManageRolesDialog extends StatefulWidget {
@@ -119,6 +120,26 @@ class ManageRolesDialogState extends State<ManageRolesDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final gate = context.watch<GameTabEntryNotifier>();
+    if (gate.entryCompletedForCurrentUser != true) {
+      return AppDialog(
+        title: AppStrings.profileSettingsRolesTitle,
+        subtitle: AppStrings.profileSettingsRolesSubtitle,
+        icon: Icons.lock_outline,
+        isDark: widget.isDark,
+        content: RolesLockedUntilGameTabCard(isDark: widget.isDark),
+        actions: [
+          AppButton(
+            label: AppStrings.ok,
+            onPressed: () => Navigator.pop(context),
+            type: AppButtonType.secondaryOutlined,
+            size: AppButtonSize.compact,
+            isFullWidth: true,
+          ),
+        ],
+      );
+    }
+
     return AppDialog(
       title: AppStrings.profileSettingsRolesTitle,
       subtitle: AppStrings.profileSettingsRolesSubtitle,

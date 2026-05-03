@@ -1,4 +1,4 @@
-/// Приглашение в игровую сессию (ответ API `GET /sessions/invites`).
+/// Приглашение в игровую сессию (ответ API `GET /sessions/invites`)
 class SessionInvite {
   final int sessionId;
   final String sessionName;

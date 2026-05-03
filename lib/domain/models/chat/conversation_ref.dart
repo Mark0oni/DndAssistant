@@ -1,9 +1,9 @@
-/// Тип конверсации.
+/// Тип конверсации
 enum ConversationType {
   dm,
   campaign;
 
-  /// Преобразует строку в тип конверсации.
+  /// Преобразует строку в тип конверсации
   static ConversationType fromString(String v) {
     switch (v) {
       case 'dm':
@@ -14,7 +14,7 @@ enum ConversationType {
     return ConversationType.dm;
   }
 
-  /// Преобразует тип конверсации в строку.
+  /// Преобразует тип конверсации в строку
   String get wire {
     switch (this) {
       case ConversationType.dm:
@@ -29,7 +29,7 @@ class ConversationRef {
   final String id;
   final ConversationType type;
 
-  /// Для кампаний: подсказка для навигации — id сессии.
+  /// Для кампаний: подсказка для навигации — id сессии
   final int? sessionId;
 
   const ConversationRef({
@@ -55,5 +55,14 @@ class ConversationRef {
     final a = userIdA < userIdB ? userIdA : userIdB;
     final b = userIdA < userIdB ? userIdB : userIdA;
     return ConversationRef(id: 'dm_${a}_$b', type: ConversationType.dm);
+  }
+
+  factory ConversationRef.dmByFirebaseUids({
+    required String uidA,
+    required String uidB,
+  }) {
+    final a = uidA.compareTo(uidB) <= 0 ? uidA : uidB;
+    final b = uidA.compareTo(uidB) <= 0 ? uidB : uidA;
+    return ConversationRef(id: 'dm2_${a}__${b}', type: ConversationType.dm);
   }
 }

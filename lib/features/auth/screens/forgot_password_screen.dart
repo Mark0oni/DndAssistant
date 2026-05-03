@@ -116,6 +116,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -127,15 +128,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 alignment: Alignment.centerLeft,
                 child: IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back_ios_new),
+                  icon: const Icon(AppStyles.navigationBackIcon),
                 ),
               ),
               AppSpacing.gap8,
               Text(
                 AppStrings.forgotAccessTitle,
-                style: AppStyles.titleLarge(isDark).copyWith(
-                  fontSize: 34,
+                style: textTheme.displayMedium?.copyWith(
                   height: 1.1,
+                  color: AppStyles.text(isDark),
                 ),
                 softWrap: true,
               ),
@@ -180,8 +181,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         decoration: AppStyles.inputDecoration(isDark).copyWith(
                           labelText: '${AppStrings.password} *',
                           suffixIcon: IconButton(
-                            onPressed: () =>
-                                setState(() => _obscurePassword = !_obscurePassword),
+                            onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword),
                             icon: Icon(
                               _obscurePassword
                                   ? Icons.visibility_outlined
@@ -208,7 +209,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           labelText: '${AppStrings.confirmPassword} *',
                           suffixIcon: IconButton(
                             onPressed: () => setState(
-                              () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                              () => _obscureConfirmPassword =
+                                  !_obscureConfirmPassword,
                             ),
                             icon: Icon(
                               _obscureConfirmPassword
@@ -217,8 +219,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             ),
                           ),
                         ),
-                        validator: (v) =>
-                            v != _passCtrl.text ? AppStrings.passwordsDoNotMatch : null,
+                        validator: (v) => v != _passCtrl.text
+                            ? AppStrings.passwordsDoNotMatch
+                            : null,
                       ),
                     ],
                   ),

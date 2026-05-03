@@ -51,7 +51,7 @@ class RolesManagementSection extends StatelessWidget {
               ),
               AppSpacing.w8,
               Text(
-                'Управление ролями',
+                AppStrings.profileSettingsRolesTitle,
                 style: textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: AppStyles.primaryAccent(isDark),
@@ -88,7 +88,7 @@ class RolesManagementSection extends StatelessWidget {
               AppSpacing.w8,
               Expanded(
                 child: Text(
-                  'Должна быть выбрана хотя бы одна роль',
+                  AppStrings.rolesSelectAtLeastOne,
                   style: textTheme.bodySmall?.copyWith(
                     color: AppStyles.textSecondary(isDark),
                   ),
@@ -152,6 +152,54 @@ class RolesManagementSection extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Замена секции ролей до первого выбора на вкладке «Игровой стол»
+class RolesLockedUntilGameTabCard extends StatelessWidget {
+  final bool isDark;
+
+  const RolesLockedUntilGameTabCard({
+    super.key,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: AppSpacing.medium,
+      decoration: BoxDecoration(
+        color: AppStyles.textSecondary(isDark).withOpacity(
+          isDark ? 0.12 : 0.08,
+        ),
+        borderRadius: AppRadii.largeRadius,
+        border: Border.all(
+          color: AppStyles.textSecondary(isDark).withOpacity(0.32),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.lock_outline,
+            size: 18,
+            color: AppStyles.textSecondary(isDark),
+          ),
+          AppSpacing.w8,
+          Expanded(
+            child: Text(
+              AppStrings.rolesLockedUntilGameTableDetail,
+              style: textTheme.bodySmall?.copyWith(
+                color: AppStyles.textSecondary(isDark),
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

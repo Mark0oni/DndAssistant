@@ -8,9 +8,8 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/extensions/context_extensions.dart';
-import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_styles.dart';
+import '../../profile/widgets/character_detail_tile.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -103,7 +102,7 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
   Widget _buildCharacterContent(
     BuildContext context,
     CharacterProvider characterProvider,
-    List characters,
+    List<Character> characters,
     bool isDark,
   ) {
     if (characterProvider.isLoading) {
@@ -114,7 +113,6 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
       return EmptyState(
         icon: Icons.person_off,
         title: AppStrings.noCharacters,
-        subtitle: AppStrings.createCharacterInSection,
         isDark: isDark,
         padding: EdgeInsets.zero,
       );
@@ -124,160 +122,17 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
       shrinkWrap: true,
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: characters.length,
-      separatorBuilder: (context, index) => AppSpacing.gap12,
+      separatorBuilder: (_, __) => AppSpacing.gap12,
       itemBuilder: (context, index) {
-        final textTheme = Theme.of(context).textTheme;
-        final character = characters[index];
-        final isSelected = _selectedCharacter?.id == character.id;
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              setState(() => _selectedCharacter = character);
-            },
-            borderRadius: AppRadii.largeRadius,
-            child: Container(
-              padding: AppSpacing.medium,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.14 : 0.10)
-                    : AppStyles.card(isDark),
-                borderRadius: AppRadii.largeRadius,
-                border: Border.all(
-                  color: isSelected
-                      ? AppStyles.primaryAccent(isDark)
-                      : AppStyles.primaryAccent(isDark).withOpacity(0.2),
-                  width: isSelected ? 2 : 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppStyles.sectionLeadIconBackground(isDark),
-                      borderRadius: AppRadii.mediumRadius,
-                      border: Border.all(
-                        color: AppStyles.sectionLeadIconBorder(isDark),
-                        width: 2,
-                      ),
-                      
-                    ),
-                    child: Icon(
-                      Icons.person,
-                      color: AppStyles.sectionLeadIconTint(isDark),
-                      size: 32,
-                    ),
-                  ),
-                  AppSpacing.w16,
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                character.name,
-                                style: AppStyles.body(isDark).copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 18,
-                                  color: isSelected ? AppStyles.primaryAccent(isDark) : null,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (isSelected)
-                              Container(
-                                padding: AppSpacing.inkIconInsetMedium,
-                                decoration: BoxDecoration(
-                                  color: AppStyles.primaryAccent(isDark),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.check,
-                                  color: Colors.white,
-                                  size: 16,
-                                ),
-                              ),
-                          ],
-                        ),
-                        AppSpacing.gap8,
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            Container(
-                              padding: AppSpacing.symmetricH10V6,
-                              decoration: BoxDecoration(
-                                color: AppStyles.primaryAccent(isDark)
-                                    .withOpacity(isDark ? 0.18 : 0.12),
-                                borderRadius: AppRadii.smallRadius,
-                                border: Border.all(
-                                  color: AppStyles.primaryAccent(isDark).withOpacity(0.3),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Text(
-                                '${character.race} ${character.characterClass}',
-                                style: textTheme.labelMedium?.copyWith(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppStyles.primaryAccent(isDark),
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: AppSpacing.symmetricH10V6,
-                              decoration: BoxDecoration(
-                                color: AppStyles.gold
-                                    .withOpacity(isDark ? 0.18 : 0.12),
-                                borderRadius: AppRadii.smallRadius,
-                                border: Border.all(
-                                  color: AppStyles.gold.withOpacity(0.4),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Text(
-                                '${AppStrings.level} ${character.level}',
-                                style: textTheme.labelMedium?.copyWith(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppStyles.gold,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: AppSpacing.symmetricH10V6,
-                              decoration: BoxDecoration(
-                                color: AppStyles.success
-                                    .withOpacity(isDark ? 0.18 : 0.12),
-                                borderRadius: AppRadii.smallRadius,
-                                border: Border.all(
-                                  color: AppStyles.success.withOpacity(0.3),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Text(
-                                '${character.currentHp}/${character.maxHp} ${AppStrings.hp}',
-                                style: textTheme.labelMedium?.copyWith(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppStyles.success,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        final c = characters[index];
+        final isSel = _selectedCharacter?.id == c.id;
+        return CharacterDetailTile(
+          character: c,
+          isDark: isDark,
+          profileCompact: true,
+          showMenu: false,
+          isSelected: isSel,
+          onTap: () => setState(() => _selectedCharacter = c),
         );
       },
     );
@@ -285,6 +140,14 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
 
   Future<void> _selectCharacter() async {
     if (_selectedCharacter == null || _isSelecting) return;
+    final selectedId = _selectedCharacter!.id;
+    if (selectedId == null) {
+      context.showAppToast(
+        AppStrings.characterIdResolveFailed,
+        kind: AppToastKind.error,
+      );
+      return;
+    }
 
     setState(() {
       _isSelecting = true;
@@ -296,7 +159,7 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
       final success = await provider.selectCharacter(
         sessionId: widget.sessionId,
         participantId: widget.participant.id,
-        characterId: _selectedCharacter!.id!,
+        characterId: selectedId,
         characterProvider: characterProvider,
       );
 
@@ -308,8 +171,11 @@ class _CharacterSelectionDialogState extends State<CharacterSelectionDialog> {
           setState(() {
             _isSelecting = false;
           });
+          final msg = provider.error;
           context.showAppToast(
-            AppStrings.cannotSelectCharacter,
+            (msg != null && msg.trim().isNotEmpty)
+                ? msg
+                : AppStrings.cannotSelectCharacter,
             kind: AppToastKind.error,
           );
         }

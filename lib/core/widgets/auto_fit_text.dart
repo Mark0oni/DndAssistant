@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-// Текст, который автоматически уменьшает свой размер шрифта, чтобы уместиться в [maxLines] в пределах доступной ширины.
+// Текст, который автоматически уменьшает свой размер шрифта, чтобы уместиться в [maxLines] в пределах доступной ширины
 class AutoFitText extends StatelessWidget {
   final String data;
   final TextStyle? style;

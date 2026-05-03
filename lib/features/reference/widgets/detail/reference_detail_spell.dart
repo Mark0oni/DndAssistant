@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/constants/reference_constants.dart';
 import '../../../../core/theme/app_styles.dart';
 import '../../../../core/widgets/section_toolbar.dart';
 import '../../../../domain/models/reference/reference_item_model.dart';
@@ -10,54 +12,71 @@ class ReferenceDetailSpell {
 
   static List<Widget> build(
       BuildContext context, ReferenceItem item, bool isDark) {
+    final accent = ReferenceDetailShared.categoryStyle(
+      ReferenceConstants.categorySpells,
+      isDark,
+    ).accent;
     final info = <String, String>{};
     if (ReferenceDetailShared.hasData(item.data, 'level')) {
-      info['Уровень'] = item.data['level'].toString();
+      info[AppStrings.levelShort] = item.data['level'].toString();
     }
     if (ReferenceDetailShared.hasData(item.data, 'school')) {
-      info['Школа'] = item.data['school'].toString();
+      info[AppStrings.schoolShort] = item.data['school'].toString();
     }
     if (ReferenceDetailShared.hasData(item.data, 'castingTime')) {
-      info['Время накладывания'] = item.data['castingTime'].toString();
+      info[AppStrings.castingTime] = item.data['castingTime'].toString();
     }
     if (ReferenceDetailShared.hasData(item.data, 'range')) {
-      info['Дистанция'] = item.data['range'].toString();
+      info[AppStrings.range] = item.data['range'].toString();
     }
     if (ReferenceDetailShared.hasData(item.data, 'components')) {
-      info['Компоненты'] = item.data['components'].toString();
+      info[AppStrings.components] = item.data['components'].toString();
     }
     if (ReferenceDetailShared.hasData(item.data, 'duration')) {
-      info['Длительность'] = item.data['duration'].toString();
+      info[AppStrings.duration] = item.data['duration'].toString();
     }
-    if (item.data['concentration'] == 'yes') {
-      info['Концентрация'] = 'Требуется';
+    if (ReferenceDetailShared.hasData(item.data, 'dndClass')) {
+      info[AppStrings.referenceClass] = item.data['dndClass'].toString();
     }
-    if (item.data['ritual'] == 'yes') {
-      info['Ритуал'] = 'Да';
+    if (item.data['concentration']?.toString().toLowerCase() == 'yes') {
+      info[AppStrings.requiresConcentration] = AppStrings.referenceFiltersYes;
     }
+    if (item.data['ritual']?.toString().toLowerCase() == 'yes') {
+      info[AppStrings.ritual] = AppStrings.referenceFiltersYes;
+    }
+
+    final textBlocks = <String>[
+      if (ReferenceDetailShared.hasData(item.data, 'desc'))
+        item.data['desc'].toString(),
+      if (ReferenceDetailShared.hasData(item.data, 'higherLevel'))
+        item.data['higherLevel'].toString(),
+    ].where((itemText) => itemText.trim().isNotEmpty).toList(growable: false);
 
     return [
       SectionToolbar(
-        title: 'Информация о заклинании',
-        subtitle: 'Основные параметры',
+        title: AppStrings.referenceSpellMetaTitle,
+        subtitle: AppStrings.referenceSpellMetaSubtitle,
         icon: Icons.auto_awesome,
         isDark: isDark,
+        accentColor: accent,
       ),
       AppStyles.spacingSmall,
       ReferenceDetailShared.buildInfoGrid(context, info, isDark),
-      if (ReferenceDetailShared.hasData(item.data, 'higherLevel')) ...[
+      if (textBlocks.isNotEmpty) ...[
         AppStyles.spacingMedium,
         SectionToolbar(
-          title: 'На высших уровнях',
-          subtitle: 'Усиленный эффект',
-          icon: Icons.trending_up,
+          title: AppStrings.referenceSpellTextsTitle,
+          subtitle: AppStrings.referenceSpellTextsSubtitle,
+          icon: Icons.description_outlined,
           isDark: isDark,
+          accentColor: accent,
         ),
         AppStyles.spacingSmall,
-        ReferenceDetailShared.buildTextCard(
+        ReferenceDetailShared.buildListCard(
           context,
-          item.data['higherLevel'].toString(),
+          textBlocks,
           isDark,
+          accentColor: accent,
         ),
       ],
     ];

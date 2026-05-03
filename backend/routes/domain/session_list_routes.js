@@ -22,14 +22,18 @@ function registerSessionListRoutes(router, deps) {
 
       const masterQuery = `
         SELECT ${SESSION_LIST_SELECT_S},
-               (SELECT COUNT(*) FROM session_participants sp WHERE sp.session_id = s.id) AS participants_count
+               (SELECT COUNT(*) FROM session_participants sp WHERE sp.session_id = s.id) AS participants_count,
+               (SELECT COUNT(*) FROM session_participants spc WHERE spc.session_id = s.id AND spc.role = 'player') AS player_count,
+               CAST(NULL AS CHAR) AS invite_status
         FROM sessions s
         WHERE s.master_id = ?
       `;
 
       const playerQuery = `
         SELECT ${SESSION_LIST_SELECT_S},
-               (SELECT COUNT(*) FROM session_participants sp2 WHERE sp2.session_id = s.id) AS participants_count
+               (SELECT COUNT(*) FROM session_participants sp2 WHERE sp2.session_id = s.id) AS participants_count,
+               (SELECT COUNT(*) FROM session_participants spc2 WHERE spc2.session_id = s.id AND spc2.role = 'player') AS player_count,
+               (SELECT si.status FROM session_invites si WHERE si.session_id = s.id AND si.user_id = ? LIMIT 1) AS invite_status
         FROM sessions s
         WHERE s.id IN (
           SELECT session_id FROM session_participants WHERE user_id = ?
@@ -48,7 +52,7 @@ function registerSessionListRoutes(router, deps) {
           ${playerQuery}
           ORDER BY created_at DESC
         `;
-        params.push(userId, userId, userId);
+        params.push(userId, userId, userId, userId);
       } else if (hasMasterRole) {
         sql = `
           ${masterQuery}
@@ -60,7 +64,7 @@ function registerSessionListRoutes(router, deps) {
           ${playerQuery}
           ORDER BY s.created_at DESC
         `;
-        params.push(userId, userId);
+        params.push(userId, userId, userId);
       }
 
       const [rows] = await db.promise().query(sql, params);
@@ -86,7 +90,8 @@ function registerSessionListRoutes(router, deps) {
       const [rows] = await db.promise().query(
         `
         SELECT ${SESSION_LIST_SELECT_S},
-               (SELECT COUNT(*) FROM session_participants sp2 WHERE sp2.session_id = s.id) AS participants_count
+               (SELECT COUNT(*) FROM session_participants sp2 WHERE sp2.session_id = s.id) AS participants_count,
+               (SELECT COUNT(*) FROM session_participants spc3 WHERE spc3.session_id = s.id AND spc3.role = 'player') AS player_count
         FROM sessions s
         WHERE
           s.master_id != ?

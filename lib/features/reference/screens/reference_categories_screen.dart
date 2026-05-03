@@ -9,12 +9,20 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_widget.dart';
 import '../../../core/widgets/section_toolbar.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/constants/reference_constants.dart';
 import '../../../router/app_router.dart';
+import '../../../domain/models/reference/reference_category_model.dart';
 import '../widgets/reference_category_tile.dart';
 
 /// Экран со списком категорий справочника
 class ReferenceCategoriesScreen extends StatefulWidget {
-  const ReferenceCategoriesScreen({super.key});
+  /// Если true — своя шапка (например при открытии поверх игрового стола)
+  final bool showAppBar;
+
+  const ReferenceCategoriesScreen({
+    super.key,
+    this.showAppBar = false,
+  });
 
   @override
   State<ReferenceCategoriesScreen> createState() =>
@@ -22,6 +30,20 @@ class ReferenceCategoriesScreen extends StatefulWidget {
 }
 
 class _ReferenceCategoriesScreenState extends State<ReferenceCategoriesScreen> {
+  static const ReferenceCategory _dndBasicsCategory = ReferenceCategory(
+    id: ReferenceConstants.categoryBeginnerRules,
+    name: AppStrings.referenceBeginnerRulesCategoryName,
+    description: AppStrings.referenceBeginnerRulesCategoryDescription,
+    icon: 'school',
+  );
+
+  static const ReferenceCategory _favoritesCategory = ReferenceCategory(
+    id: ReferenceConstants.categoryFavorites,
+    name: AppStrings.referenceFavoritesCategoryName,
+    description: AppStrings.referenceFavoritesCategoryDescription,
+    icon: 'star',
+  );
+
   @override
   void initState() {
     super.initState();
@@ -35,17 +57,34 @@ class _ReferenceCategoriesScreenState extends State<ReferenceCategoriesScreen> {
     final isDark = context.watch<ThemeProvider>().isDark;
     final provider = context.watch<ReferenceProvider>();
 
+    final refresh = RefreshIndicator(
+      onRefresh: () => provider.loadCategories(),
+      child: _buildBody(provider, isDark),
+    );
+
     return Scaffold(
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => provider.loadCategories(),
-          child: _buildBody(provider, isDark),
-        ),
-      ),
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: Text(AppStrings.reference),
+            )
+          : null,
+      body: widget.showAppBar ? refresh : SafeArea(child: refresh),
     );
   }
 
   Widget _buildBody(ReferenceProvider provider, bool isDark) {
+    final favoriteCategory = provider.categories.firstWhere(
+      (category) => category.id == ReferenceConstants.categoryFavorites,
+      orElse: () => _favoritesCategory,
+    );
+    final regularCategories = provider.categories
+        .where(
+          (category) =>
+              category.id != ReferenceConstants.categoryFavorites &&
+              category.id != ReferenceConstants.categoryBeginnerRules,
+        )
+        .toList(growable: false);
+
     if (provider.isLoading && provider.categories.isEmpty) {
       return const LoadingWidget();
     }
@@ -61,8 +100,7 @@ class _ReferenceCategoriesScreenState extends State<ReferenceCategoriesScreen> {
     if (provider.categories.isEmpty) {
       return EmptyState(
         icon: Icons.book_outlined,
-        title: AppStrings.nothingFound,
-        subtitle: AppStrings.referenceCategoriesLoadFailed,
+        title: AppStrings.referenceCategoriesEmptyTitle,
         isDark: isDark,
       );
     }
@@ -73,26 +111,63 @@ class _ReferenceCategoriesScreenState extends State<ReferenceCategoriesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionToolbar(
-            title: AppStrings.reference,
-            subtitle: AppStrings.referenceBrowseSubtitle,
-            icon: Icons.menu_book_outlined,
-            isDark: isDark,
-          ),
-          AppSpacing.gap16,
           if (provider.isRefreshing) ...[
             LinearProgressIndicator(
               minHeight: 2,
               color: AppStyles.primaryAccent(isDark),
-              backgroundColor: AppStyles.primaryAccent(isDark).withOpacity(0.2),
+              backgroundColor:
+                  AppStyles.primaryAccent(isDark).withValues(alpha: 0.2),
             ),
             AppSpacing.gap12,
           ],
-          ...provider.categories.asMap().entries.map((entry) {
+          SectionToolbar(
+            title: AppStrings.referenceSectionFavoritesTitle,
+            subtitle: AppStrings.referenceSectionFavoritesSubtitle,
+            icon: Icons.star_outline_rounded,
+            isDark: isDark,
+          ),
+          ReferenceCategoryTile(
+            category: favoriteCategory,
+            isDark: isDark,
+            onTap: () {
+              Navigator.pushNamed(
+                context,
+                AppRouter.referenceCategory,
+                arguments: ReferenceConstants.categoryFavorites,
+              );
+            },
+          ),
+          AppSpacing.gap16,
+          SectionToolbar(
+            title: AppStrings.referenceSectionCoreRulesTitle,
+            subtitle: AppStrings.referenceSectionCoreRulesSubtitle,
+            icon: Icons.rule,
+            isDark: isDark,
+          ),
+          ReferenceCategoryTile(
+            category: _dndBasicsCategory,
+            isDark: isDark,
+            onTap: () {
+              Navigator.pushNamed(
+                context,
+                AppRouter.referenceCategory,
+                arguments: ReferenceConstants.categoryBeginnerRules,
+              );
+            },
+          ),
+          AppSpacing.gap16,
+          SectionToolbar(
+            title: AppStrings.referenceSectionCategoriesTitle,
+            subtitle: AppStrings.referenceSectionCategoriesSubtitle,
+            icon: Icons.category_outlined,
+            isDark: isDark,
+          ),
+          AppSpacing.gap12,
+          ...regularCategories.asMap().entries.map((entry) {
             final index = entry.key;
             final category = entry.value;
             return Padding(
-              padding: index < provider.categories.length - 1
+              padding: index < regularCategories.length - 1
                   ? AppSpacing.padBottom12
                   : EdgeInsets.zero,
               child: ReferenceCategoryTile(

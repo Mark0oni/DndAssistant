@@ -1,3 +1,10 @@
+#!/usr/bin/env node
+/* eslint-disable no-console */
+
+/**
+ * Применяет миграции к базе данных.
+ */
+
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2');

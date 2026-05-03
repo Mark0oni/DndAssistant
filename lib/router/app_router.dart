@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
+import '../core/constants/app_strings.dart';
 import '../../features/auth/screens/welcome_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
 import '../../features/auth/screens/forgot_password_screen.dart';
 import '../features/main/screens/home_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
-import '../features/sessions/screens/game_screen.dart';
+import '../features/sessions/screens/game_tab_gate_screen.dart';
 import '../features/reference/screens/reference_categories_screen.dart';
 import '../features/reference/screens/reference_items_screen.dart';
 import '../features/reference/screens/reference_item_detail_screen.dart';
-import '../features/coming_soon/screens/coming_soon_screen.dart';
 import '../features/main/screens/setting_screen.dart';
 
-/// Роутер приложения для централизованной навигации.
+/// Роутер приложения для централизованной навигации
 class AppRouter {
   static const String welcome = '/';
   static const String home = '/home';
@@ -24,7 +24,6 @@ class AppRouter {
   static const String reference = '/reference';
   static const String referenceCategory = '/reference/category';
   static const String referenceItem = '/reference/item';
-  static const String comingSoon = '/coming-soon';
   static const String settings = '/settings';
 
   static Route<dynamic> generateRoute(RouteSettings routeSettings) {
@@ -44,7 +43,7 @@ class AppRouter {
     } else if (routeName == profile) {
       return MaterialPageRoute(builder: (_) => const ProfileScreen());
     } else if (routeName == game) {
-      return MaterialPageRoute(builder: (_) => const GameScreen());
+      return MaterialPageRoute(builder: (_) => const GameTabGateScreen());
     } else if (routeName == reference) {
       return MaterialPageRoute(builder: (_) => const ReferenceCategoriesScreen());
     } else if (routeName == referenceCategory) {
@@ -60,15 +59,15 @@ class AppRouter {
           itemId: args['itemId'] as String,
         ),
       );
-    } else if (routeName == comingSoon) {
-      return MaterialPageRoute(builder: (_) => const ComingSoonScreen());
     } else if (routeName == settings) {
       return MaterialPageRoute(builder: (_) => const SettingsScreen());
     } else {
       return MaterialPageRoute(
         builder: (_) => Scaffold(
           body: Center(
-            child: Text('Маршрут не найден: ${routeName ?? 'unknown'}'),
+            child: Text(
+              AppStrings.routeNotFound.replaceAll('{routeName}', routeName ?? 'unknown'),
+            ),
           ),
         ),
       );

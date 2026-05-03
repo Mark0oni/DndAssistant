@@ -1,4 +1,4 @@
-/// Переключение вкладок главного экрана из оверлеев (центр уведомлений и т.п.).
+/// Переключение вкладок главного экрана из оверлеев (центр уведомлений и т.п.)
 class HomeNavigationBus {
   HomeNavigationBus._();
   static final HomeNavigationBus instance = HomeNavigationBus._();

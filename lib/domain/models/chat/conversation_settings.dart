@@ -1,4 +1,4 @@
-/// Настройки конверсации.
+/// Настройки конверсации
 class ConversationSettings {
   final bool showRoleLevelInMessages;
 

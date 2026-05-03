@@ -7,7 +7,7 @@ const {
 } = require('./http_errors');
 
 /**
- * Центральный обработчик ошибок API (регистрировать последним на роутере).
+ * Центральный обработчик ошибок API (регистрировать последним на роутере)
  */
 function apiErrorHandler(err, req, res, next) {
   if (res.headersSent) {

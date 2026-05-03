@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import '../theme/app_accent_scope.dart';
 import '../theme/app_styles.dart';
 
 /// Варианты кнопок (единые по всему приложению)
 enum AppButtonType {
   primary,
   secondaryOutlined,
+  /// Контурная кнопка в цвете текущего акцента (через [AppAccentScope])
+  accentOutlined,
   tertiaryText,
   positive,
   positiveOutlined,
+  positiveFilled,
   positiveText,
   destructive,
   destructiveOutlined,
@@ -60,6 +64,7 @@ class AppButton extends StatelessWidget {
 
     final effectiveOnPressed = isLoading ? null : onPressed;
     final spinnerColor = _spinnerColor(isDark);
+    final accent = AppAccentScope.resolve(context, isDark);
 
     switch (type) {
       case AppButtonType.primary:
@@ -84,6 +89,34 @@ class AppButton extends StatelessWidget {
           isLoading: isLoading,
           spinnerColor: spinnerColor,
         );
+      case AppButtonType.accentOutlined:
+        final base = Theme.of(context).outlinedButtonTheme.style;
+        return _buildMaterialButton(
+          kind: _MaterialButtonKind.outlined,
+          onPressed: effectiveOnPressed,
+          icon: icon,
+          label: label,
+          padding: padding,
+          style: (base ?? const ButtonStyle()).copyWith(
+            foregroundColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) {
+                return AppStyles.textSecondary(isDark);
+              }
+              return accent;
+            }),
+            side: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) {
+                return BorderSide(
+                  color: AppStyles.textSecondary(isDark),
+                  width: 1.5,
+                );
+              }
+              return BorderSide(color: accent, width: 1.5);
+            }),
+          ),
+          isLoading: isLoading,
+          spinnerColor: accent,
+        );
       case AppButtonType.tertiaryText:
         return _buildMaterialButton(
           kind: _MaterialButtonKind.text,
@@ -97,14 +130,14 @@ class AppButton extends StatelessWidget {
         );
       case AppButtonType.positive:
         return _buildMaterialButton(
-          kind: _MaterialButtonKind.elevated,
+          kind: _MaterialButtonKind.outlined,
           onPressed: effectiveOnPressed,
           icon: icon,
           label: label,
           padding: padding,
-          style: AppStyles.buttonPositiveFilled(isDark),
+          style: AppStyles.buttonPositiveOutlined(isDark),
           isLoading: isLoading,
-          spinnerColor: AppStyles.white,
+          spinnerColor: AppStyles.success(isDark),
         );
       case AppButtonType.positiveOutlined:
         return _buildMaterialButton(
@@ -115,9 +148,22 @@ class AppButton extends StatelessWidget {
           padding: padding,
           style: AppStyles.buttonPositiveOutlined(isDark),
           isLoading: isLoading,
-          spinnerColor: AppStyles.success,
+          spinnerColor: AppStyles.success(isDark),
+        );
+      case AppButtonType.positiveFilled:
+        return _buildMaterialButton(
+          kind: _MaterialButtonKind.elevated,
+          onPressed: effectiveOnPressed,
+          icon: icon,
+          label: label,
+          padding: padding,
+          style: AppStyles.buttonPositiveFilled(isDark),
+          isLoading: isLoading,
+          spinnerColor: AppStyles.white,
         );
       case AppButtonType.positiveText:
+        final success = AppStyles.success(isDark);
+        final disabledLabel = AppStyles.textSecondary(isDark);
         return _buildMaterialButton(
           kind: _MaterialButtonKind.text,
           onPressed: effectiveOnPressed,
@@ -125,13 +171,25 @@ class AppButton extends StatelessWidget {
           label: label,
           padding: padding,
           style: AppStyles.buttonText(isDark).copyWith(
-            foregroundColor: WidgetStateProperty.all(AppStyles.success),
-            overlayColor: WidgetStateProperty.all(
-              AppStyles.success.withOpacity(isDark ? 0.18 : 0.12),
-            ),
+            foregroundColor: WidgetStateProperty.resolveWith((states) {
+              return states.contains(WidgetState.disabled)
+                  ? disabledLabel
+                  : success;
+            }),
+            overlayColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.disabled)) return null;
+              if (states.contains(WidgetState.pressed)) {
+                return success.withOpacity(isDark ? 0.18 : 0.12);
+              }
+              if (states.contains(WidgetState.hovered) ||
+                  states.contains(WidgetState.focused)) {
+                return success.withOpacity(isDark ? 0.12 : 0.08);
+              }
+              return null;
+            }),
           ),
           isLoading: isLoading,
-          spinnerColor: AppStyles.success,
+          spinnerColor: AppStyles.success(isDark),
         );
       case AppButtonType.destructive:
         return _buildMaterialButton(
@@ -153,7 +211,7 @@ class AppButton extends StatelessWidget {
           padding: padding,
           style: AppStyles.buttonDestructiveOutlined(isDark),
           isLoading: isLoading,
-          spinnerColor: AppStyles.primaryAccent(isDark),
+          spinnerColor: accent,
         );
       case AppButtonType.destructiveText:
         return _buildMaterialButton(
@@ -164,7 +222,7 @@ class AppButton extends StatelessWidget {
           padding: padding,
           style: AppStyles.buttonText(isDark),
           isLoading: isLoading,
-          spinnerColor: AppStyles.primaryAccent(isDark),
+          spinnerColor: accent,
         );
     }
   }

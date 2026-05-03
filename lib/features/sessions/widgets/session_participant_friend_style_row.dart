@@ -4,7 +4,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../profile/widgets/avatar_widget.dart';
 
-/// Общая строка «аватар + текст + бейдж + иконка справа» в стиле FriendTile для лобби и диалогов.
+/// Общая строка «аватар + текст + бейдж + иконка справа» в стиле FriendTile для лобби и диалогов
 class SessionParticipantFriendStyleRow extends StatelessWidget {
   final bool isDark;
   final String? avatarUrl;
@@ -16,6 +16,9 @@ class SessionParticipantFriendStyleRow extends StatelessWidget {
   final IconData endIcon;
   final Color endIconColor;
   final double endIconSize;
+
+  /// Плейсхолдер аватара (например иконка класса), если нет [avatarUrl]
+  final IconData? avatarPlaceholderIcon;
 
   const SessionParticipantFriendStyleRow({
     super.key,
@@ -29,6 +32,7 @@ class SessionParticipantFriendStyleRow extends StatelessWidget {
     this.endIcon = Icons.chevron_right,
     required this.endIconColor,
     this.endIconSize = 20,
+    this.avatarPlaceholderIcon,
   });
 
   @override
@@ -42,6 +46,7 @@ class SessionParticipantFriendStyleRow extends StatelessWidget {
           radius: 20,
           isMaster: false,
           isDark: isDark,
+          placeholderIcon: avatarPlaceholderIcon,
         ),
         AppSpacing.w12,
         Expanded(

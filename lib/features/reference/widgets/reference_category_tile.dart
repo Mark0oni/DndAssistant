@@ -5,6 +5,7 @@ import '../../../core/theme/app_styles.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_surface.dart';
 import '../../../core/widgets/app_tile.dart';
+import 'detail/reference_detail_shared.dart';
 
 /// Виджет карточки категории справочника
 class ReferenceCategoryTile extends StatelessWidget {
@@ -22,8 +23,10 @@ class ReferenceCategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isFavorites = category.id == ReferenceConstants.categoryFavorites;
-    final accentColor =
-        isFavorites ? AppStyles.gold : AppStyles.primaryAccent(isDark);
+    final accentColor = isFavorites
+        ? AppStyles.gold(isDark)
+        : ReferenceDetailShared.categoryStyle(category.id, isDark).accent;
+    final textTheme = Theme.of(context).textTheme;
 
     return AppTile(
       isDark: isDark,
@@ -59,17 +62,14 @@ class ReferenceCategoryTile extends StatelessWidget {
               children: [
                 Text(
                   category.name,
-                  style: AppStyles.titleMedium(isDark).copyWith(
-                    fontSize: 18,
+                  style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 AppSpacing.gap6,
                 Text(
                   category.description,
-                  style: AppStyles.bodySmall(isDark).copyWith(
-                    fontSize: 14,
-                  ),
+                  style: textTheme.bodySmall,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -103,6 +103,16 @@ class ReferenceCategoryTile extends StatelessWidget {
         return Icons.warning;
       case 'psychology':
         return Icons.psychology;
+      case 'casino':
+        return Icons.casino;
+      case 'sports_mma':
+        return Icons.sports_mma;
+      case 'hotel':
+        return Icons.hotel;
+      case 'inventory_2':
+        return Icons.inventory_2;
+      case 'rule':
+        return Icons.rule;
       default:
         return Icons.book;
     }

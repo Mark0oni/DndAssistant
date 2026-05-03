@@ -34,6 +34,7 @@ class NumberPickerDialog {
             children: [
               Text(
                 subtitle,
+                textAlign: TextAlign.center,
                 style: textTheme.bodySmall?.copyWith(color: secondary),
               ),
               AppSpacing.gap14,

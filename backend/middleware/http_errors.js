@@ -1,6 +1,6 @@
 class HttpError extends Error {
   /**
-   * Базовая HTTP-ошибка приложения.
+   * Базовая HTTP-ошибка приложения
    * @param {string} message
    * @param {number} statusCode
    * @param {{ details?: unknown }} [options]

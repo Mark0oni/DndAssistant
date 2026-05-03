@@ -9,12 +9,14 @@ class ChatComposer extends StatefulWidget {
   final bool isDark;
   final ValueChanged<String> onSend;
   final VoidCallback? onSendCharacterSheet;
+  final bool enabled;
 
   const ChatComposer({
     super.key,
     required this.isDark,
     required this.onSend,
     this.onSendCharacterSheet,
+    this.enabled = true,
   });
 
   @override
@@ -33,6 +35,7 @@ class _ChatComposerState extends State<ChatComposer> {
   }
 
   void _send() {
+    if (!widget.enabled) return;
     final text = _controller.text.trim();
     if (text.isEmpty) return;
     widget.onSend(text);
@@ -56,8 +59,8 @@ class _ChatComposerState extends State<ChatComposer> {
           if (widget.onSendCharacterSheet != null)
             AppIconButton(
               icon: Icons.badge,
-              onPressed: widget.onSendCharacterSheet,
-              tooltip: 'Отправить лист персонажа',
+              onPressed: widget.enabled ? widget.onSendCharacterSheet : null,
+              tooltip: AppStrings.sendCharacterSheetTooltip,
               isDark: widget.isDark,
               size: AppIconButtonSize.s40,
             ),
@@ -66,6 +69,7 @@ class _ChatComposerState extends State<ChatComposer> {
             child: TextField(
               controller: _controller,
               focusNode: _focusNode,
+              enabled: widget.enabled,
               decoration: AppStyles.inputDecoration(widget.isDark).copyWith(
                 hintText: AppStrings.enterMessage,
                 contentPadding: AppSpacing.symmetricH16V12,
@@ -81,7 +85,7 @@ class _ChatComposerState extends State<ChatComposer> {
           AppSpacing.w8,
           AppIconButton(
             icon: Icons.send,
-            onPressed: _send,
+            onPressed: widget.enabled ? _send : null,
             tooltip: AppStrings.sendMessage,
             isDark: widget.isDark,
             size: AppIconButtonSize.s48,

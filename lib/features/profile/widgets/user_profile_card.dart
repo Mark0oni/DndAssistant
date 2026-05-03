@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/game_tab_entry_notifier.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/extensions/context_extensions.dart';
@@ -142,6 +143,9 @@ class _UserProfileCardState extends State<UserProfileCard> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final auth = context.watch<AuthProvider>();
+    final gameTabGate = context.watch<GameTabEntryNotifier>();
+    final pendingRolePlaceholder =
+        gameTabGate.entryCompletedForCurrentUser != true;
     final user = auth.user;
     final avatarUrl = user?.avatarUrl;
     final hasDetails = (user?.realName != null && user!.realName!.isNotEmpty) ||
@@ -159,7 +163,7 @@ class _UserProfileCardState extends State<UserProfileCard> {
             isDark: widget.isDark,
             username: widget.username,
             userId: widget.userId,
-            isMaster: widget.isMaster,
+            isMaster: pendingRolePlaceholder ? false : widget.isMaster,
             avatarUrl: avatarUrl,
             isUploadingAvatar: _isUploading,
             allowAvatarEdit: widget.allowAvatarEdit,
@@ -167,7 +171,9 @@ class _UserProfileCardState extends State<UserProfileCard> {
             allowEdit: widget.allowEdit,
             onEditTap: () => _showEditProfileDialog(context),
             roles: widget.roles,
+            role: user?.role,
             experience: widget.experience,
+            showPendingRolePlaceholder: pendingRolePlaceholder,
             stats: [
               if (widget.friendsCount != null)
                 UserProfileStat(

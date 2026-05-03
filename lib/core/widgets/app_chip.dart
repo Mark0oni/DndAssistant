@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_accent_scope.dart';
 import '../theme/app_styles.dart';
 
-/// Простой чип метаданных (без градиентов по умолчанию).
+/// Простой чип метаданных (без градиентов по умолчанию)
 class AppChip extends StatelessWidget {
   final bool isDark;
   final String label;
@@ -19,7 +20,7 @@ class AppChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? AppStyles.primaryAccent(isDark);
+    final c = color ?? AppAccentScope.resolve(context, isDark);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -27,24 +28,28 @@ class AppChip extends StatelessWidget {
         borderRadius: AppStyles.borderRadiusSmallValue,
         border: Border.all(color: c.withOpacity(0.35), width: 1),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$label: ',
-            style: AppStyles.caption(isDark).copyWith(
-              fontWeight: FontWeight.w700,
-              color: c.withOpacity(0.95),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label: ',
+              style: AppStyles.caption(isDark).copyWith(
+                fontWeight: FontWeight.w700,
+                color: c.withOpacity(0.95),
+              ),
             ),
-          ),
-          Text(
-            value,
-            style: AppStyles.caption(isDark).copyWith(
-              fontWeight: FontWeight.w800,
-              color: c,
+            TextSpan(
+              text: value,
+              style: AppStyles.caption(isDark).copyWith(
+                fontWeight: FontWeight.w800,
+                color: c,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+        softWrap: true,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }

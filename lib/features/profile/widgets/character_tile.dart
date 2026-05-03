@@ -7,9 +7,11 @@ import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/app_badge.dart';
+import '../../../core/utils/character_class_icon.dart';
 import '../../characters/screens/character_sheet_screen.dart';
+import 'avatar_widget.dart';
 
-/// Плитка персонажа в профиле с переходом на лист персонажа.
+/// Плитка персонажа в профиле с переходом на лист персонажа
 class CharacterTile extends StatelessWidget {
   final Character character;
   final bool isDark;
@@ -49,16 +51,16 @@ class CharacterTile extends StatelessWidget {
                     color: AppStyles.sectionLeadIconBorder(isDark),
                     width: 2,
                   ),
-                  
                 ),
                 child: Center(
-                  child: Text(
-                    character.name.isNotEmpty
-                        ? character.name[0].toUpperCase()
-                        : '?',
-                    style: AppStyles.characterInitial(isDark).copyWith(
-                      color: AppStyles.text(isDark),
-                    ),
+                  child: AvatarWidget(
+                    avatarUrl: character.portraitUrl,
+                    username: character.name,
+                    radius: 24,
+                    isDark: isDark,
+                    placeholderIcon: character.characterClass.trim().isNotEmpty
+                        ? characterClassIcon(character.characterClass)
+                        : null,
                   ),
                 ),
               ),
@@ -95,7 +97,7 @@ class CharacterTile extends StatelessWidget {
                     AppBadge(
                       isDark: isDark,
                       text: '${AppStrings.level} ${character.level}',
-                      color: AppStyles.gold,
+                      color: AppStyles.gold(isDark),
                     ),
                   ],
                 ),

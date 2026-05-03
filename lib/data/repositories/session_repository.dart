@@ -35,12 +35,14 @@ class SessionRepository {
     required String name,
     String? description,
     required bool allowJoinByCode,
+    int? maxPlayers,
   }) async {
     final data = await ApiService.createSession({
       'name': name,
       if (description != null && description.isNotEmpty)
         'description': description,
       'allowJoinByCode': allowJoinByCode,
+      if (maxPlayers != null) 'maxPlayers': maxPlayers,
     });
     return Session.fromMap(data);
   }
@@ -50,11 +52,13 @@ class SessionRepository {
     String? name,
     String? description,
     bool? allowJoinByCode,
+    int? maxPlayers,
   }) async {
     final data = await ApiService.updateSession(id, {
       if (name != null) 'name': name,
       if (description != null) 'description': description,
       if (allowJoinByCode != null) 'allowJoinByCode': allowJoinByCode,
+      if (maxPlayers != null) 'maxPlayers': maxPlayers,
     });
     return Session.fromMap(data);
   }
@@ -82,6 +86,14 @@ class SessionRepository {
     await ApiService.leaveSession(sessionId);
   }
 
+  Future<void> acceptInvite(int sessionId) async {
+    await ApiService.acceptInvite(sessionId);
+  }
+
+  Future<void> declineInvite(int sessionId) async {
+    await ApiService.declineInvite(sessionId);
+  }
+
   Future<void> removeParticipant({
     required int sessionId,
     required int participantId,
@@ -98,51 +110,6 @@ class SessionRepository {
         .whereType<Map<String, dynamic>>()
         .map((e) => SessionParticipant.fromMap(e))
         .toList();
-  }
-
-  Future<SessionParticipant?> getCurrentTurn(int sessionId) async {
-    final data = await ApiService.getCurrentTurn(sessionId);
-    if (data == null) return null;
-    return SessionParticipant.fromMap(data);
-  }
-
-  Future<int> getCurrentRound(int sessionId) async {
-    final data = await ApiService.getCurrentRound(sessionId);
-    return data['round'] as int? ?? 1;
-  }
-
-  Future<void> addParticipant({
-    required int sessionId,
-    required String role,
-    required String name,
-    required int hp,
-    required int ac,
-    required int initiative,
-  }) async {
-    await ApiService.addParticipant(
-      sessionId: sessionId,
-      role: role,
-      name: name,
-      hp: hp,
-      ac: ac,
-      initiative: initiative,
-    );
-  }
-
-  Future<void> takeTurn({
-    required int sessionId,
-    required int participantId,
-    required String action,
-  }) async {
-    await ApiService.takeTurn(
-      sessionId: sessionId,
-      participantId: participantId,
-      action: action,
-    );
-  }
-
-  Future<void> nextTurn(int sessionId) async {
-    await ApiService.nextTurn(sessionId);
   }
 
   Future<void> updateParticipantHp({
@@ -163,6 +130,16 @@ class SessionRepository {
 
   Future<Map<String, dynamic>> getCharacter(int characterId) async {
     return await ApiService.getCharacter(characterId);
+  }
+
+  Future<Map<String, dynamic>> getSessionParticipantCharacterView({
+    required int sessionId,
+    required int participantId,
+  }) async {
+    return await ApiService.getSessionParticipantCharacterView(
+      sessionId: sessionId,
+      participantId: participantId,
+    );
   }
 
   Future<void> selectCharacter({
@@ -187,7 +164,7 @@ class SessionRepository {
     );
   }
 
-  // === ЧАТ ===
+  // ЧАТ
   Future<List<SessionMessage>> getSessionMessages(int sessionId) async {
     final list = await ApiService.getSessionMessages(sessionId);
     return list
@@ -222,7 +199,7 @@ class SessionRepository {
     return SessionMessage.fromMap(data);
   }
 
-  // === ГОТОВНОСТЬ ===
+  // ГОТОВНОСТЬ
   Future<void> setParticipantReady({
     required int sessionId,
     required bool isReady,
@@ -233,16 +210,69 @@ class SessionRepository {
     );
   }
 
-  // === НАЧАЛО ИГРЫ ===
+  // НАЧАЛО ИГРЫ
   Future<void> startGame(int sessionId) async {
     await ApiService.startGame(sessionId);
   }
 
-  Future<void> endCombat(int sessionId) async {
-    await ApiService.endCombat(sessionId);
+  Future<void> stopSession({
+    required int sessionId,
+    String? reason,
+  }) async {
+    await ApiService.stopSession(sessionId: sessionId, reason: reason);
   }
 
-  // === ЖУРНАЛ ===
+  Future<Map<String, dynamic>> sendSessionAction({
+    required int sessionId,
+    required String actionType,
+    int? participantId,
+    bool requiresMasterApproval = false,
+    Map<String, dynamic> payload = const {},
+  }) async {
+    return ApiService.sendSessionAction(
+      sessionId: sessionId,
+      actionType: actionType,
+      participantId: participantId,
+      requiresMasterApproval: requiresMasterApproval,
+      payload: payload,
+    );
+  }
+
+  Future<Map<String, dynamic>> sendSessionQuickAction({
+    required int sessionId,
+    required String actionType,
+    int? participantId,
+    Map<String, dynamic> payload = const {},
+  }) async {
+    return ApiService.sendSessionQuickAction(
+      sessionId: sessionId,
+      actionType: actionType,
+      participantId: participantId,
+      payload: payload,
+    );
+  }
+
+  Future<Map<String, dynamic>> rollSessionDice({
+    required int sessionId,
+    required String formula,
+    String rollContext = 'generic',
+    String advantageState = 'normal',
+    String sourceType = 'manual',
+    int? participantId,
+    Map<String, dynamic> payload = const {},
+  }) async {
+    return ApiService.rollSessionDice(
+      sessionId: sessionId,
+      formula: formula,
+      rollContext: rollContext,
+      advantageState: advantageState,
+      sourceType: sourceType,
+      participantId: participantId,
+      payload: payload,
+    );
+  }
+
+  // ЖУРНАЛ
   Future<List<SessionJournal>> getSessionJournal(int sessionId) async {
     final list = await ApiService.getSessionJournal(sessionId);
     return list

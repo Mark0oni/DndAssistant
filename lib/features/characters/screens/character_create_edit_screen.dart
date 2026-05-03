@@ -6,6 +6,9 @@ import 'package:provider/provider.dart';
 import '../../../providers/character_provider.dart';
 import '../../../domain/models/character/character_model.dart';
 import '../../../core/constants/character_constants.dart';
+import '../../../core/constants/texts/app/character/character_editor_texts.dart';
+import '../../../core/utils/dnd5e_point_buy.dart';
+import '../../../core/widgets/section_toolbar.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -15,7 +18,15 @@ import '../../../core/extensions/context_extensions.dart';
 import '../../../core/utils/error_handler.dart';
 import '../widgets/form_sections/basic_info_section.dart';
 import '../widgets/form_sections/race_and_class_section.dart';
+import '../widgets/ability_spread_points_banner_card.dart';
 import '../widgets/form_sections/abilities_section.dart';
+import '../theory/character_creation_theory_sheet.dart';
+import '../theory/character_creation_theory_kind.dart';
+import '../../../core/widgets/marquee_text.dart';
+import '../../../core/widgets/app_surface.dart';
+import '../widgets/dialogs/number_picker_dialog.dart';
+
+enum _AbilitySpreadKind { pointBuy, standardArray, rolled }
 
 class CharacterCreateEditScreen extends StatefulWidget {
   final Character? character;
@@ -29,6 +40,7 @@ class CharacterCreateEditScreen extends StatefulWidget {
 class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   int _level = 1;
 
@@ -38,83 +50,34 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
   String? _selectedAlignment;
 
   final Map<String, int> _abilityScoresRu = {
-    'Сила': 10,
-    'Ловкость': 10,
-    'Телосложение': 10,
-    'Интеллект': 10,
-    'Мудрость': 10,
-    'Харизма': 10,
+    AppStrings.strength: Dnd5ePointBuy.minScore,
+    AppStrings.dexterity: Dnd5ePointBuy.minScore,
+    AppStrings.constitution: Dnd5ePointBuy.minScore,
+    AppStrings.intelligence: Dnd5ePointBuy.minScore,
+    AppStrings.wisdom: Dnd5ePointBuy.minScore,
+    AppStrings.charisma: Dnd5ePointBuy.minScore,
   };
 
-  // ignore: unused_field
-  bool _useStandardArray = true;
+  _AbilitySpreadKind _spreadKind = _AbilitySpreadKind.pointBuy;
+
+  /// Снимок набора после пресета (стандарт / 4к6) — для счёта «не распределено»
+  Map<String, int>? _flexBaseline;
+
   final List<int> _standardArray = [15, 14, 13, 12, 10, 8];
 
-  static const racesRu = [
-    'Человек',
-    'Эльф',
-    'Дворф',
-    'Полурослик',
-    'Гном',
-    'Драконорождённый',
-    'Полуэльф',
-    'Полуорк',
-    'Тифлинг',
-  ];
-
-  static const classesRu = [
-    'Варвар',
-    'Бард',
-    'Жрец',
-    'Друид',
-    'Воин',
-    'Монах',
-    'Паладин',
-    'Следопыт',
-    'Плут',
-    'Чародей',
-    'Колдун',
-    'Волшебник',
-  ];
-
-  static const backgroundsRu = [
-    '—',
-    'Аколит',
-    'Преступник',
-    'Народный герой',
-    'Благородный',
-    'Чужеземец',
-    'Мудрец',
-    'Солдат',
-    'Бродяга',
-  ];
-
-  static const alignmentsRu = [
-    '—',
-    'Законопослушный добрый',
-    'Нейтральный добрый',
-    'Хаотичный добрый',
-    'Законопослушный нейтральный',
-    'Истинно нейтральный',
-    'Хаотичный нейтральный',
-    'Законопослушный злой',
-    'Нейтральный злой',
-    'Хаотичный злой',
-  ];
-
   static const hitDiceByClass = {
-    'Варвар': 'd12',
-    'Воин': 'd10',
-    'Паладин': 'd10',
-    'Следопыт': 'd10',
-    'Бард': 'd8',
-    'Жрец': 'd8',
-    'Друид': 'd8',
-    'Монах': 'd8',
-    'Плут': 'd8',
-    'Чародей': 'd6',
-    'Колдун': 'd8',
-    'Волшебник': 'd6',
+    AppStrings.classBarbarian: 'd12',
+    AppStrings.fighterClassDefault: 'd10',
+    AppStrings.classPaladin: 'd10',
+    AppStrings.classRanger: 'd10',
+    AppStrings.classBard: 'd8',
+    AppStrings.classCleric: 'd8',
+    AppStrings.classDruid: 'd8',
+    AppStrings.classMonk: 'd8',
+    AppStrings.classRogue: 'd8',
+    AppStrings.classSorcerer: 'd6',
+    AppStrings.classWarlock: 'd8',
+    AppStrings.classWizard: 'd6',
   };
 
   @override
@@ -131,22 +94,23 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
       _selectedAlignment = c.alignment;
 
       final engToRus = {
-        'str': 'Сила',
-        'dex': 'Ловкость',
-        'con': 'Телосложение',
-        'int': 'Интеллект',
-        'wis': 'Мудрость',
-        'cha': 'Харизма'
+        'str': AppStrings.strength,
+        'dex': AppStrings.dexterity,
+        'con': AppStrings.constitution,
+        'int': AppStrings.intelligence,
+        'wis': AppStrings.wisdom,
+        'cha': AppStrings.charisma
       };
       c.abilityScores.forEach((eng, value) {
         final rus = engToRus[eng];
         if (rus != null) _abilityScoresRu[rus] = value.clamp(1, 20);
       });
+      _spreadKind = _AbilitySpreadKind.rolled;
     } else {
-      _selectedRace = racesRu.first;
-      _selectedClass = classesRu.first;
-      _selectedBackground = backgroundsRu.first;
-      _selectedAlignment = alignmentsRu.first;
+      _selectedRace = AppStrings.racesRu.first;
+      _selectedClass = AppStrings.classesRu.first;
+      _selectedBackground = AppStrings.backgroundsRu.first;
+      _selectedAlignment = AppStrings.alignmentsRu.first;
     }
   }
 
@@ -162,22 +126,135 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
     scores.sort((a, b) => b.compareTo(a));
 
     setState(() {
-      _useStandardArray = false;
+      _spreadKind = _AbilitySpreadKind.rolled;
       final keys = _abilityScoresRu.keys.toList();
       for (int i = 0; i < 6; i++) {
         _abilityScoresRu[keys[i]] = scores[i].clamp(1, 20);
       }
+      _flexBaseline = Map<String, int>.from(_abilityScoresRu);
     });
   }
 
   void _applyStandardArray() {
     setState(() {
-      _useStandardArray = true;
+      _spreadKind = _AbilitySpreadKind.standardArray;
       final keys = _abilityScoresRu.keys.toList();
       for (int i = 0; i < 6; i++) {
         _abilityScoresRu[keys[i]] = _standardArray[i];
       }
+      _flexBaseline = Map<String, int>.from(_abilityScoresRu);
     });
+  }
+
+  static int _mapTotal(Map<String, int> map) =>
+      map.values.fold<int>(0, (a, v) => a + v);
+
+  void _resetToPointBuyBase() {
+    setState(() {
+      _spreadKind = _AbilitySpreadKind.pointBuy;
+      _flexBaseline = null;
+      for (final k in _abilityScoresRu.keys) {
+        _abilityScoresRu[k] = Dnd5ePointBuy.minScore;
+      }
+    });
+  }
+
+  AbilitySpreadPointsBanner? _abilityPointsBanner() {
+    if (widget.character != null) {
+      if (_flexBaseline == null) return null;
+      final diff =
+          _mapTotal(_flexBaseline!) - _mapTotal(_abilityScoresRu);
+      return AbilitySpreadPointsBanner(
+        caption: CharacterEditorTexts.abilityBannerPresetCaption,
+        value: diff < 0 ? 0 : diff,
+      );
+    }
+    if (_spreadKind == _AbilitySpreadKind.pointBuy) {
+      return AbilitySpreadPointsBanner(
+        caption: CharacterEditorTexts.abilityBannerPhbCaption,
+        value: Dnd5ePointBuy.pointsRemaining(_abilityScoresRu),
+        denominator: Dnd5ePointBuy.poolPoints,
+      );
+    }
+    if (_flexBaseline != null) {
+      final diff =
+          _mapTotal(_flexBaseline!) - _mapTotal(_abilityScoresRu);
+      return AbilitySpreadPointsBanner(
+        caption: CharacterEditorTexts.abilityBannerPresetCaption,
+        value: diff < 0 ? 0 : diff,
+      );
+    }
+    return null;
+  }
+
+  Future<void> _onAbilityRusPressed(String rus) async {
+    final usePointBuy = widget.character == null &&
+        _spreadKind == _AbilitySpreadKind.pointBuy;
+
+    late final int minV;
+    late final int maxV;
+    late final String subtitle;
+
+    if (usePointBuy) {
+      final b = Dnd5ePointBuy.allowedBoundsForKey(rus, _abilityScoresRu);
+      minV = b.min;
+      maxV = b.max;
+      final rem = Dnd5ePointBuy.pointsRemaining(_abilityScoresRu);
+      subtitle =
+          '${CharacterEditorTexts.abilityValueRangeSubtitle(minV, maxV)}\n'
+          '${CharacterEditorTexts.pointBuyRemainingLabel(rem)}';
+    } else if (_flexBaseline != null) {
+      final sumB = _mapTotal(_flexBaseline!);
+      final sumC = _mapTotal(_abilityScoresRu);
+      final cur = _abilityScoresRu[rus] ??
+          CharacterConstants.minAbilityScore;
+      final others = sumC - cur;
+      minV = Dnd5ePointBuy.minScore;
+      var maxAllowed = sumB - others;
+      if (maxAllowed > CharacterConstants.maxAbilityScore) {
+        maxAllowed = CharacterConstants.maxAbilityScore;
+      }
+      if (maxAllowed < minV) {
+        maxAllowed = minV;
+      }
+      maxV = maxAllowed;
+      final unspent = sumB - sumC;
+      subtitle =
+          '${CharacterEditorTexts.abilityValueRangeSubtitle(minV, maxV)}\n'
+          '${CharacterEditorTexts.flexPresetPointsRemainingLabel(unspent)}';
+    } else {
+      minV = CharacterConstants.minAbilityScore;
+      maxV = CharacterConstants.maxAbilityScore;
+      subtitle = CharacterEditorTexts.abilityValueRangeSubtitle(minV, maxV);
+    }
+
+    final current = (_abilityScoresRu[rus] ?? minV).clamp(minV, maxV);
+
+    final res = await NumberPickerDialog.show(
+      context: context,
+      title: '${AppStrings.edit}: $rus',
+      subtitle: subtitle,
+      initial: current,
+      min: minV,
+      max: maxV,
+    );
+    if (res == null || !mounted) return;
+    setState(() {
+      _abilityScoresRu[rus] = res.clamp(minV, maxV);
+    });
+  }
+
+  String _abilitiesSubtitleText() {
+    if (widget.character != null) {
+      return AppStrings.abilitiesSubtitleEditSaved;
+    }
+    switch (_spreadKind) {
+      case _AbilitySpreadKind.pointBuy:
+        return CharacterEditorTexts.pointBuyMethodHint;
+      case _AbilitySpreadKind.standardArray:
+      case _AbilitySpreadKind.rolled:
+        return AppStrings.abilitiesSubtitle;
+    }
   }
 
   int _modifier(int score) => ((score - 10) / 2).floor();
@@ -186,18 +263,18 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final rusToEng = {
-      'Сила': 'str',
-      'Ловкость': 'dex',
-      'Телосложение': 'con',
-      'Интеллект': 'int',
-      'Мудрость': 'wis',
-      'Харизма': 'cha'
+      AppStrings.strength: 'str',
+      AppStrings.dexterity: 'dex',
+      AppStrings.constitution: 'con',
+      AppStrings.intelligence: 'int',
+      AppStrings.wisdom: 'wis',
+      AppStrings.charisma: 'cha'
     };
 
     final engScores = <String, int>{};
     _abilityScoresRu
         .forEach((rus, value) => engScores[rusToEng[rus]!] = value.clamp(
-              CharacterConstants.minAbilityScore,
+              Dnd5ePointBuy.minScore,
               CharacterConstants.maxAbilityScore,
             ));
 
@@ -295,11 +372,13 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
     final auth = context.watch<AuthProvider>();
     final isDark = context.watch<ThemeProvider>().isDark;
 
-    // Создание персонажей доступно всем пользователям с ролью "Игрок"
-    // (включая мультироль "Мастер + Игрок").
+    // Создание персонажа доступно любому пользователю с ролью игрока,
+    // в том числе при комбинации ролей мастер и игрок одновременно
     if (!auth.isPlayer) {
       return Scaffold(
-        appBar: AppBar(title: const Text(AppStrings.unavailableTitle)),
+        appBar: AppBar(
+          title: const MarqueeText(text: AppStrings.unavailableTitle),
+        ),
         body: Center(
           child: Padding(
             padding: AppSpacing.screen,
@@ -315,14 +394,6 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
                       ),
                   textAlign: TextAlign.center,
                 ),
-                AppSpacing.gap8,
-                Text(
-                  AppStrings.masterCreatesNpc,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppStyles.textSecondary(isDark),
-                      ),
-                  textAlign: TextAlign.center,
-                ),
               ],
             ),
           ),
@@ -332,11 +403,13 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.character == null ? AppStrings.newCharacter : AppStrings.editCharacter,
+        title: MarqueeText(
+          text: widget.character == null
+              ? AppStrings.newCharacter
+              : AppStrings.editCharacter,
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(AppStyles.navigationBackIcon),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -344,15 +417,49 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
+            controller: _scrollController,
             padding: AppStyles.paddingScreen,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.character == null) ...[
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SectionToolbar(
+                        isDark: isDark,
+                        title: AppStrings.characterCreationQuickBannerTitle,
+                        subtitle:
+                            AppStrings.characterCreationQuickBannerSubtitle,
+                        icon: Icons.auto_fix_high_rounded,
+                        accentColor: AppStyles.sectionLeadIconTint(isDark),
+                      ),
+                      AppSpacing.gap8,
+                      AppSurface(
+                        isDark: isDark,
+                        variant: AppSurfaceVariant.card,
+                        padding: AppStyles.paddingLarge,
+                        child: Text(
+                          AppStrings.characterCreationQuickBannerBody,
+                          style: AppStyles.body(isDark).copyWith(
+                            color: AppStyles.textSecondary(isDark),
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppSpacing.gap20,
+                ],
                 BasicInfoSection(
                   nameController: _nameController,
                   level: _level,
                   onLevelChanged: (v) => setState(() => _level = v),
                   isDark: isDark,
+                  onTheoryHelp: () => CharacterCreationTheorySheet.show(
+                    context,
+                    kind: CharacterCreationTheoryKind.basicInfo,
+                  ),
                 ),
                 AppSpacing.gap20,
                 RaceAndClassSection(
@@ -360,10 +467,10 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
                   selectedClass: _selectedClass,
                   selectedBackground: _selectedBackground,
                   selectedAlignment: _selectedAlignment,
-                  races: racesRu,
-                  classes: classesRu,
-                  backgrounds: backgroundsRu,
-                  alignments: alignmentsRu,
+                  races: AppStrings.racesRu,
+                  classes: AppStrings.classesRu,
+                  backgrounds: AppStrings.backgroundsRu,
+                  alignments: AppStrings.alignmentsRu,
                   onRaceChanged: (v) => setState(() => _selectedRace = v),
                   onClassChanged: (v) => setState(() => _selectedClass = v),
                   onBackgroundChanged: (v) =>
@@ -371,18 +478,27 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
                   onAlignmentChanged: (v) =>
                       setState(() => _selectedAlignment = v),
                   isDark: isDark,
+                  onTheoryHelp: () => CharacterCreationTheorySheet.show(
+                    context,
+                    kind: CharacterCreationTheoryKind.raceAndClass,
+                    selectedClassRu: _selectedClass,
+                  ),
                 ),
                 AppSpacing.gap20,
                 AbilitiesSection(
                   abilityScores: _abilityScoresRu,
+                  subtitleText: _abilitiesSubtitleText(),
+                  pointsBanner: _abilityPointsBanner(),
                   onApplyStandardArray: _applyStandardArray,
                   onRoll4d6: _roll4d6DropLowest,
-                  onAbilityChanged: (name, newValue) {
-                    setState(() {
-                      _abilityScoresRu[name] = newValue;
-                    });
-                  },
+                  onAbilityTileTap: _onAbilityRusPressed,
+                  onResetToPointBuyBase:
+                      widget.character == null ? _resetToPointBuyBase : null,
                   isDark: isDark,
+                  onTheoryHelp: () => CharacterCreationTheorySheet.show(
+                    context,
+                    kind: CharacterCreationTheoryKind.abilities,
+                  ),
                 ),
                 AppSpacing.gap20,
                 SizedBox(
@@ -410,6 +526,7 @@ class _CharacterCreateEditScreenState extends State<CharacterCreateEditScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _nameController.dispose();
     super.dispose();
   }

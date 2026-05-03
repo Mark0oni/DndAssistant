@@ -19,12 +19,15 @@ class UserProfileHeader extends StatelessWidget {
   final bool allowEdit;
   final VoidCallback? onEditTap;
   final List<String> roles;
+  final String? role;
   final String? experience;
   final List<UserProfileStat> stats;
-  /// Необязательная строка под ником (например, статус «в сети» у друга).
+  /// «Пилюля» без мастер/игрок: до первого входа на «Игровой стол» или если у друга нет роли в данных
+  final bool showPendingRolePlaceholder;
+  /// Необязательная строка под ником (например, статус «в сети» у друга)
   final Widget? betweenUsernameAndRoles;
 
-  /// Бейдж активности на аватаре (низ справа). Не показывается вместе с кнопкой смены аватара.
+  /// Бейдж активности на аватаре (низ справа). Не показывается вместе с кнопкой смены аватара
   final Widget? avatarPresenceBadge;
 
   const UserProfileHeader({
@@ -40,8 +43,10 @@ class UserProfileHeader extends StatelessWidget {
     required this.allowEdit,
     required this.onEditTap,
     required this.roles,
+    this.role,
     required this.experience,
     this.stats = const [],
+    this.showPendingRolePlaceholder = false,
     this.betweenUsernameAndRoles,
     this.avatarPresenceBadge,
   });
@@ -51,6 +56,18 @@ class UserProfileHeader extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final ringColor = isDark ? Colors.grey.shade700 : Colors.grey.shade300;
     final midRow = betweenUsernameAndRoles;
+    final normalizedRoles = roles
+        .map((r) => r.trim())
+        .where((r) => r.isNotEmpty)
+        .toList(growable: false);
+    final fallbackRole = role?.trim();
+    final showFallbackRole = fallbackRole != null &&
+        fallbackRole.isNotEmpty &&
+        !normalizedRoles.contains(fallbackRole);
+    final displayRoles = [
+      ...normalizedRoles,
+      if (showFallbackRole) fallbackRole,
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -194,13 +211,35 @@ class UserProfileHeader extends StatelessWidget {
           midRow,
           AppSpacing.gap12,
         ],
-        if (roles.isNotEmpty || (experience != null && experience!.isNotEmpty))
+        if (showPendingRolePlaceholder)
           Wrap(
             spacing: 8,
             runSpacing: 8,
             alignment: WrapAlignment.center,
             children: [
-              ...roles.map(
+              ProfileRolePill(
+                isDark: isDark,
+                text: AppStrings.rolePendingPlaceholderShort,
+                icon: Icons.sports_esports_outlined,
+                color: AppStyles.textSecondary(isDark),
+              ),
+              if (experience != null && experience!.isNotEmpty)
+                ProfileRolePill(
+                  isDark: isDark,
+                  text: experience!,
+                  icon: Icons.star_outline,
+                  color: AppStyles.gold(isDark),
+                ),
+            ],
+          )
+        else if (displayRoles.isNotEmpty ||
+            (experience != null && experience!.isNotEmpty))
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              ...displayRoles.map(
                 (role) => ProfileRolePill(
                   isDark: isDark,
                   text: role,
@@ -215,7 +254,7 @@ class UserProfileHeader extends StatelessWidget {
                   isDark: isDark,
                   text: experience!,
                   icon: Icons.star_outline,
-                  color: AppStyles.gold,
+                  color: AppStyles.gold(isDark),
                 ),
             ],
           ),

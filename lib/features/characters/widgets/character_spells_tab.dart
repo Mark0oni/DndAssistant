@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../domain/models/character/character_model.dart';
 import '../../../core/theme/app_radii.dart';
@@ -66,11 +68,15 @@ class CharacterSpellsTab extends StatelessWidget {
                         color: AppStyles.sectionLeadIconTint(isDark), size: 22),
                   ),
                   AppSpacing.w12,
-                  Text(
-                    AppStrings.magic,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppStyles.text(isDark),
+                  Expanded(
+                    child: Text(
+                      AppStrings.magic,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppStyles.text(isDark),
+                      ),
                     ),
                   ),
                 ],
@@ -80,19 +86,16 @@ class CharacterSpellsTab extends StatelessWidget {
                   borderRadius: AppRadii.smallRadius,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: (ability != null
-                              ? (isDark ? Colors.white : Colors.black)
-                                  .withOpacity(0.08)
-                              : AppStyles.steel.withOpacity(isDark ? 0.18 : 0.12)),
+                      color: ability != null
+                          ? AppStyles.nestedTileFill(isDark)
+                          : AppStyles.steel.withOpacity(isDark ? 0.18 : 0.12),
                       borderRadius: AppRadii.smallRadius,
                       border: Border.all(
                         color: ability != null
-                            ? (isDark ? Colors.white : Colors.black)
-                                .withOpacity(0.18)
+                            ? AppStyles.nestedTileBorderColor(isDark)
                             : AppStyles.steel.withOpacity(0.3),
                         width: 1,
                       ),
-                      
                     ),
                     child: DropdownButtonFormField<String?>(
                       value: ability,
@@ -211,11 +214,15 @@ class CharacterSpellsTab extends StatelessWidget {
                         color: AppStyles.sectionLeadIconTint(isDark), size: 22),
                   ),
                   AppSpacing.w12,
-                  Text(
-                    'Ячейки заклинаний',
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppStyles.text(isDark),
+                  Expanded(
+                    child: Text(
+                      AppStrings.spellSlotsTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppStyles.text(isDark),
+                      ),
                     ),
                   ),
                 ],
@@ -251,15 +258,7 @@ class _StatTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Container(
       padding: AppSpacing.levelStepperPanel,
-      decoration: BoxDecoration(
-        color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
-        borderRadius: AppRadii.smallRadius,
-        border: Border.all(
-          color: (isDark ? Colors.white : Colors.black).withOpacity(0.18),
-          width: 1,
-        ),
-        
-      ),
+      decoration: AppStyles.nestedTileDecoration(isDark),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
@@ -324,23 +323,14 @@ class _SlotsGrid extends StatelessWidget {
             borderRadius: AppRadii.smallRadius,
             child: Container(
               padding: AppSpacing.levelStepperPanel,
-              decoration: BoxDecoration(
-                color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
-                borderRadius: AppRadii.smallRadius,
-                border: Border.all(
-                  color: (isDark ? Colors.white : Colors.black)
-                      .withOpacity(0.18),
-                  width: 1,
-                ),
-                
-              ),
+              decoration: AppStyles.nestedTileDecoration(isDark),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
-                    'Ячейка $lvl',
+                    AppStrings.spellSlotCellLabel.replaceAll('{level}', '$lvl'),
                     style: textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: AppStyles.textSecondary(isDark),
@@ -375,16 +365,27 @@ class _SlotsGrid extends StatelessWidget {
       final rowCount = (itemCount / crossAxisCount).ceil();
       const crossAxisSpacing = AppSpacing.gridGap6;
       const mainAxisSpacing = AppSpacing.gridGap6;
+      const childAspectRatio = 1.2;
 
-      final availableWidth = (cst.maxWidth -
-              (crossAxisSpacing * (crossAxisCount - 1))) /
-          crossAxisCount;
+      double maxInnerW = cst.maxWidth;
+      if (!maxInnerW.isFinite) {
+        maxInnerW = MediaQuery.sizeOf(ctx).width;
+      }
+      maxInnerW = maxInnerW.clamp(1.0, 1e6);
+      final rowGapsWidth = crossAxisSpacing * (crossAxisCount - 1);
+      final availableWidth = math.max(
+        1.0,
+        (maxInnerW - rowGapsWidth) / crossAxisCount,
+      );
+      final itemHeight = math.max(
+        1.0,
+        availableWidth / childAspectRatio,
+      );
 
-      final childAspectRatio = 1.2;
-      final itemHeight = availableWidth / childAspectRatio;
-
-      final totalHeight = (itemHeight * rowCount) +
-          (mainAxisSpacing * (rowCount - 1));
+      final totalHeight = math.max(
+        1.0,
+        itemHeight * rowCount + mainAxisSpacing * (rowCount - 1),
+      );
 
       return SizedBox(
         height: totalHeight,

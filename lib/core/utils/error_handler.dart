@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' as flutter;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../constants/app_strings.dart';
@@ -9,29 +10,40 @@ import '../widgets/app_dialog.dart';
 import '../widgets/app_overlay_toast.dart';
 import '../../data/api/api_exceptions.dart';
 
-/// Утилита для обработки ошибок приложения.
+/// Утилита для обработки ошибок приложения
 class ErrorHandler {
   ErrorHandler._();
 
-  /// Получить сообщение об ошибке из объекта.
+  /// Получить сообщение об ошибке из объекта
   static String message(Object error) {
     if (error is String) {
       final s = error.trim();
       if (s.isNotEmpty) return s;
     }
 
-    /// Обработка ошибок API.
+    /// Обработка ошибок API
     if (error is ApiException) {
       return _apiExceptionMessage(error);
     }
 
-    /// Обработка ошибок базы данных.
+    /// Обработка ошибок базы данных
     if (error is DatabaseException) {
       final s = error.toString().trim();
       if (s.isNotEmpty) return s;
     }
 
-    /// Обработка ошибок SQL.
+    /// Ошибки Firebase auth для realtime-слоя
+    if (error is FirebaseAuthException) {
+      final code = error.code.toLowerCase();
+      final msg = (error.message ?? '').toLowerCase();
+      if (code.contains('internal') || msg.contains('configuration_not_found')) {
+        return AppStrings.realtimeConnectFailed;
+      }
+      final fallback = error.message?.trim();
+      if (fallback != null && fallback.isNotEmpty) return fallback;
+    }
+
+    /// Обработка ошибок SQL
     final raw = error.toString();
     const prefix = 'Exception: ';
     if (raw.startsWith(prefix)) {
@@ -39,13 +51,17 @@ class ErrorHandler {
       if (inner.isNotEmpty) return inner;
     }
 
-    /// Обработка ошибок Map.
+    /// Обработка ошибок Map
     if (error is Map && error['error'] != null) {
       final m = error['error'].toString().trim();
       if (m.isNotEmpty) return m;
     }
 
     final fallback = raw.trim();
+    if (fallback.toLowerCase().contains('configuration_not_found') ||
+        fallback.toLowerCase().contains('firebase_auth/internal-error')) {
+      return AppStrings.firebaseAuthNotEnabled;
+    }
     if (fallback.isNotEmpty && !fallback.startsWith('Instance of')) {
       return fallback;
     }
@@ -53,7 +69,7 @@ class ErrorHandler {
     return AppStrings.errorOccurred;
   }
 
-  /// Получить сообщение об ошибке из ApiException.
+  /// Получить сообщение об ошибке из ApiException
   static String _apiExceptionMessage(ApiException e) {
     final m = e.message.trim();
     if (m.isNotEmpty) return m;
@@ -73,7 +89,7 @@ class ErrorHandler {
     }
   }
 
-  /// Показать ошибку в Toast.
+  /// Показать ошибку в Toast
   static void show(flutter.BuildContext context, Object error) {
     final text = message(error);
     AppMessenger.show(
@@ -83,7 +99,7 @@ class ErrorHandler {
     );
   }
 
-  /// Показать ошибку в диалоге.
+  /// Показать ошибку в диалоге
   static void showDialog(flutter.BuildContext context, Object error,
       {flutter.VoidCallback? onRetry}) {
     final isDark =

@@ -9,6 +9,7 @@ import '../../../core/theme/app_styles.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialog.dart';
+import '../../../core/widgets/app_inline_error.dart';
 
 /// Диалог для входа в сессию по коду приглашения
 class JoinByCodeDialog extends StatefulWidget {
@@ -21,6 +22,7 @@ class JoinByCodeDialog extends StatefulWidget {
 class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
   final _codeController = TextEditingController();
   bool _isJoining = false;
+  String? _inlineError;
 
   @override
   void dispose() {
@@ -34,6 +36,7 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
 
     setState(() {
       _isJoining = true;
+      _inlineError = null;
     });
 
     try {
@@ -51,11 +54,13 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
           setState(() {
             _isJoining = false;
           });
-          context.showAppToast(
-            context.read<SessionProvider>().error ??
-                AppStrings.sessionJoinFailed,
-            kind: AppToastKind.error,
-          );
+          final msg = context.read<SessionProvider>().error ??
+              AppStrings.sessionJoinFailed;
+          if (_looksLikeSelfJoinForbidden(msg)) {
+            setState(() => _inlineError = msg);
+          } else {
+            context.showAppToast(msg, kind: AppToastKind.error);
+          }
         }
       }
     } catch (e) {
@@ -63,12 +68,21 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
         setState(() {
           _isJoining = false;
         });
-        context.showAppToast(
-          ErrorHandler.message(e),
-          kind: AppToastKind.error,
-        );
+        final msg = ErrorHandler.message(e);
+        if (_looksLikeSelfJoinForbidden(msg)) {
+          setState(() => _inlineError = msg);
+        } else {
+          context.showAppToast(msg, kind: AppToastKind.error);
+        }
       }
     }
+  }
+
+  bool _looksLikeSelfJoinForbidden(String msg) {
+    final normalized = msg.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
+    return normalized.contains('нельзя присоедин') &&
+        (normalized.contains('своей') || normalized.contains('своему'));
   }
 
   @override
@@ -96,6 +110,10 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => _joinSession(),
           ),
+          if (_inlineError != null) ...[
+            AppSpacing.gap10,
+            AppInlineError(isDark: isDark, message: _inlineError!),
+          ],
           if (_isJoining)
             Padding(
               padding: AppSpacing.padTop16,

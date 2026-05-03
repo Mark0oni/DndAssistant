@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const MAX_INCOMING_LEN = 128;
 
 /**
- * Задаёт `req.id` и отдаёт заголовок `X-Request-Id` (входящий заголовок — если разумный).
+ * Задаёт `req.id` и отдаёт заголовок `X-Request-Id` (входящий заголовок — если разумный)
  * @type {import('express').RequestHandler}
  */
 function requestIdMiddleware(req, res, next) {

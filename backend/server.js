@@ -1,3 +1,9 @@
+#!/usr/bin/env node
+/* eslint-disable no-console */
+/**
+ * Точка входа сервера.
+ */
+
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
@@ -8,8 +14,15 @@ const swaggerUi = require('swagger-ui-express');
 require('dotenv').config();
 
 const { createApiRouter } = require('./routes/api');
+const { createProjectionServices } = require('./services/projections/create_projection_services');
+const { drainProjectionOutbox } = require('./services/projections/outbox');
 const swaggerSpec = require('./swagger');
 const { requestIdMiddleware } = require('./middleware/request_id');
+const { runMigrations } = require('./scripts/migrate');
+const {
+  parseCorsOrigins,
+  isValidDocsApiMarkdownFilename,
+} = require('./lib/server_config_utils');
 
 const app = express();
 
@@ -54,12 +67,6 @@ if (process.env.NODE_ENV === 'production') {
   requireEnv('YANDEX_TRANSLATE_API_KEY');
 }
 
-const parseCorsOrigins = (value) =>
-  String(value || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-
 const corsOrigins = parseCorsOrigins(process.env.CORS_ORIGINS);
 app.use(
   cors({
@@ -91,6 +98,26 @@ const db = mysql.createPool({
 
 app.use('/api', createApiRouter(db));
 
+const projectionServices = createProjectionServices({ db });
+let projectionOutboxTimer = null;
+const projectionOutboxIntervalMs = Number(process.env.PROJECTION_OUTBOX_INTERVAL_MS || 15000);
+
+const runProjectionOutboxTick = async () => {
+  try {
+    const processed = await drainProjectionOutbox({
+      db,
+      projectionServices,
+      limit: 50,
+      logger: console,
+    });
+    if (processed > 0) {
+      console.log(`[projection_outbox] processed=${processed}`);
+    }
+  } catch (error) {
+    console.error('[projection_outbox_tick]', error?.message || error);
+  }
+};
+
 // Текстовое описание REST (Markdown), отдельно от OpenAPI/Swagger.
 const docsApiDir = path.join(__dirname, 'docs', 'api');
 app.get('/docs/api', (req, res) => {
@@ -121,7 +148,7 @@ app.get('/docs/api', (req, res) => {
 });
 app.get('/docs/api/:file', (req, res) => {
   const f = req.params.file;
-  if (!/^[a-zA-Z0-9._-]+\.md$/.test(f)) {
+  if (!isValidDocsApiMarkdownFilename(f)) {
     return res.status(400).type('text/plain; charset=utf-8').send('Недопустимое имя файла');
   }
   const abs = path.join(docsApiDir, f);
@@ -149,36 +176,62 @@ if (!isProduction) {
 }
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  const nodeEnv = process.env.NODE_ENV || 'development';
-  const dbHost = process.env.DB_HOST;
-  const dbName = process.env.DB_NAME;
-  const dbUser = process.env.DB_USER;
-  const trustProxy = trustProxyEnabled ? 'включен' : 'выключен';
-  const corsInfo = corsOrigins.length > 0 ? corsOrigins.join(', ') : 'не задан (в dev разрешены все)';
 
-  console.log(`Сервер запущен на порту ${PORT}`);
-  console.log(`Окружение: ${nodeEnv}`);
-  console.log(`База данных: 
+async function startServer() {
+  try {
+    await runMigrations();
+  } catch (err) {
+    console.error('Не удалось применить миграции БД:', err?.message || err);
+    process.exit(1);
+  }
+
+  app.listen(PORT, () => {
+    const nodeEnv = process.env.NODE_ENV || 'development';
+    const dbHost = process.env.DB_HOST;
+    const dbName = process.env.DB_NAME;
+    const dbUser = process.env.DB_USER;
+
+    console.log(`Сервер запущен на порту ${PORT}`);
+    console.log(`Окружение: ${nodeEnv}`);
+    console.log(`База данных: 
     host=${dbHost}
     name=${dbName}
     user=${dbUser}
   `);
 
-  db.promise()
-    .query('SELECT DATABASE() AS db_name, NOW() AS server_time')
-    .then(([rows]) => {
-      const info = rows && rows[0] ? rows[0] : {};
-      console.log(`Подключение к БД: успешно (${info.db_name || dbName})`);
-    })
-    .catch((err) => {
-      console.error('Подключение к БД: ошибка');
-      console.error(String(err?.message || err));
-    });
+    db.promise()
+      .query('SELECT DATABASE() AS db_name, NOW() AS server_time')
+      .then(([rows]) => {
+        const info = rows && rows[0] ? rows[0] : {};
+        console.log(`Подключение к БД: успешно (${info.db_name || dbName})`);
+      })
+      .catch((err) => {
+        console.error('Подключение к БД: ошибка');
+        console.error(String(err?.message || err));
+      });
 
-  if (!isProduction) {
-    console.log(`Swagger UI: http://localhost:${PORT}/api-docs`);
-  } else {
-    console.log('Swagger UI отключен в production');
+    if (!isProduction) {
+      console.log(`Swagger UI: http://localhost:${PORT}/api-docs`);
+    } else {
+      console.log('Swagger UI отключен в production');
+    }
+
+    runProjectionOutboxTick();
+    projectionOutboxTimer = setInterval(
+      runProjectionOutboxTick,
+      Math.max(5000, projectionOutboxIntervalMs)
+    );
+  });
+}
+
+startServer();
+
+const stopProjectionOutboxWorker = () => {
+  if (projectionOutboxTimer) {
+    clearInterval(projectionOutboxTimer);
+    projectionOutboxTimer = null;
   }
-});
+};
+
+process.on('SIGINT', stopProjectionOutboxWorker);
+process.on('SIGTERM', stopProjectionOutboxWorker);

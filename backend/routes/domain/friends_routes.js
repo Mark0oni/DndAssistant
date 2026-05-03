@@ -1,7 +1,9 @@
 const { FRIEND_ROW_COLS } = require('../helpers/sql_fragments');
+const { runProjectionWithRetry } = require('../../services/projections/retry');
+const { enqueueProjectionTask, drainProjectionOutbox } = require('../../services/projections/outbox');
 
 /**
- * Маршруты друзей и заявок в друзья под `/api`.
+ * Маршруты друзей и заявок в друзья под `/api`
  * @param {import('express').Router} router
  * @param {{
  *   db: import('mysql2').Pool;
@@ -20,6 +22,7 @@ const { FRIEND_ROW_COLS } = require('../helpers/sql_fragments');
 function registerFriendsRoutes(router, deps) {
   const {
     db,
+    projectionServices,
     authenticateToken,
     asyncHandler,
     validateBody,
@@ -31,6 +34,45 @@ function registerFriendsRoutes(router, deps) {
     Forbidden,
     ValidationError,
   } = deps;
+
+  const runProjection = async (job) => {
+    return runProjectionWithRetry(job, { tag: 'friend_projection' });
+  };
+  
+  const reconcileUserReadModels = async (userId) => {
+    const okA = await runProjection(() =>
+      projectionServices.friendProjectionService.syncFriendListForUser(userId)
+    );
+    const okB = await runProjection(() =>
+      projectionServices.notificationProjectionService.syncNotificationsForUser(userId)
+    );
+    if (!(okA && okB)) {
+      await enqueueProjectionTask(db, 'user_reconcile', { userId });
+    }
+    await drainProjectionOutbox({ db, projectionServices, limit: 10 });
+  };
+
+  const reconcileRelationshipReadModels = async (userIdA, userIdB) => {
+    const okA = await runProjection(() =>
+      projectionServices.friendProjectionService.syncRelationship(userIdA, userIdB)
+    );
+    const okB = await runProjection(() =>
+      projectionServices.notificationProjectionService.syncNotificationsForUser(userIdA)
+    );
+    const okC = await runProjection(() =>
+      projectionServices.notificationProjectionService.syncNotificationsForUser(userIdB)
+    );
+    const okD = await runProjection(() =>
+      projectionServices.sessionProjectionService.syncUserSessionCards(userIdA)
+    );
+    const okE = await runProjection(() =>
+      projectionServices.sessionProjectionService.syncUserSessionCards(userIdB)
+    );
+    if (!(okA && okB && okC && okD && okE)) {
+      await enqueueProjectionTask(db, 'relationship_reconcile', { userIdA, userIdB });
+    }
+    await drainProjectionOutbox({ db, projectionServices, limit: 10 });
+  };
 
   const parseCompositeRequestId = (idParam) => {
     const parts = String(idParam).split('_');
@@ -54,10 +96,12 @@ function registerFriendsRoutes(router, deps) {
   router.get('/friends', authenticateToken, async (req, res) => {
     try {
       const userId = req.user.userId;
+      await reconcileUserReadModels(userId);
       const [rows] = await db.promise().query(
         `
         SELECT u.id,
                u.login AS username,
+               u.firebase_uid AS firebase_uid,
                u.preferred_role AS role,
                u.experience,
                u.avatar_url,
@@ -65,6 +109,7 @@ function registerFriendsRoutes(router, deps) {
                u.age,
                u.created_at,
                u.roles,
+               u.game_tab_entry_completed,
                s.last_seen_at,
                (s.last_seen_at IS NOT NULL AND s.last_seen_at >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)) AS is_online,
                (
@@ -98,6 +143,7 @@ function registerFriendsRoutes(router, deps) {
   router.get('/friends/requests/incoming', authenticateToken, async (req, res) => {
     try {
       const userId = req.user.userId;
+      await reconcileUserReadModels(userId);
       const [rows] = await db.promise().query(
         `
         SELECT CONCAT(f.user_id, '_', f.friend_id) AS id, u.id AS requested_by_id, u.login AS username, f.status, u.avatar_url
@@ -118,6 +164,7 @@ function registerFriendsRoutes(router, deps) {
   router.get('/friends/requests/outgoing', authenticateToken, async (req, res) => {
     try {
       const userId = req.user.userId;
+      await reconcileUserReadModels(userId);
       const [rows] = await db.promise().query(
         `
         SELECT CONCAT(f.user_id, '_', f.friend_id) AS id, u.id AS requested_to_id, u.login AS username, f.status, u.avatar_url
@@ -165,9 +212,11 @@ function registerFriendsRoutes(router, deps) {
       if (existingRows.length > 0) {
         const existing = existingRows[0];
         if (existing.status === 'accepted') {
+          await reconcileRelationshipReadModels(userId, friendId);
           throw new ValidationError('Пользователь уже в друзьях');
         }
         if (existing.status === 'pending') {
+          await reconcileRelationshipReadModels(userId, friendId);
           throw new ValidationError('Заявка уже отправлена');
         }
       }
@@ -180,6 +229,8 @@ function registerFriendsRoutes(router, deps) {
         `,
         [userId, friendId]
       );
+
+      await reconcileRelationshipReadModels(userId, friendId);
 
       res.json({ message: 'Заявка отправлена' });
     })
@@ -211,6 +262,8 @@ function registerFriendsRoutes(router, deps) {
         [userId, requesterId]
       );
 
+      await reconcileRelationshipReadModels(userId, requesterId);
+
       res.json({ message: 'Заявка принята' });
     })
   );
@@ -231,6 +284,8 @@ function registerFriendsRoutes(router, deps) {
         'UPDATE friends SET status = ? WHERE user_id = ? AND friend_id = ?',
         ['declined', requesterId, userId]
       );
+
+      await reconcileRelationshipReadModels(userId, requesterId);
 
       res.json({ message: 'Заявка отклонена' });
     })
@@ -265,6 +320,8 @@ function registerFriendsRoutes(router, deps) {
         friendId,
       ]);
 
+      await reconcileRelationshipReadModels(requesterId, friendId);
+
       res.json({ message: 'Заявка отменена' });
     })
   );
@@ -295,6 +352,8 @@ function registerFriendsRoutes(router, deps) {
         'DELETE FROM friends WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)',
         [userId, friendId, friendId, userId]
       );
+
+      await reconcileRelationshipReadModels(userId, friendId);
 
       res.json({ message: 'Друг удален из списка друзей' });
     })

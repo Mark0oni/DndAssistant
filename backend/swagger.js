@@ -147,7 +147,7 @@ const options = {
             user_id: { type: 'integer' },
             username: { type: 'string' },
             avatar_url: { type: 'string', nullable: true },
-            role: { type: 'string', enum: ['player', 'npc', 'monster'] },
+            role: { type: 'string', enum: ['player'] },
             character_id: { type: 'integer', nullable: true },
             character_name: { type: 'string', nullable: true },
             current_hp: { type: 'integer', nullable: true },

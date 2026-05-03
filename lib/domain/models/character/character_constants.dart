@@ -1,3 +1,5 @@
+import '../../../core/constants/app_strings.dart';
+
 /// Константы для модели Character
 class CharacterConstants {
   CharacterConstants._();
@@ -63,9 +65,8 @@ class CharacterConstants {
   static const bool defaultInspiration = false;
 
   // Значения по умолчанию для строк
-  static const String defaultRace = 'Человек';
-  static const String defaultCharacterClass = 'Воин';
-  static const String defaultBackground = '—';
-  static const String defaultAlignment = '—';
+  static const String defaultRace = AppStrings.humanRaceDefault;
+  static const String defaultCharacterClass = AppStrings.fighterClassDefault;
+  static const String defaultBackground = AppStrings.dash;
+  static const String defaultAlignment = AppStrings.dash;
 }
-

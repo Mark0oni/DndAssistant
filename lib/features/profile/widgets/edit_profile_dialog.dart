@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/game_tab_entry_notifier.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/constants/app_strings.dart';
@@ -84,7 +85,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         _experiences.contains(widget.currentExperience)) {
       _selectedExperience = widget.currentExperience;
     } else {
-      // Если значения нет в списке, устанавливаем null (будет показано "Выберите опцию")
+      // Если текущего значения нет в списке, оставляем null чтобы показать подсказку
       _selectedExperience = null;
     }
     _usernameController.addListener(_onUsernameChanged);
@@ -119,7 +120,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     }
 
     _usernameDebounce?.cancel();
-    // Ограничиваем частоту запросов, чтобы не перегружать API.
+    // Ограничиваем частоту запросов, чтобы не перегружать API
     _usernameDebounce = Timer(const Duration(milliseconds: 400), () async {
       if (!mounted) return;
       setState(() => _isCheckingUsername = true);
@@ -210,7 +211,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     if (_isUsernameAvailable == false) {
       if (mounted) {
         context.showAppToast(
-          'Этот логин уже занят',
+          AppStrings.usernameTaken,
           kind: AppToastKind.error,
         );
       }
@@ -315,13 +316,20 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         return;
       }
 
+      // Обновляем роли только после первичного входа на вкладку «Игровой стол»
+      final rolesUnlocked =
+          context.read<GameTabEntryNotifier>().entryCompletedForCurrentUser ==
+              true;
+
       // Обновляем роли, если они изменились
       // ВАЖНО: сначала добавляем роли, затем удаляем, чтобы всегда была хотя бы одна роль
       final initialIsMaster = widget.currentRoles.contains(AppStrings.master);
       final initialIsPlayer = widget.currentRoles.contains(AppStrings.player);
 
       // Сначала добавляем роли (если нужно)
-      if (initialIsMaster != _isMaster && _isMaster) {
+      if (rolesUnlocked &&
+          initialIsMaster != _isMaster &&
+          _isMaster) {
         final roleSuccess = await auth.updateRole(
           role: AppStrings.master,
           add: true,
@@ -339,7 +347,9 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         }
       }
 
-      if (initialIsPlayer != _isPlayer && _isPlayer) {
+      if (rolesUnlocked &&
+          initialIsPlayer != _isPlayer &&
+          _isPlayer) {
         final roleSuccess = await auth.updateRole(
           role: AppStrings.player,
           add: true,
@@ -358,7 +368,9 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       }
 
       // Затем удаляем роли (если нужно)
-      if (initialIsMaster != _isMaster && !_isMaster) {
+      if (rolesUnlocked &&
+          initialIsMaster != _isMaster &&
+          !_isMaster) {
         final roleSuccess = await auth.updateRole(
           role: AppStrings.master,
           add: false,
@@ -376,7 +388,9 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         }
       }
 
-      if (initialIsPlayer != _isPlayer && !_isPlayer) {
+      if (rolesUnlocked &&
+          initialIsPlayer != _isPlayer &&
+          !_isPlayer) {
         final roleSuccess = await auth.updateRole(
           role: AppStrings.player,
           add: false,
@@ -554,17 +568,26 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                       isDark: widget.isDark,
                     ),
                     AppSpacing.gap24,
-                    RolesManagementSection(
-                      isMaster: _isMaster,
-                      isPlayer: _isPlayer,
-                      canRemoveMaster: _canRemoveMaster,
-                      canRemovePlayer: _canRemovePlayer,
-                      onMasterChanged: (value) =>
-                          setState(() => _isMaster = value),
-                      onPlayerChanged: (value) =>
-                          setState(() => _isPlayer = value),
-                      isLoading: _isLoading,
-                      isDark: widget.isDark,
+                    Consumer<GameTabEntryNotifier>(
+                      builder: (context, gameTabGate, _) {
+                        if (gameTabGate.entryCompletedForCurrentUser != true) {
+                          return RolesLockedUntilGameTabCard(
+                            isDark: widget.isDark,
+                          );
+                        }
+                        return RolesManagementSection(
+                          isMaster: _isMaster,
+                          isPlayer: _isPlayer,
+                          canRemoveMaster: _canRemoveMaster,
+                          canRemovePlayer: _canRemovePlayer,
+                          onMasterChanged: (value) =>
+                              setState(() => _isMaster = value),
+                          onPlayerChanged: (value) =>
+                              setState(() => _isPlayer = value),
+                          isLoading: _isLoading,
+                          isDark: widget.isDark,
+                        );
+                      },
                     ),
           if (_isLoading)
             Padding(

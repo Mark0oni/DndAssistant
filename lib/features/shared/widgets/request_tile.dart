@@ -8,13 +8,14 @@ import '../../../core/theme/app_styles.dart';
 import '../../../core/widgets/app_icon_button.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../domain/models/friend/friend_model.dart';
+import '../../../domain/models/friend/friend_request_status_model.dart';
 import '../../../providers/friend_provider.dart';
 import '../../friends/widgets/friend_presence_caption.dart'
     show friendPresenceShortCaption;
 import '../../profile/widgets/avatar_widget.dart';
 import '../../profile/widgets/presence_dot_badge.dart';
 
-/// Заявка в друзья: как [FriendTile] — аватар со значком активности, ник, кнопки действий.
+/// Заявка в друзья: как [FriendTile] — аватар со значком активности, ник, кнопки действий
 class RequestTile extends StatelessWidget {
   final Friend request;
   final bool isDark;
@@ -33,8 +34,8 @@ class RequestTile extends StatelessWidget {
 
     final presence = request.presence;
     final presenceColor = switch (presence) {
-      FriendPresence.online => AppStyles.success,
-      FriendPresence.away => AppStyles.warning,
+      FriendPresence.online => AppStyles.success(isDark),
+      FriendPresence.away => AppStyles.warning(isDark),
       FriendPresence.offline => AppStyles.textSecondary(isDark),
     };
     final presenceTooltip = friendPresenceShortCaption(request);
@@ -130,7 +131,7 @@ class RequestTile extends StatelessWidget {
                 icon: Icons.close_rounded,
                 isDark: isDark,
                 size: AppIconButtonSize.s40,
-                variant: AppIconButtonVariant.bronze,
+                variant: AppIconButtonVariant.destructive,
                 tooltip: AppStrings.cancel,
                 onPressed: () async {
                   final provider = context.read<FriendProvider>();

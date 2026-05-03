@@ -1,4 +1,5 @@
 import '../../../core/constants/reference_constants.dart';
+import 'texts/app/reference/reference_category_texts.dart';
 
 /// Модель данных категории
 class CategoryData {
@@ -22,40 +23,45 @@ class ReferenceCategoryData {
   static const List<CategoryData> categories = [
     CategoryData(
       id: ReferenceConstants.categoryFavorites,
-      name: 'Избранное',
-      description: 'Сохранённые элементы справочника',
+      name: ReferenceCategoryTexts.favoritesName,
+      description: ReferenceCategoryTexts.favoritesDescription,
       icon: 'star',
     ),
     CategoryData(
       id: ReferenceConstants.categorySpells,
-      name: 'Заклинания',
-      description: 'Полный список заклинаний D&D 5e',
+      name: ReferenceCategoryTexts.spellsName,
+      description: ReferenceCategoryTexts.spellsDescription,
       icon: 'auto_awesome',
     ),
     CategoryData(
       id: ReferenceConstants.categoryMonsters,
-      name: 'Монстры',
-      description: 'База данных монстров и существ',
+      name: ReferenceCategoryTexts.monstersName,
+      description: ReferenceCategoryTexts.monstersDescription,
       icon: 'bug_report',
     ),
     CategoryData(
       id: ReferenceConstants.categoryEquipment,
-      name: 'Снаряжение',
-      description: 'Оружие, доспехи и предметы',
+      name: ReferenceCategoryTexts.equipmentName,
+      description: ReferenceCategoryTexts.equipmentDescription,
       icon: 'shield',
     ),
     CategoryData(
       id: ReferenceConstants.categoryFeats,
-      name: 'Умения',
-      description: 'Умения и фиты персонажей',
+      name: ReferenceCategoryTexts.featsName,
+      description: ReferenceCategoryTexts.featsDescription,
       icon: 'stars',
     ),
     CategoryData(
       id: ReferenceConstants.categoryConditions,
-      name: 'Состояния',
-      description: 'Различные состояния персонажей',
+      name: ReferenceCategoryTexts.conditionsName,
+      description: ReferenceCategoryTexts.conditionsDescription,
       icon: 'warning',
+    ),
+    CategoryData(
+      id: ReferenceConstants.categoryBeginnerRules,
+      name: ReferenceCategoryTexts.beginnerRulesName,
+      description: ReferenceCategoryTexts.beginnerRulesDescription,
+      icon: 'school',
     ),
   ];
 }
-

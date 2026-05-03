@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_styles.dart';
 import 'app_dialog_hero_header.dart';
 import 'app_icon_button.dart';
 import 'auto_fit_text.dart';
 
-/// Синоним для обратной совместимости с [AppDialogHeroHeader].
+/// Синоним для обратной совместимости с [AppDialogHeroHeader]
 typedef DialogHeader = AppDialogHeroHeader;
 
-/// Клиппер для эффекта «свисающей ткани» с волнистым нижним краем.
+/// Клиппер для эффекта «свисающей ткани» с волнистым нижним краем
 class FabricClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
@@ -56,7 +57,7 @@ class FabricClipper extends CustomClipper<Path> {
   bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }
 
-/// Отрисовщик декоративного орнамента.
+/// Отрисовщик декоративного орнамента
 class OrnamentPainter extends CustomPainter {
   final Color color;
 
@@ -126,20 +127,35 @@ class FantasyHeader extends StatelessWidget {
   final bool isDark;
   final EdgeInsets? padding;
 
+  /// Узкая раскладка для карточек в списке (меньше отступы и хвост ткани)
+  final bool compactTile;
+
   const FantasyHeader({
     super.key,
     required this.title,
     this.trailing,
     required this.isDark,
     this.padding,
+    this.compactTile = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bottomMargin = compactTile ? 10.0 : 20.0;
+    final titlePadding = padding ??
+        EdgeInsets.symmetric(
+          horizontal: compactTile ? 14 : 20,
+          vertical: compactTile ? 12 : 20,
+        );
+    final titleMaxLines = compactTile ? 6 : 2;
+    final titleMinFontSize = compactTile ? 12.0 : 14.0;
+    final ornamentSize =
+        compactTile ? const Size(16, 36) : const Size(20, 40);
+
     return ClipPath(
       clipper: FabricClipper(),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 20),
+        margin: EdgeInsets.only(bottom: bottomMargin),
         decoration: BoxDecoration(
           color: AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.22 : 0.14),
           borderRadius: const BorderRadius.only(
@@ -149,11 +165,7 @@ class FantasyHeader extends StatelessWidget {
           
         ),
         child: Container(
-          padding: padding ??
-              const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 20,
-              ),
+          padding: titlePadding,
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
@@ -166,34 +178,34 @@ class FantasyHeader extends StatelessWidget {
             children: [
               // Декоративный орнамент слева
               CustomPaint(
-                size: const Size(20, 40),
+                size: ornamentSize,
                 painter: OrnamentPainter(
                   color: AppStyles.primaryAccent(isDark).withOpacity(0.4),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: compactTile ? 10 : 12),
               // Заголовок
               Expanded(
                 child: AutoFitText(
                   title,
-                  maxLines: 2,
-                  minFontSize: 14,
+                  maxLines: titleMaxLines,
+                  minFontSize: titleMinFontSize,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: AppStyles.titleMedium(isDark).copyWith(
-                    fontSize: 20,
+                    fontSize: compactTile ? 22 : 20,
                     fontWeight: FontWeight.w900,
                     height: 1.2,
                     color: AppStyles.primaryAccent(isDark),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: compactTile ? 10 : 12),
               // Виджет справа (например, кнопка)
               if (trailing != null) trailing!,
               if (trailing == null)
                 CustomPaint(
-                  size: const Size(20, 40),
+                  size: ornamentSize,
                   painter: OrnamentPainter(
                     color: AppStyles.primaryAccent(isDark).withOpacity(0.4),
                   ),
@@ -246,8 +258,8 @@ class FantasyInfoBlock extends StatelessWidget {
             Flexible(
               child: Text(
                 label!,
-                style: TextStyle(
-                  fontSize: 9,
+                style: AppStyles.caption(isDark).copyWith(
+                  fontSize: 10,
                   fontWeight: FontWeight.w700,
                   color: color != null
                       ? blockColor
@@ -263,7 +275,7 @@ class FantasyInfoBlock extends StatelessWidget {
           Flexible(
             child: Text(
               value,
-              style: TextStyle(
+              style: AppStyles.bodySmall(isDark).copyWith(
                 fontSize: 13,
                 fontWeight: FontWeight.w900,
                 color: blockColor,
@@ -350,13 +362,15 @@ class FantasyIconButton extends StatelessWidget {
     this.padding,
   });
 
-  /// Соответствие старого параметра [color] семантике [AppIconButton].
+  /// Соответствие старого параметра [color] семантике [AppIconButton]
   static AppIconButtonVariant _variantForLegacyColor(Color? color) {
     if (color == null) return AppIconButtonVariant.primary;
     if (color == AppStyles.error) return AppIconButtonVariant.destructive;
-    if (color == AppStyles.success) return AppIconButtonVariant.positive;
-    if (color == AppStyles.warning) return AppIconButtonVariant.warning;
-    if (color == AppStyles.gold) return AppIconButtonVariant.accent;
+    if (AppColors.isSuccessColor(color)) return AppIconButtonVariant.positive;
+    if (AppColors.matchesWarningTone(color)) {
+      return AppIconButtonVariant.warning;
+    }
+    if (AppColors.matchesGoldTone(color)) return AppIconButtonVariant.accent;
     if (color == AppStyles.bronze) return AppIconButtonVariant.bronze;
     return AppIconButtonVariant.primary;
   }
@@ -427,7 +441,7 @@ class FantasyBadge extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(
+        style: AppStyles.bodySmall(isDark).copyWith(
           fontSize: fontSize ?? 12,
           fontWeight: fontWeight ?? FontWeight.w700,
           color: color,
@@ -461,13 +475,12 @@ class GradientIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: color.withOpacity(isDark ? 0.16 : 0.10),
+        color: AppStyles.transparent,
         borderRadius: AppStyles.borderRadiusMediumValue,
         border: Border.all(
-          color: color.withOpacity(0.4),
+          color: color.withOpacity(0.55),
           width: 2,
         ),
-        
       ),
       child: IconButton(
         onPressed: onPressed,

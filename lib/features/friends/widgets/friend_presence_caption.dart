@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../domain/models/friend/friend_model.dart';
 
-/// Для строки в списке друзей: подсказка у значка без времени последнего визита.
+/// Для строки в списке друзей: подсказка у значка без времени последнего визита
 String friendPresenceShortCaption(Friend friend) {
   return switch (friend.presence) {
     FriendPresence.online => AppStrings.online,
@@ -12,7 +12,7 @@ String friendPresenceShortCaption(Friend friend) {
   };
 }
 
-/// Полный текст статуса (лист друга, подсказка на аватаре в sheet).
+/// Полный текст статуса (лист друга, подсказка на аватаре в sheet)
 String friendPresenceCaption(Friend friend) {
   String formatLastSeen(DateTime dt) {
     final now = DateTime.now();

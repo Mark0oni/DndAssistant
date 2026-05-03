@@ -1,18 +1,14 @@
 import 'dart:convert';
 
-/// Статус заявки в друзья.
-class FriendRequestStatus {
-  static const pending = 'pending';
-  static const accepted = 'accepted';
-  static const declined = 'declined';
-}
+import '../user/user_role_model.dart';
 
-/// Статус присутствия друга.
+/// Статус присутствия друга
 enum FriendPresence { online, away, offline }
 
 class Friend {
   final String id; // Составной id: "user_id_friend_id" или просто id друга
   final String username;
+  final String? firebaseUid;
   final String? status; // статусы заявки: pending / accepted / declined
   final int? requestedById; // кто отправил заявку (для входящих заявок)
   final int? requestedToId; // кому отправлена заявка (для исходящих заявок)
@@ -26,13 +22,18 @@ class Friend {
   final bool isOnline;
   final List<String> roles;
 
-  /// Друзья, общие с текущим пользователем (заполняется в списке `/api/friends`).
+  /// Друзья, общие с текущим пользователем (заполняется в списке `/api/friends`)
   final int? mutualFriendsCount;
   final int? charactersCount;
+
+  /// Синхронизировано с сервером: первичный экран вкладки «Кампании» пройден
+  /// Пока `false`, в карточке друга не показываем игровые роли из БД (как в своём профиле)
+  final bool gameTabEntryCompleted;
 
   const Friend({
     required this.id,
     required this.username,
+    this.firebaseUid,
     this.status,
     this.requestedById,
     this.requestedToId,
@@ -47,7 +48,27 @@ class Friend {
     List<String>? roles,
     this.mutualFriendsCount,
     this.charactersCount,
+    this.gameTabEntryCompleted = true,
   }) : roles = roles ?? const [];
+
+  /// Спрятать игровые роли в соц. UI (карточка друга), как заглушка в профиле
+  bool get shouldMaskGameRolesForFriendUi =>
+      !gameTabEntryCompleted || lacksRoleLabelsForUi;
+
+  /// Кольцо «мастер» на аватаре в списке друзей
+  bool get showsMasterRingOnFriendList =>
+      gameTabEntryCompleted &&
+      !lacksRoleLabelsForUi &&
+      (role == UserRole.master || roles.contains(UserRole.master));
+
+  /// Нет ни одной пришедшей с сервера игровой роли (пустой список и без preferred role)
+  bool get lacksRoleLabelsForUi {
+    final nonemptyRoles =
+        roles.where((r) => r.trim().isNotEmpty).toList(growable: false);
+    if (nonemptyRoles.isNotEmpty) return false;
+    final r = role?.trim();
+    return r == null || r.isEmpty;
+  }
 
   FriendPresence get presence {
     final last = lastSeenAt;
@@ -150,10 +171,25 @@ class Friend {
       return null;
     }
 
+    var gameTabEntryCompleted = true;
+    final rawGtec =
+        map['game_tab_entry_completed'] ?? map['gameTabEntryCompleted'];
+    if (rawGtec != null) {
+      if (rawGtec is bool) {
+        gameTabEntryCompleted = rawGtec;
+      } else if (rawGtec is num) {
+        gameTabEntryCompleted = rawGtec != 0;
+      } else if (rawGtec is String) {
+        final s = rawGtec.trim().toLowerCase();
+        gameTabEntryCompleted = s == '1' || s == 'true';
+      }
+    }
+
     return Friend(
       id: idString,
       username:
           (map['username'] ?? map['login'] ?? map['name'] ?? '').toString(),
+      firebaseUid: map['firebase_uid']?.toString(),
       status: map['status'] as String?,
       requestedById: map['requested_by_id'] != null
           ? (map['requested_by_id'] as num).toInt()
@@ -172,6 +208,7 @@ class Friend {
       roles: rolesList,
       mutualFriendsCount: parseCount(map['mutual_friends_count']),
       charactersCount: parseCount(map['characters_count']),
+      gameTabEntryCompleted: gameTabEntryCompleted,
     );
   }
 
@@ -179,6 +216,7 @@ class Friend {
     return {
       'id': id,
       'username': username,
+      if (firebaseUid != null) 'firebase_uid': firebaseUid,
       if (status != null) 'status': status,
       if (requestedById != null) 'requested_by_id': requestedById,
       if (requestedToId != null) 'requested_to_id': requestedToId,
@@ -194,6 +232,7 @@ class Friend {
       if (mutualFriendsCount != null)
         'mutual_friends_count': mutualFriendsCount,
       if (charactersCount != null) 'characters_count': charactersCount,
+      'game_tab_entry_completed': gameTabEntryCompleted,
     };
   }
 }

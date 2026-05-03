@@ -95,7 +95,8 @@ class EditProfileInfoDialogState extends State<EditProfileInfoDialog> {
         );
         return;
       }
-      if (parsed < AppConstants.minUserAge || parsed > AppConstants.maxUserAge) {
+      if (parsed < AppConstants.minUserAge ||
+          parsed > AppConstants.maxUserAge) {
         context.showAppToast(
           AppStrings.ageRange,
           kind: AppToastKind.error,

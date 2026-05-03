@@ -12,46 +12,54 @@ class NotificationsBellButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final unread = context.watch<NotificationsProvider>().unreadCount;
-    final label = unread > 99 ? '99+' : '$unread';
+    final hasUnread = unread > 0;
 
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: AppStrings.notificationsBellTooltip,
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Icon(Icons.notifications_none, color: Colors.white),
-          if (unread > 0)
-            Positioned(
-              right: -6,
-              top: -4,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(
-                  color: AppStyles.primaryAccent(isDark),
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(
-                    color:
-                        isDark ? Colors.black.withOpacity(0.6) : Colors.white,
-                    width: 2,
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: IconButton(
+        onPressed: onPressed,
+        tooltip: AppStrings.notificationsBellTooltip,
+        icon: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(
+              hasUnread
+                  ? Icons.notifications_active_rounded
+                  : Icons.notifications_none_rounded,
+              color: AppStyles.white,
+              size: 21,
+            ),
+            if (hasUnread)
+              Positioned(
+                right: -2,
+                top: -1,
+                child: Container(
+                  width: 11,
+                  height: 11,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppStyles.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x33000000),
+                        blurRadius: 3,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
                   ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    height: 1,
+                  padding: const EdgeInsets.all(2.2),
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Color(0xFFE24545),
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

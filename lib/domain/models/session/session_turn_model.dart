@@ -1,4 +1,4 @@
-/// Модель хода сессии.
+/// Модель хода сессии
 class SessionTurn {
   final int id;
   final int sessionId;
@@ -20,7 +20,7 @@ class SessionTurn {
     required this.createdAt,
   });
 
-  /// Преобразует Map в модель хода сессии.
+  /// Преобразует Map в модель хода сессии
   factory SessionTurn.fromMap(Map<String, dynamic> map) {
     return SessionTurn(
       id: (map['id'] as num).toInt(),
@@ -36,7 +36,7 @@ class SessionTurn {
     );
   }
 
-  /// Преобразует модель хода сессии в Map.
+  /// Преобразует модель хода сессии в Map
   Map<String, dynamic> toMap() {
     return {
       'id': id,

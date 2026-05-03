@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Токены теней (декоративные тени отключены по всему приложению).
+/// Токены теней
 class AppShadows {
   AppShadows._();
 
@@ -11,9 +11,15 @@ class AppShadows {
     offset: Offset.zero,
   );
 
-  static BoxShadow cardLight = none;
+  /// Очень мягкая тёплая тень — отделяет карточку от пергаментного фона в светлой теме
+  static final BoxShadow cardLight = BoxShadow(
+    color: const Color(0xFF4A3F32).withOpacity(0.09),
+    blurRadius: 12,
+    spreadRadius: 0,
+    offset: const Offset(0, 3),
+  );
 
-  /// Лёгкая тень карточки в тёмной теме (отделение от фона без «грязи»).
+  /// Лёгкая тень карточки в тёмной теме (отделение от фона без «грязи»)
   static final BoxShadow cardDark = BoxShadow(
     color: Colors.black.withOpacity(0.42),
     blurRadius: 14,
@@ -22,7 +28,7 @@ class AppShadows {
   );
 
   static List<BoxShadow> card(bool isDark) =>
-      isDark ? <BoxShadow>[cardDark] : const <BoxShadow>[];
+      isDark ? <BoxShadow>[cardDark] : <BoxShadow>[cardLight];
 
   static List<BoxShadow> standard(bool isDark) => const <BoxShadow>[];
 

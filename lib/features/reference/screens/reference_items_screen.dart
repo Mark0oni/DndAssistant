@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/reference_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../core/theme/app_accent_scope.dart';
 import '../../../core/theme/app_styles.dart';
 import '../../../core/widgets/loading_widget.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -9,8 +10,12 @@ import '../../../core/widgets/error_widget.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/reference_constants.dart';
 import '../../../router/app_router.dart';
+import '../../../domain/reference/reference_list_sort_mode.dart';
 import '../widgets/reference_item_tile.dart';
 import '../widgets/reference_filters_widget.dart';
+import '../widgets/detail/reference_detail_shared.dart';
+import '../../../core/widgets/marquee_text.dart';
+import '../../../core/widgets/scroll_to_top_button.dart';
 
 /// Экран со списком элементов категории справочника
 class ReferenceItemsScreen extends StatefulWidget {
@@ -28,6 +33,9 @@ class ReferenceItemsScreen extends StatefulWidget {
 class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  bool _showSearchAndFilters = true;
+  static const double _filtersShowThreshold = 6;
+  static const double _filtersHideThreshold = 36;
 
   @override
   void initState() {
@@ -36,7 +44,7 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
       final provider = context.read<ReferenceProvider>();
 
       // Если категория изменилась, сбрасываем фильтры и поиск в провайдере
-      // loadCategoryItems автоматически очистит элементы
+      // При следующей загрузке категории список элементов будет очищен в провайдере
       if (provider.currentCategoryId != null &&
           provider.currentCategoryId != widget.categoryId) {
         provider.clearFilters();
@@ -61,7 +69,7 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
       }
     });
 
-    // Добавляем слушатель скролла для infinite scroll
+    // Слушатель прокрутки для подгрузки следующих страниц списка
     _scrollController.addListener(_onScroll);
   }
 
@@ -73,6 +81,16 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
   }
 
   void _onScroll() {
+    final pixels = _scrollController.position.pixels;
+    final shouldShow = _showSearchAndFilters
+        ? pixels <= _filtersHideThreshold
+        : pixels <= _filtersShowThreshold;
+    if (shouldShow != _showSearchAndFilters) {
+      setState(() {
+        _showSearchAndFilters = shouldShow;
+      });
+    }
+
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent * 0.9) {
       final provider = context.read<ReferenceProvider>();
@@ -95,16 +113,56 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
   Widget build(BuildContext context) {
     final isDark = context.watch<ThemeProvider>().isDark;
     final provider = context.watch<ReferenceProvider>();
+    final categoryAccent =
+        ReferenceDetailShared.categoryStyle(widget.categoryId, isDark).accent;
+    final appBarIconColor = AppStyles.appBarIconForeground(
+      isDark,
+      categoryAccent,
+      useTintedIconsInDark: true,
+    );
 
-    // Получаем название категории безопасно, даже если категории еще не загружены.
-    final category = provider.categories.where((cat) => cat.id == widget.categoryId).isNotEmpty
+    // Получаем название категории безопасно, даже если категории еще не загружены
+    final category = provider.categories
+            .where((cat) => cat.id == widget.categoryId)
+            .isNotEmpty
         ? provider.categories.firstWhere((cat) => cat.id == widget.categoryId)
         : null;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(category?.name ?? AppStrings.reference),
+        title: MarqueeText(text: category?.name ?? AppStrings.reference),
+        iconTheme: IconThemeData(color: appBarIconColor, size: 24),
+        actionsIconTheme: IconThemeData(color: appBarIconColor),
         actions: [
+          if (provider.currentCategoryId == widget.categoryId &&
+              widget.categoryId != ReferenceConstants.categoryFavorites)
+            PopupMenuButton<ReferenceListSortMode>(
+              tooltip: AppStrings.referenceSortMenuTooltip,
+              icon: Icon(Icons.sort_rounded, color: appBarIconColor),
+              onSelected: (mode) =>
+                  context.read<ReferenceProvider>().setSortMode(mode),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: ReferenceListSortMode.defaultOrder,
+                  child: Text(AppStrings.referenceSortDefault),
+                ),
+                PopupMenuItem(
+                  value: ReferenceListSortMode.nameAsc,
+                  child: Text(AppStrings.referenceSortName),
+                ),
+                if (widget.categoryId == ReferenceConstants.categorySpells)
+                  PopupMenuItem(
+                    value: ReferenceListSortMode.spellLevelAsc,
+                    child: Text(AppStrings.referenceSortSpellLevel),
+                  ),
+                if (widget.categoryId ==
+                    ReferenceConstants.categoryBeginnerRules)
+                  PopupMenuItem(
+                    value: ReferenceListSortMode.beginnerLearningOrder,
+                    child: Text(AppStrings.referenceSortLearningOrder),
+                  ),
+              ],
+            ),
           if (provider.currentCategoryId == widget.categoryId &&
               (provider.searchQuery.isNotEmpty || provider.filters.isNotEmpty))
             IconButton(
@@ -123,20 +181,27 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Фильтры и поиск
-            Padding(
-              padding: AppStyles.paddingScreen,
-              child: ReferenceFiltersWidget(
-                isDark: isDark,
-                searchQuery: _searchController.text,
-                // Используем фильтры из провайдера только если категория совпадает
-                filters: provider.currentCategoryId == widget.categoryId
-                    ? provider.filters
-                    : <String, dynamic>{},
-                onSearchChanged: _handleSearchChanged,
-                onFiltersChanged: _handleFiltersChanged,
-                categoryId: widget.categoryId,
-                searchController: _searchController,
+            ClipRect(
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeInOutCubic,
+                alignment: Alignment.topCenter,
+                heightFactor: _showSearchAndFilters ? 1 : 0,
+                child: Padding(
+                  padding: AppStyles.paddingScreen,
+                  child: ReferenceFiltersWidget(
+                    isDark: isDark,
+                    searchQuery: _searchController.text,
+                    // Используем фильтры из провайдера только если категория совпадает
+                    filters: provider.currentCategoryId == widget.categoryId
+                        ? provider.filters
+                        : <String, dynamic>{},
+                    onSearchChanged: _handleSearchChanged,
+                    onFiltersChanged: _handleFiltersChanged,
+                    categoryId: widget.categoryId,
+                    searchController: _searchController,
+                  ),
+                ),
               ),
             ),
             // Список элементов
@@ -145,22 +210,34 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
                 provider,
                 isDark,
                 category?.name ?? AppStrings.reference,
+                categoryAccent,
               ),
             ),
           ],
+        ),
+      ),
+      floatingActionButton: AppAccentScope(
+        enabled: true,
+        accentColor: categoryAccent,
+        child: ScrollToTopButton(
+          controller: _scrollController,
+          isDark: isDark,
         ),
       ),
     );
   }
 
   Widget _buildItemsList(
-      ReferenceProvider provider, bool isDark, String categoryName) {
+    ReferenceProvider provider,
+    bool isDark,
+    String categoryName,
+    Color categoryAccent,
+  ) {
     // Показываем загрузку, если:
     // 1. Загружается и список пуст (начальная загрузка)
     // 2. Категория не совпадает с текущей (переход на новую категорию)
-    final isInitialLoad =
-        (provider.isInitialLoading || provider.isLoading) &&
-            provider.currentItems.isEmpty;
+    final isInitialLoad = (provider.isInitialLoading || provider.isLoading) &&
+        provider.currentItems.isEmpty;
     final isCategoryMismatch = provider.currentCategoryId != widget.categoryId;
 
     if (isInitialLoad || isCategoryMismatch) {
@@ -180,45 +257,59 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
       if (widget.categoryId == ReferenceConstants.categoryFavorites) {
         return EmptyState(
           icon: Icons.star_border,
-          accentColor: AppStyles.bronze,
-          iconColor: AppStyles.bronze,
+          accentColor: categoryAccent,
+          iconColor: categoryAccent,
           title: AppStrings.referenceFavoritesEmptyTitle,
-          subtitle: AppStrings.referenceFavoritesEmptySubtitle,
           isDark: isDark,
         );
       }
 
       // Проверяем, может быть это офлайн режим
       if (provider.hasError &&
-          (provider.error?.contains('интернет') == true ||
+          (provider.error?.contains(AppStrings.internetKeyword) == true ||
               provider.error?.contains('network') == true ||
               provider.error?.contains('SocketException') == true)) {
         return EmptyState(
           icon: Icons.wifi_off,
-          title: AppStrings.noInternetConnection,
-          subtitle: AppStrings.referenceOfflineBrowseHint,
+          accentColor: categoryAccent,
+          iconColor: categoryAccent,
+          title: AppStrings.referenceOfflineEmptyTitle,
           isDark: isDark,
         );
       }
 
       return EmptyState(
         icon: Icons.search_off,
-        title: AppStrings.nothingFound,
-        subtitle: AppStrings.referenceSearchAdjustHint,
+        accentColor: categoryAccent,
+        iconColor: categoryAccent,
+        title: AppStrings.referenceItemsEmptyTitle,
         isDark: isDark,
       );
     }
 
-    return SingleChildScrollView(
+    final showPaginationLoader =
+        (provider.isPaginating || provider.isLoading) &&
+            provider.currentItems.isNotEmpty;
+    final showAllLoadedFooter =
+        !provider.hasNextPage && provider.currentItems.isNotEmpty;
+    final footerCount = (showPaginationLoader || showAllLoadedFooter) ? 1 : 0;
+    final totalCount = provider.currentItems.length + footerCount;
+
+    return Scrollbar(
       controller: _scrollController,
-      padding: AppStyles.paddingScreen.copyWith(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ...provider.currentItems.map((item) {
-            return ReferenceItemTile(
+      child: ListView.builder(
+        controller: _scrollController,
+        padding: AppStyles.paddingScreen.copyWith(top: 8),
+        cacheExtent: 1200,
+        itemCount: totalCount,
+        itemBuilder: (context, index) {
+        if (index < provider.currentItems.length) {
+          final item = provider.currentItems[index];
+          return RepaintBoundary(
+            child: ReferenceItemTile(
               item: item,
               isDark: isDark,
+              categoryId: widget.categoryId,
               onTap: () {
                 final targetCategoryId =
                     widget.categoryId == ReferenceConstants.categoryFavorites
@@ -235,29 +326,28 @@ class _ReferenceItemsScreenState extends State<ReferenceItemsScreen> {
                   },
                 );
               },
-            );
-          }),
-          // Индикатор загрузки следующей страницы
-          if ((provider.isPaginating || provider.isLoading) &&
-              provider.currentItems.isNotEmpty)
-            const Padding(
-              padding: AppStyles.paddingMedium,
-              child: Center(
-                child: CircularProgressIndicator(),
-              ),
             ),
-          if (!provider.hasNextPage && provider.currentItems.isNotEmpty)
-            Padding(
-              padding: AppStyles.paddingMedium,
-              child: Text(
-                AppStrings.referenceAllItemsLoaded,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppStyles.textSecondary(isDark),
-                    ),
-              ),
-            ),
-        ],
+          );
+        }
+
+        if (showPaginationLoader) {
+          return const Padding(
+            padding: AppStyles.paddingMedium,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        return Padding(
+          padding: AppStyles.paddingMedium,
+          child: Text(
+            AppStrings.referenceAllItemsLoaded,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppStyles.textSecondary(isDark),
+                ),
+          ),
+        );
+      },
       ),
     );
   }

@@ -5,6 +5,7 @@ const axios = require('axios');
  * @param {import('express').Router} router
  * @param {{
  *   db: import('mysql2').Pool;
+ *   projectionServices: object;
  *   authenticateToken: import('express').RequestHandler;
  *   asyncHandler: (fn: Function) => import('express').RequestHandler;
  *   validateBody: (schema: object) => import('express').RequestHandler;
@@ -15,6 +16,7 @@ const axios = require('axios');
 function registerSystemRoutes(router, deps) {
   const {
     db,
+    projectionServices,
     authenticateToken,
     asyncHandler,
     validateBody,
@@ -33,6 +35,11 @@ function registerSystemRoutes(router, deps) {
           'UPDATE auth_sessions SET last_used_at = NOW() WHERE id = ? AND user_id = ? AND revoked_at IS NULL',
           [sid, userId]
         );
+      }
+      try {
+        await projectionServices.friendProjectionService.syncUserAndFriends(userId);
+      } catch (error) {
+        console.error('[presence_projection]', error?.message || error);
       }
       res.json({ ok: true });
     })

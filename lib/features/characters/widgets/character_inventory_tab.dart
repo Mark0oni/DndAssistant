@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../domain/models/character/character_model.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
@@ -14,6 +15,7 @@ class CharacterInventoryTab extends StatelessWidget {
   final VoidCallback onEditCurrency;
   final VoidCallback onAddEquipment;
   final Function(int) onRemoveEquipment;
+  final Function(int) onEquipmentMenu;
 
   const CharacterInventoryTab({
     super.key,
@@ -23,10 +25,12 @@ class CharacterInventoryTab extends StatelessWidget {
     required this.onEditCurrency,
     required this.onAddEquipment,
     required this.onRemoveEquipment,
+    required this.onEquipmentMenu,
   });
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final hasCurrency = (character.currency['cp'] ?? 0) > 0 ||
         (character.currency['sp'] ?? 0) > 0 ||
         (character.currency['ep'] ?? 0) > 0 ||
@@ -41,10 +45,7 @@ class CharacterInventoryTab extends StatelessWidget {
       child: isEmpty
           ? EmptyState(
               icon: Icons.backpack,
-              title: 'Нет предметов',
-              subtitle: readOnly
-                  ? 'У персонажа пока нет предметов'
-                  : 'Добавьте предметы, используя кнопку выше',
+              title: AppStrings.noItems,
               isDark: isDark,
               padding: EdgeInsets.zero,
             )
@@ -53,7 +54,7 @@ class CharacterInventoryTab extends StatelessWidget {
               children: [
                 // Блок валюты
                 if (hasCurrency) ...[
-                  ..._buildCurrencyItems(),
+                  ..._buildCurrencyItems(context),
                   if (character.equipment.isNotEmpty) AppSpacing.gap8,
                 ],
                 // Блок снаряжения
@@ -65,29 +66,20 @@ class CharacterInventoryTab extends StatelessWidget {
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        onTap: readOnly ? null : () => onRemoveEquipment(index),
+                        onTap: readOnly ? null : () => onEquipmentMenu(index),
                         borderRadius: AppRadii.smallRadius,
                         child: Container(
                           padding: AppSpacing.dropdownFieldContent,
-                          decoration: BoxDecoration(
-                            color: (isDark ? Colors.white : Colors.black)
-                                .withOpacity(0.08),
-                            borderRadius: AppRadii.smallRadius,
-                            border: Border.all(
-                              color: (isDark ? Colors.white : Colors.black)
-                                  .withOpacity(0.18),
-                              width: 1,
-                            ),
-                            
-                          ),
+                          decoration:
+                              AppStyles.nestedTileDecoration(isDark),
                           child: Row(
                             children: [
                               Expanded(
                                 child: Text(
                                   item,
-                                  style: AppStyles.body(isDark).copyWith(
+                                  style: textTheme.bodyMedium?.copyWith(
                                     fontWeight: FontWeight.w800,
-                                    fontSize: 15,
+                                    color: AppStyles.text(isDark),
                                   ),
                                 ),
                               ),
@@ -109,13 +101,34 @@ class CharacterInventoryTab extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildCurrencyItems() {
+  List<Widget> _buildCurrencyItems(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     final currencyTypes = [
-      {'key': 'pp', 'label': 'Платиновые монеты', 'short': 'ПМ'},
-      {'key': 'gp', 'label': 'Золотые монеты', 'short': 'ЗМ'},
-      {'key': 'ep', 'label': 'Электрумовые монеты', 'short': 'ЭМ'},
-      {'key': 'sp', 'label': 'Серебряные монеты', 'short': 'СМ'},
-      {'key': 'cp', 'label': 'Медные монеты', 'short': 'ММ'},
+      {
+        'key': 'pp',
+        'label': AppStrings.currencyPlatinumLabel,
+        'short': AppStrings.currencyPlatinumShort
+      },
+      {
+        'key': 'gp',
+        'label': AppStrings.currencyGoldLabel,
+        'short': AppStrings.currencyGoldShort
+      },
+      {
+        'key': 'ep',
+        'label': AppStrings.currencyElectrumLabel,
+        'short': AppStrings.currencyElectrumShort
+      },
+      {
+        'key': 'sp',
+        'label': AppStrings.currencySilverLabel,
+        'short': AppStrings.currencySilverShort
+      },
+      {
+        'key': 'cp',
+        'label': AppStrings.currencyCopperLabel,
+        'short': AppStrings.currencyCopperShort
+      },
     ];
 
     return currencyTypes
@@ -131,16 +144,7 @@ class CharacterInventoryTab extends StatelessWidget {
             borderRadius: AppRadii.smallRadius,
             child: Container(
               padding: AppSpacing.dropdownFieldContent,
-              decoration: BoxDecoration(
-                color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
-                borderRadius: AppRadii.smallRadius,
-                border: Border.all(
-                  color: (isDark ? Colors.white : Colors.black)
-                      .withOpacity(0.18),
-                  width: 1,
-                ),
-                
-              ),
+              decoration: AppStyles.nestedTileDecoration(isDark),
               child: Row(
                 children: [
                   Expanded(
@@ -149,9 +153,9 @@ class CharacterInventoryTab extends StatelessWidget {
                       children: [
                         Text(
                           type['label']!,
-                          style: AppStyles.body(isDark).copyWith(
+                          style: textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            fontSize: 15,
+                            color: AppStyles.text(isDark),
                           ),
                         ),
                         AppSpacing.gap4,
@@ -163,10 +167,14 @@ class CharacterInventoryTab extends StatelessWidget {
                     ),
                   ),
                   if (!readOnly)
-                    Icon(
-                      Icons.more_vert,
-                      color: AppStyles.textSecondary(isDark),
-                      size: 20,
+                    IconButton(
+                      onPressed: onEditCurrency,
+                      icon: Icon(
+                        Icons.more_vert,
+                        color: AppStyles.textSecondary(isDark),
+                        size: 20,
+                      ),
+                      splashRadius: 20,
                     ),
                 ],
               ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/friend_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
@@ -8,6 +9,7 @@ import '../../../core/extensions/context_extensions.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_dialog.dart';
+import '../../../core/widgets/app_inline_error.dart';
 /// Диалог добавления друга
 class AddFriendDialog extends StatefulWidget {
   final bool isDark;
@@ -45,19 +47,58 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
       return;
     }
 
+    final myName = context.read<AuthProvider>().user?.username;
+    final requestState =
+        _resolveRequestState(context.read<FriendProvider>(), username, myName);
+    if (requestState == _RequestState.self ||
+        requestState == _RequestState.alreadyFriend ||
+        requestState == _RequestState.alreadySent) {
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     try {
       final friendProvider = context.read<FriendProvider>();
-      final success = await friendProvider.sendRequest(username);
+      await friendProvider.ensureFresh();
+      final freshState =
+          _resolveRequestState(friendProvider, username, myName);
+      if (!mounted) return;
+      if (freshState == _RequestState.alreadyFriend) {
+        setState(() => _isLoading = false);
+        context.showAppToast(
+          AppStrings.addFriendAlreadyFriend,
+          kind: AppToastKind.info,
+        );
+        return;
+      }
+      if (freshState == _RequestState.alreadySent) {
+        setState(() => _isLoading = false);
+        context.showAppToast(
+          AppStrings.addFriendAlreadyPending,
+          kind: AppToastKind.info,
+        );
+        return;
+      }
+      if (freshState == _RequestState.self) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      final result = await friendProvider.sendRequest(username);
 
       if (!mounted) return;
 
-      if (success) {
+      if (result == FriendRequestSendResult.sent) {
         AppMessenger.popRouteAndShow(
           context,
           message: AppStrings.requestSent,
           kind: AppToastKind.success,
+        );
+      } else if (result == FriendRequestSendResult.alreadySent) {
+        setState(() => _isLoading = false);
+        context.showAppToast(
+          AppStrings.addFriendAlreadyPending,
+          kind: AppToastKind.info,
         );
       } else {
         setState(() => _isLoading = false);
@@ -78,6 +119,21 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final friendProvider = context.watch<FriendProvider>();
+    final myLogin = context.watch<AuthProvider>().user?.username;
+    final username = _usernameController.text.trim();
+    final requestState =
+        _resolveRequestState(friendProvider, username, myLogin);
+    final sendBlocked = requestState == _RequestState.self ||
+        requestState == _RequestState.alreadyFriend ||
+        requestState == _RequestState.alreadySent ||
+        username.isEmpty;
+    final errorMessage = switch (requestState) {
+      _RequestState.self => AppStrings.addFriendCannotAddSelf,
+      _RequestState.alreadyFriend => AppStrings.addFriendAlreadyFriend,
+      _RequestState.alreadySent => AppStrings.addFriendAlreadyPending,
+      _RequestState.none => null,
+    };
     return AppDialog(
       title: AppStrings.addFriendTitle,
       subtitle: AppStrings.addFriendSubtitle,
@@ -85,6 +141,7 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
       isDark: widget.isDark,
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TextField(
             controller: _usernameController,
@@ -95,12 +152,19 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
               prefixIcon: const Icon(Icons.person_outline),
             ),
             textInputAction: TextInputAction.send,
-            onSubmitted: (_) => _sendRequest(),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) {
+              if (!sendBlocked) _sendRequest();
+            },
           ),
+          if (errorMessage != null) ...[
+            AppSpacing.gap10,
+            AppInlineError(isDark: widget.isDark, message: errorMessage),
+          ],
           if (_isLoading)
-            Padding(
+            const Padding(
               padding: AppSpacing.padTop16,
-              child: const Center(
+              child: Center(
                 child: CircularProgressIndicator(),
               ),
             ),
@@ -113,7 +177,7 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
               child: AppButton(
                 label: AppStrings.cancel,
                 onPressed: _isLoading ? null : () => Navigator.pop(context),
-                type: AppButtonType.secondaryOutlined,
+                type: AppButtonType.destructiveOutlined,
                 size: AppButtonSize.compact,
               ),
             ),
@@ -121,7 +185,7 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
             Expanded(
               child: AppButton(
                 label: AppStrings.send,
-                onPressed: _sendRequest,
+                onPressed: sendBlocked || _isLoading ? null : _sendRequest,
                 isLoading: _isLoading,
                 type: AppButtonType.positive,
                 size: AppButtonSize.compact,
@@ -132,4 +196,33 @@ class _AddFriendDialogState extends State<AddFriendDialog> {
       ],
     );
   }
+
+  _RequestState _resolveRequestState(
+    FriendProvider provider,
+    String username,
+    String? myUsername,
+  ) {
+    final normalized = username.trim().toLowerCase();
+    if (normalized.isEmpty) return _RequestState.none;
+    final me = myUsername?.trim().toLowerCase();
+    if (me != null && me.isNotEmpty && normalized == me) {
+      return _RequestState.self;
+    }
+    final isFriend = provider.friends.any(
+      (f) => f.username.trim().toLowerCase() == normalized,
+    );
+    if (isFriend) return _RequestState.alreadyFriend;
+    final outgoingExists = provider.outgoingRequests.any(
+      (r) => r.username.trim().toLowerCase() == normalized,
+    );
+    if (outgoingExists) return _RequestState.alreadySent;
+    return _RequestState.none;
+  }
+}
+
+enum _RequestState {
+  none,
+  self,
+  alreadyFriend,
+  alreadySent,
 }

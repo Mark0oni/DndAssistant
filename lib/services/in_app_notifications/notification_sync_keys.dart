@@ -1,4 +1,4 @@
-/// Ключи полей `data` уведомлений для слияния с сервером.
+/// Ключи полей `data` уведомлений для слияния с сервером
 class NotificationSyncKeys {
   NotificationSyncKeys._();
 

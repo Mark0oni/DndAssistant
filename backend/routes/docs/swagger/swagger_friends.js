@@ -1,6 +1,6 @@
 /**
- * Фрагменты OpenAPI для swagger-jsdoc (модуль друзей).
- * В runtime не импортировать.
+ * Фрагменты OpenAPI для swagger-jsdoc (модуль друзей)
+ * В runtime не импортировать
  */
 
   /**

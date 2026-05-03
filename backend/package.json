@@ -4,11 +4,14 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --check server.js && node --check swagger.js && node --check routes/api.js && node --check routes/api_health.js && node --check routes/domain/session_list_routes.js && node --check routes/domain/friends_routes.js && node --check routes/domain/auth_user_routes.js && node --check routes/domain/session_action_routes.js && node --check routes/domain/firebase_routes.js && node --check routes/domain/character_routes.js && node --check routes/domain/system_routes.js && node --check routes/docs/swagger/swagger_health.js && node --check routes/docs/swagger/swagger_system.js && node --check routes/docs/swagger/swagger_character.js && node --check routes/docs/swagger/swagger_auth_user.js && node --check routes/docs/swagger/swagger_session_list.js && node --check routes/docs/swagger/swagger_session_action.js && node --check routes/docs/swagger/swagger_friends.js && node --check routes/docs/swagger/swagger_firebase.js && node --check routes/helpers/session_access.js && node --check routes/helpers/sql_fragments.js && node --check middleware/http_errors.js && node --check middleware/validate.js && node --check middleware/async_handler.js && node --check middleware/error_handler.js && node --check middleware/request_id.js && node --check schemas/joi_schemas.js && node --check scripts/migrate.js && node --check test/translate.test.js && node --check test/mysql_smoke.test.js && node --test",
+    "test": "node --check lib/server_config_utils.js && node --check server.js && node --check swagger.js && node --check routes/api.js && node --check routes/api_health.js && node --check routes/domain/session_list_routes.js && node --check routes/domain/friends_routes.js && node --check routes/domain/auth_user_routes.js && node --check routes/domain/session_action_routes.js && node --check routes/domain/firebase_routes.js && node --check routes/domain/character_routes.js && node --check routes/domain/system_routes.js && node --check routes/docs/swagger/swagger_health.js && node --check routes/docs/swagger/swagger_system.js && node --check routes/docs/swagger/swagger_character.js && node --check routes/docs/swagger/swagger_auth_user.js && node --check routes/docs/swagger/swagger_session_list.js && node --check routes/docs/swagger/swagger_session_action.js && node --check routes/docs/swagger/swagger_friends.js && node --check routes/docs/swagger/swagger_firebase.js && node --check routes/helpers/session_access.js && node --check routes/helpers/sql_fragments.js && node --check middleware/http_errors.js && node --check middleware/validate.js && node --check middleware/async_handler.js && node --check middleware/error_handler.js && node --check middleware/request_id.js && node --check schemas/joi_schemas.js && node --check scripts/migrate.js && node --check test/translate.test.js && node --check test/mysql_smoke.test.js && node --check test/server_config_utils.test.js && node --check test/middleware/request_id.test.js && node --check test/middleware/http_errors.test.js && node --check test/middleware/async_handler.test.js && node --check test/middleware/validate.test.js && node --check test/routes/helpers/sql_fragments.test.js && node --check test/services/firestore/read_model_paths.test.js && node --check test/services/projections/retry.test.js && node --test",
     "start": "node server.js",
     "dev": "node server.js",
     "db:init": "node scripts/init_db.js",
-    "db:migrate": "node scripts/migrate.js"
+    "db:migrate": "node scripts/migrate.js",
+    "backfill:firestore-read-models": "node scripts/backfill_firestore_read_models.js",
+    "repair:dm2-membership": "node scripts/repair_dm2_membership.js",
+    "repair:dm2-full": "node scripts/repair_dm2_membership.js --repair-messages"
   },
   "keywords": [],
   "author": "",
@@ -30,6 +33,8 @@
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.12.1",
     "husky": "^9.1.7",
     "nodemon": "^3.1.10",
     "supertest": "^7.1.4"

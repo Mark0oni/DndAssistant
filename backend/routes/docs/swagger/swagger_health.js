@@ -1,6 +1,6 @@
 /**
- * Фрагменты OpenAPI для swagger-jsdoc (модуль health).
- * В runtime не импортировать.
+ * Фрагменты OpenAPI для swagger-jsdoc (модуль health)
+ * В runtime не импортировать
  */
 
 /**

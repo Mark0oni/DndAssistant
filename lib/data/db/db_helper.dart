@@ -1,26 +1,27 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+import '../../core/constants/app_strings.dart';
 import '../../domain/models/character/character_model.dart';
 import '../../domain/models/reference/spell_model.dart';
 import '../../domain/models/reference/monster_model.dart';
 import 'dart:convert';
 import 'db_constants.dart';
 
-/// Помощник для работы с базой данных.
+/// Помощник для работы с базой данных
 class DBHelper {
-  /// Экземпляр DBHelper.
+  /// Экземпляр DBHelper
   static final DBHelper instance = DBHelper._init();
   static Database? _database;
 
   DBHelper._init();
 
-  /// Получает экземпляр базы данных.
+  /// Получает экземпляр базы данных
   Future<Database> get database async {
     _database ??= await _initDB('dnd_assistant.db');
     return _database!;
   }
 
-  /// Инициализирует базу данных.
+  /// Инициализирует базу данных
   Future<Database> _initDB(String fileName) async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, fileName);
@@ -36,18 +37,18 @@ class DBHelper {
     );
   }
 
-  /// Создает базу данных.
+  /// Создает базу данных
   Future<void> _createDB(Database db, int version) async {
     await db.execute(DbConstants.createCharactersTable);
     await db.execute(DbConstants.createSessionsTable);
   }
 
-  /// Обновляет базу данных.
+  /// Обновляет базу данных
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     await _ensureSchema(db);
   }
 
-  /// Убеждается, что схема базы данных соответствует текущей версии.
+  /// Убеждается, что схема базы данных соответствует текущей версии
   Future<void> _ensureSchema(Database db) async {
     // Проверки/добавление колонок схемы персонажей (миграции SQLite)
     final columns = await _getColumns(db, 'characters');
@@ -62,10 +63,13 @@ class DBHelper {
     await addCol('level', 'INTEGER NOT NULL DEFAULT 1');
     await addCol('experience', 'INTEGER NOT NULL DEFAULT 0');
 
-    await addCol('race', "TEXT NOT NULL DEFAULT 'Человек'");
-    await addCol('characterClass', "TEXT NOT NULL DEFAULT 'Воин'");
-    await addCol('background', "TEXT NOT NULL DEFAULT '—'");
-    await addCol('alignment', "TEXT NOT NULL DEFAULT '—'");
+    await addCol('race', "TEXT NOT NULL DEFAULT '${AppStrings.humanRaceDefault}'");
+    await addCol(
+      'characterClass',
+      "TEXT NOT NULL DEFAULT '${AppStrings.fighterClassDefault}'",
+    );
+    await addCol('background', "TEXT NOT NULL DEFAULT '${AppStrings.dash}'");
+    await addCol('alignment', "TEXT NOT NULL DEFAULT '${AppStrings.dash}'");
 
     await addCol('abilityScores',
         "TEXT NOT NULL DEFAULT '{\"str\":10,\"dex\":10,\"con\":10,\"int\":10,\"wis\":10,\"cha\":10}'");
@@ -139,14 +143,14 @@ class DBHelper {
     }
   }
 
-  /// Получает список колонок таблицы.
+  /// Получает список колонок таблицы
   Future<Set<String>> _getColumns(Database db, String table) async {
     final rows = await db.rawQuery('PRAGMA table_info($table)');
     final names = rows.map((r) => (r['name'] as String)).toSet();
     return names;
   }
 
-  // --- CRUD персонажей ---
+  // CRUD персонажей
   Future<List<Character>> getAllCharacters({int? userId}) async {
     final db = await database;
     final result = await db.query(
@@ -158,7 +162,7 @@ class DBHelper {
     return result.map((json) => Character.fromMap(json)).toList();
   }
 
-  /// Получает персонажа по ID.
+  /// Получает персонажа по ID
   Future<Character?> getById(int id, {int? userId}) async {
     final db = await database;
     String? where;
@@ -182,7 +186,7 @@ class DBHelper {
     return Character.fromMap(rows.first);
   }
 
-  /// Вставляет персонажа в базу данных.
+  /// Вставляет персонажа в базу данных
   Future<Character> insert(Character character) async {
     final db = await database;
     final map = Map<String, dynamic>.from(character.toMap());
@@ -195,7 +199,7 @@ class DBHelper {
     return character.copyWith(id: id);
   }
 
-  /// Обновляет персонажа в базу данных.
+  /// Обновляет персонажа в базу данных
   Future<int> update(Character character) async {
     final db = await database;
     return await db.update(
@@ -206,7 +210,7 @@ class DBHelper {
     );
   }
 
-  /// Удаляет персонажа из базы данных.
+  /// Удаляет персонажа из базы данных
   Future<int> delete(int id, {int? userId}) async {
     final db = await database;
     String? where;
@@ -227,7 +231,7 @@ class DBHelper {
     );
   }
 
-  // --- CRUD сессий (локально) ---
+  // CRUD сессий (локально)
   Future<List<Map<String, dynamic>>> getAllSessions() async {
     final db = await database;
     return await db.query(
@@ -260,7 +264,7 @@ class DBHelper {
     );
   }
 
-  // --- Кэш справочника ---
+  // Кэш справочника
   Future<void> cacheSpells(List<Spell> spells) async {
     final db = await database;
     final batch = db.batch();
@@ -375,7 +379,7 @@ class DBHelper {
     }).toList();
   }
 
-  // --- Reference Cache (для переводов) ---
+  // Reference Cache (для переводов)
 
   /// Сохраняет переведенный элемент в кэш
   Future<void> cacheReferenceItem({
@@ -441,15 +445,84 @@ class DBHelper {
     List<Object?>? whereArgs;
 
     if (search != null && search.isNotEmpty) {
-      // RU-поиск: ищем и по name_ru, и по name_en, и по полному json (описания/характеристики).
-      // Это позволяет искать по уже переведенному контенту (например по описанию).
-      where =
-          'type = ? AND lang = ? AND (name_ru LIKE ? OR name_en LIKE ? OR json LIKE ?)';
-      whereArgs = [type, lang, '%$search%', '%$search%', '%$search%'];
+      // Разбиваем поиск на токены, чтобы каждый токен должен был встретиться
+      // в одном из ключевых текстовых полей кеша
+      final tokens = search
+          .trim()
+          .toLowerCase()
+          .split(RegExp(r'\s+'))
+          .where((token) => token.isNotEmpty)
+          .toList(growable: false);
+      if (tokens.isEmpty) {
+        where = 'type = ? AND lang = ?';
+        whereArgs = [type, lang];
+      } else {
+        final tokenClauses = List.generate(
+          tokens.length,
+          (_) => '(name_ru LIKE ? OR name_en LIKE ? OR slug LIKE ? OR json LIKE ?)',
+        ).join(' AND ');
+
+        where = 'type = ? AND lang = ? AND $tokenClauses';
+        whereArgs = [type, lang];
+        for (final token in tokens) {
+          final pattern = '%$token%';
+          whereArgs.addAll([pattern, pattern, pattern, pattern]);
+        }
+      }
     } else {
       where = 'type = ? AND lang = ?';
       whereArgs = [type, lang];
     }
+
+    final rows = await db.query(
+      DbConstants.tableReferenceCache,
+      where: where,
+      whereArgs: whereArgs,
+      orderBy: 'name_ru ASC',
+      limit: limit,
+    );
+
+    return rows.map((row) {
+      return {
+        'slug': row['slug'] as String,
+        'name_ru': row['name_ru'] as String?,
+        'name_en': row['name_en'] as String?,
+        'json': jsonDecode(row['json'] as String),
+        'updated_at': row['updated_at'] as int,
+      };
+    }).toList();
+  }
+
+  /// Кандидаты для умного поиска: строка попадает в выборку, если совпадает хотя бы один токен
+  /// Дальнейшая фильтрация и ранжирование — на стороне приложения
+  Future<List<Map<String, dynamic>>> getCachedReferenceSearchCandidates({
+    required String type,
+    required List<String> tokens,
+    String lang = 'ru',
+    int limit = 450,
+  }) async {
+    final db = await database;
+    if (tokens.isEmpty) {
+      return getCachedReferenceItems(type: type, search: null, lang: lang, limit: limit);
+    }
+
+    final orClauses = <String>[];
+    final whereArgs = <Object?>[type, lang];
+
+    for (final token in tokens) {
+      if (token.length < 1) continue;
+      final pattern = '%$token%';
+      orClauses.add(
+        '(name_ru LIKE ? OR name_en LIKE ? OR slug LIKE ? OR json LIKE ?)',
+      );
+      whereArgs.addAll([pattern, pattern, pattern, pattern]);
+    }
+
+    if (orClauses.isEmpty) {
+      return getCachedReferenceItems(type: type, search: null, lang: lang, limit: limit);
+    }
+
+    final where = 'type = ? AND lang = ? AND (${orClauses.join(' OR ')})';
 
     final rows = await db.query(
       DbConstants.tableReferenceCache,

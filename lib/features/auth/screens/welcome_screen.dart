@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_radii.dart';
@@ -10,8 +8,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../providers/theme_provider.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
-import '../../main/screens/home_screen.dart';
-import '../../../data/api/api_service.dart';
+import '../../../providers/auth_provider.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -28,20 +25,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   Future<void> _checkToken() async {
-    try {
-      await ApiService.getUser().timeout(
-        const Duration(seconds: 5),
-      );
-      if (mounted) {
-        Navigator.pushReplacement(
-            context, MaterialPageRoute(builder: (_) => const HomeScreen()));
-      }
-    } on TimeoutException {
-    } catch (e) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final auth = context.read<AuthProvider>();
+      if (auth.isAuthed) return;
       try {
-        await ApiService.logout();
+        await auth.checkAuth();
       } catch (_) {}
-    }
+    });
   }
 
   void _openLogin() {
@@ -60,6 +51,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDark = themeProvider.isDark;
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
       backgroundColor: AppStyles.background(isDark),
@@ -101,8 +93,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             child: Text(
                               AppStrings.appName,
                               textAlign: TextAlign.center,
-                              style: AppStyles.titleLarge(isDark).copyWith(
-                                fontSize: 48,
+                              style: textTheme.displayLarge?.copyWith(
                                 fontWeight: FontWeight.w900,
                                 color: AppStyles.primaryAccent(isDark),
                               ),
@@ -114,8 +105,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           Text(
                             AppStrings.appDescription,
                             textAlign: TextAlign.center,
-                            style: AppStyles.bodySecondary(isDark).copyWith(
-                              fontSize: 16,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppStyles.textSecondary(isDark),
                               fontWeight: FontWeight.w500,
                             ),
                             maxLines: 3,

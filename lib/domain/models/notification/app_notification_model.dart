@@ -1,17 +1,10 @@
 import 'dart:convert';
+import 'app_notification_type_model.dart';
 
-/// Статус уведомления.
+/// Статус уведомления
 enum AppNotificationStatus { unread, read }
 
-/// Тип уведомления.
-class AppNotificationType {
-  static const generic = 'generic';
-  static const friendRequest = 'friend_request';
-  static const sessionInvite = 'session_invite';
-  static const chatMessage = 'chat_message';
-}
-
-/// Уведомление.
+/// Уведомление
 class AppNotification {
   final String id;
   final String type;

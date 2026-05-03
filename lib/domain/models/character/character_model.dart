@@ -55,7 +55,7 @@ class Character {
   final DateTime updatedAt;
   final bool isFavorite;
 
-  /// Портрет (data URL / base64 или `https?://…`); может отсутствовать.
+  /// Портрет (data URL / base64 или `https?://…`); может отсутствовать
   final String? portraitUrl;
 
   int get proficiencyBonus => 2 + (level - 1) ~/ 4;

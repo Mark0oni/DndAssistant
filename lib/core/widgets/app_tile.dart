@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_styles.dart';
 import 'app_surface.dart';
 
-/// Нажимаемая плитка списка с единым стилем поверхности.
+/// Нажимаемая плитка списка с единым стилем поверхности
 class AppTile extends StatelessWidget {
   final bool isDark;
   final VoidCallback onTap;

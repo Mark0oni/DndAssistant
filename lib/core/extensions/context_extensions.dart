@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
+import '../theme/app_colors.dart';
 import '../theme/app_styles.dart';
 import '../widgets/app_overlay_toast.dart';
 
@@ -21,7 +22,7 @@ extension ContextExtensions on BuildContext {
   /// Проверить темную тему
   bool get isDark => themeProvider.isDark;
 
-  /// Уведомление в едином стиле приложения (плашка под вырезом камеры).
+  /// Уведомление в едином стиле приложения (плашка под вырезом камеры)
   void showAppToast(
     String message, {
     AppToastKind kind = AppToastKind.info,
@@ -37,14 +38,14 @@ extension ContextExtensions on BuildContext {
     );
   }
 
-  /// @deprecated Используйте [showAppToast].
+  /// @deprecated вызывайте [showAppToast] вместо этого метода
   void showSnackBar(String message,
       {Color? backgroundColor, Duration? duration}) {
     var kind = AppToastKind.info;
     final bg = backgroundColor;
     if (bg != null) {
       if (bg == AppStyles.error) kind = AppToastKind.error;
-      if (bg == AppStyles.success || bg == AppStyles.green) {
+      if (AppColors.isSuccessColor(bg)) {
         kind = AppToastKind.success;
       }
     }

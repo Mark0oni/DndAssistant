@@ -29,6 +29,7 @@ const {
   resetPasswordBodySchema,
   translateBodySchema,
   updateAvatarBodySchema,
+  updateGameTabEntryBodySchema,
   updateUserRoleBodySchema,
   updateUserProfileBodySchema,
   friendRequestBodySchema,
@@ -41,8 +42,14 @@ const {
   sessionJoinInviteCodeBodySchema,
   sessionInviteFriendBodySchema,
   participantHpBodySchema,
-  addNpcParticipantBodySchema,
   combatTurnBodySchema,
+  sessionReadyBodySchema,
+  sessionJournalCreateBodySchema,
+  sessionModeChangeBodySchema,
+  sessionStopBodySchema,
+  sessionActionBodySchema,
+  sessionQuickActionBodySchema,
+  sessionDiceRollBodySchema,
   sessionParticipantCharacterBodySchema,
   numericCharacterIdParamSchema,
 } = require('../schemas/joi_schemas');
@@ -54,6 +61,7 @@ const { registerSystemRoutes } = require('./domain/system_routes');
 const { registerCharacterRoutes } = require('./domain/character_routes');
 const { registerAuthUserRoutes } = require('./domain/auth_user_routes');
 const { registerSessionActionRoutes } = require('./domain/session_action_routes');
+const { createProjectionServices } = require('../services/projections/create_projection_services');
 const { assertSessionMaster, assertSessionAccess } = require('./helpers/session_access');
 const { joinSessionForUser } = require('./helpers/session_join');
 const {
@@ -71,6 +79,7 @@ const {
  */
 function createApiRouter(db) {
   const router = express.Router();
+  const projectionServices = createProjectionServices({ db });
 
   const trustProxyEnabled =
     process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
@@ -104,7 +113,7 @@ function createApiRouter(db) {
   });
 
   const sqlUserByLoginForAuth =
-    'SELECT id, login, email, password_hash, real_name, age, experience, preferred_role, roles, avatar_url, created_at FROM users WHERE login = ?';
+    'SELECT id, login, email, password_hash, real_name, age, experience, preferred_role, roles, avatar_url, created_at, game_tab_entry_completed FROM users WHERE login = ?';
 
   /**
    * Возвращает безопасное представление пользователя (без password_hash и др. внутренних полей).
@@ -115,6 +124,7 @@ function createApiRouter(db) {
     return {
       id: row.id,
       login: row.login,
+      firebase_uid: row.firebase_uid ?? null,
       email: row.email ?? null,
       real_name: row.real_name ?? null,
       age: row.age ?? null,
@@ -123,6 +133,11 @@ function createApiRouter(db) {
       roles: row.roles ?? null,
       avatar_url: row.avatar_url ?? null,
       created_at: row.created_at ?? null,
+      game_tab_entry_completed:
+        row.game_tab_entry_completed == null
+          ? true
+          : row.game_tab_entry_completed === 1 ||
+            row.game_tab_entry_completed === true,
     };
   };
 
@@ -252,6 +267,7 @@ function createApiRouter(db) {
 
   registerFriendsRoutes(router, {
     db,
+    projectionServices,
     authenticateToken,
     asyncHandler,
     validateBody,
@@ -266,17 +282,21 @@ function createApiRouter(db) {
 
   registerSessionListRoutes(router, {
     db,
+    projectionServices,
     authenticateToken,
     getUserRoles,
   });
 
   registerFirebaseRoutes(router, {
+    db,
+    projectionServices,
     authenticateToken,
     asyncHandler,
     ValidationError,
   });
   registerSystemRoutes(router, {
     db,
+    projectionServices,
     authenticateToken,
     asyncHandler,
     validateBody,
@@ -287,6 +307,7 @@ function createApiRouter(db) {
 
   registerAuthUserRoutes(router, {
     db,
+    projectionServices,
     asyncHandler,
     validateBody,
     requireRefreshTokenPresent,
@@ -308,6 +329,7 @@ function createApiRouter(db) {
     forgotPasswordBodySchema,
     resetPasswordBodySchema,
     updateAvatarBodySchema,
+    updateGameTabEntryBodySchema,
     updateUserRoleBodySchema,
     updateUserProfileBodySchema,
     NotFound,
@@ -317,6 +339,8 @@ function createApiRouter(db) {
 
   registerSessionActionRoutes(router, {
     db,
+    projectionServices,
+    readModelPaths: projectionServices.readModelPaths,
     asyncHandler,
     validateBody,
     validateParams,
@@ -338,8 +362,14 @@ function createApiRouter(db) {
     sessionJoinInviteCodeBodySchema,
     sessionInviteFriendBodySchema,
     participantHpBodySchema,
-    addNpcParticipantBodySchema,
     combatTurnBodySchema,
+    sessionReadyBodySchema,
+    sessionJournalCreateBodySchema,
+    sessionModeChangeBodySchema,
+    sessionStopBodySchema,
+    sessionActionBodySchema,
+    sessionQuickActionBodySchema,
+    sessionDiceRollBodySchema,
     NotFound,
     Forbidden,
     ValidationError,
@@ -347,6 +377,7 @@ function createApiRouter(db) {
 
   registerCharacterRoutes(router, {
     db,
+    projectionServices,
     authenticateToken,
     asyncHandler,
     validateParams,
@@ -358,6 +389,7 @@ function createApiRouter(db) {
     PARTICIPANT_ROW_COLS,
     NotFound,
     Forbidden,
+    ValidationError,
   });
 
   router.use(apiErrorHandler);

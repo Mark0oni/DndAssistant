@@ -5,6 +5,7 @@ import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/section_toolbar.dart';
 import '../../../../core/widgets/app_surface.dart';
+import '../../theory/character_creation_theory_help_button.dart';
 
 /// Секция расы и класса
 class RaceAndClassSection extends StatelessWidget {
@@ -22,6 +23,9 @@ class RaceAndClassSection extends StatelessWidget {
   final ValueChanged<String?> onAlignmentChanged;
   final bool isDark;
 
+  /// Открывает лист теории про расу класс прошлое и мировоззрение
+  final VoidCallback? onTheoryHelp;
+
   const RaceAndClassSection({
     super.key,
     required this.selectedRace,
@@ -37,6 +41,7 @@ class RaceAndClassSection extends StatelessWidget {
     required this.onBackgroundChanged,
     required this.onAlignmentChanged,
     required this.isDark,
+    this.onTheoryHelp,
   });
 
   @override
@@ -49,6 +54,14 @@ class RaceAndClassSection extends StatelessWidget {
           subtitle: AppStrings.raceAndClassSubtitle,
           icon: Icons.people,
           isDark: isDark,
+          headingAction: onTheoryHelp != null
+              ? CharacterCreationTheoryHelpButton(
+                  onPressed: onTheoryHelp!,
+                  tooltipLabel:
+                      AppStrings.characterCreationTheoryHelpTooltipRaceAndClass,
+                  isDark: isDark,
+                )
+              : null,
         ),
         AppSpacing.gap12,
         AppSurface(
@@ -123,18 +136,16 @@ class RaceAndClassSection extends StatelessWidget {
       borderRadius: AppRadii.smallRadius,
       child: Container(
         decoration: BoxDecoration(
-          color: (isSelected
-                  ? (isDark ? Colors.white : Colors.black)
-                      .withOpacity(0.08)
-                  : AppStyles.steel.withOpacity(isDark ? 0.18 : 0.12)),
+          color: isSelected
+              ? AppStyles.nestedTileFill(isDark)
+              : AppStyles.steel.withOpacity(isDark ? 0.18 : 0.12),
           borderRadius: AppRadii.smallRadius,
           border: Border.all(
             color: isSelected
-                ? (isDark ? Colors.white : Colors.black).withOpacity(0.18)
+                ? AppStyles.nestedTileBorderColor(isDark)
                 : AppStyles.steel.withOpacity(0.3),
             width: 1,
           ),
-          
         ),
         child: DropdownButtonFormField<String>(
           value: value,

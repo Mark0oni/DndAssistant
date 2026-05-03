@@ -9,5 +9,5 @@ class ReferenceConstants {
   static const String categoryEquipment = 'equipment';
   static const String categoryFeats = 'feats';
   static const String categoryConditions = 'conditions';
+  static const String categoryBeginnerRules = 'beginner_rules';
 }
-

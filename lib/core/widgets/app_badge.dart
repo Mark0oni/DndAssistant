@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_accent_scope.dart';
 import '../theme/app_styles.dart';
 
-/// Маленький бейдж / «таблетка» для роли, уровня, статуса.
+/// Маленький бейдж / «таблетка» для роли, уровня, статуса
 class AppBadge extends StatelessWidget {
   final bool isDark;
   final String text;
@@ -17,7 +18,7 @@ class AppBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? AppStyles.primaryAccent(isDark);
+    final c = color ?? AppAccentScope.resolve(context, isDark);
     return Container(
       padding: AppStyles.paddingBadgeSmall,
       decoration: BoxDecoration(

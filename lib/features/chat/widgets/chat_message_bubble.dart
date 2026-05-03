@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_strings.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_styles.dart';
@@ -12,6 +14,8 @@ class ChatMessageBubble extends StatelessWidget {
   final bool isDark;
   final bool showBadge;
   final bool isMine;
+  /// Кампания: user id мастера — жёлтый бейдж «Мастер», иначе синий «Игрок»
+  final int? campaignMasterUserId;
   final bool showSenderName;
   final ChatReadReceipt? receipt;
   final VoidCallback? onOpenCharacter;
@@ -24,16 +28,27 @@ class ChatMessageBubble extends StatelessWidget {
     required this.showBadge,
     required this.isMine,
     required this.showSenderName,
+    this.campaignMasterUserId,
     this.receipt,
     this.onOpenCharacter,
     this.onRetry,
   });
+
+  static String _withoutTrailingSentenceDot(String raw) {
+    var s = raw.trimRight();
+    while (s.isNotEmpty && (s.endsWith('.') || s.endsWith('．'))) {
+      s = s.substring(0, s.length - 1).trimRight();
+    }
+    return s;
+  }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final isSystem = message.kind == ChatMessageKind.system;
     if (isSystem) {
+      final sysText =
+          _withoutTrailingSentenceDot(message.text ?? '');
       return Padding(
         padding: AppSpacing.padV8,
         child: Center(
@@ -44,7 +59,7 @@ class ChatMessageBubble extends StatelessWidget {
               borderRadius: AppRadii.smallRadius,
             ),
             child: Text(
-              message.text ?? '',
+              sysText,
               style: textTheme.bodySmall?.copyWith(
                 color: AppStyles.text(isDark),
                 fontStyle: FontStyle.italic,
@@ -64,6 +79,83 @@ class ChatMessageBubble extends StatelessWidget {
         ? AppStyles.primaryAccent(isDark).withOpacity(0.28)
         : AppStyles.textSecondary(isDark).withOpacity(0.2);
 
+    final bubbleCard = Container(
+      padding: AppStyles.paddingSmall,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(AppRadii.medium),
+          topRight: Radius.circular(AppRadii.medium),
+          bottomLeft:
+              Radius.circular(isMine ? AppRadii.medium : AppRadii.small),
+          bottomRight:
+              Radius.circular(isMine ? AppRadii.small : AppRadii.medium),
+        ),
+        border: Border.all(color: border, width: 1),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment:
+            isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          if (showSenderName && message.senderName != null)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  message.senderName!,
+                  style: textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppStyles.text(isDark),
+                  ),
+                ),
+                AppSpacing.w8,
+                if (message.localStatus == ChatLocalStatus.sending)
+                  Text(
+                    '…',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: AppStyles.textSecondary(isDark),
+                    ),
+                  ),
+                if (message.localStatus == ChatLocalStatus.failed)
+                  Text(
+                    AppStrings.chatRetryTap,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: Colors.redAccent,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+              ],
+            ),
+          if (showSenderName && message.senderName != null && showBadge)
+            Padding(
+              padding: AppSpacing.padTop6.copyWith(top: 4),
+              child: _BadgeRow(
+                isDark: isDark,
+                senderUserId: message.senderUserId,
+                campaignMasterUserId: campaignMasterUserId,
+                roleLabel: message.senderBadge.roleLabel,
+                level: message.senderBadge.level,
+              ),
+            ),
+          if (showSenderName && message.senderName != null)
+            AppSpacing.gap8,
+          _buildBody(context),
+          if (isMine && receipt != null) ...[
+            AppSpacing.gap6,
+            _ReadReceiptText(
+              isDark: isDark,
+              receipt: receipt!,
+            ),
+          ]
+        ],
+      ),
+    );
+
+    final sizedBubble = message.kind == ChatMessageKind.dice
+        ? IntrinsicWidth(child: bubbleCard)
+        : bubbleCard;
+
     return Padding(
       padding: AppSpacing.padV6,
       child: Align(
@@ -74,76 +166,7 @@ class ChatMessageBubble extends StatelessWidget {
             onTap:
                 (message.localStatus == ChatLocalStatus.failed) ? onRetry : null,
             borderRadius: AppRadii.mediumRadius,
-            child: Container(
-              padding: AppStyles.paddingSmall,
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(AppRadii.medium),
-                  topRight: Radius.circular(AppRadii.medium),
-                  bottomLeft:
-                      Radius.circular(isMine ? AppRadii.medium : AppRadii.small),
-                  bottomRight:
-                      Radius.circular(isMine ? AppRadii.small : AppRadii.medium),
-                ),
-                border: Border.all(color: border, width: 1),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment:
-                    isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                children: [
-                  if (showSenderName && message.senderName != null)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          message.senderName!,
-                          style: textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppStyles.text(isDark),
-                          ),
-                        ),
-                        AppSpacing.w8,
-                        if (message.localStatus == ChatLocalStatus.sending)
-                          Text(
-                            '…',
-                            style: textTheme.labelMedium?.copyWith(
-                              color: AppStyles.textSecondary(isDark),
-                            ),
-                          ),
-                        if (message.localStatus == ChatLocalStatus.failed)
-                          Text(
-                            'Нажми, чтобы повторить',
-                            style: textTheme.labelSmall?.copyWith(
-                              color: Colors.redAccent,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                      ],
-                    ),
-                  if (showSenderName && message.senderName != null && showBadge)
-                    Padding(
-                      padding: AppSpacing.padTop6.copyWith(top: 4),
-                      child: _BadgeRow(
-                        isDark: isDark,
-                        roleLabel: message.senderBadge.roleLabel,
-                        level: message.senderBadge.level,
-                      ),
-                    ),
-                  if (showSenderName && message.senderName != null)
-                    AppSpacing.gap8,
-                  _buildBody(context),
-                  if (isMine && receipt != null) ...[
-                    AppSpacing.gap6,
-                    _ReadReceiptText(
-                      isDark: isDark,
-                      receipt: receipt!,
-                    ),
-                  ]
-                ],
-              ),
-            ),
+            child: sizedBubble,
           ),
         ),
       ),
@@ -174,20 +197,19 @@ class ChatMessageBubble extends StatelessWidget {
       case ChatMessageKind.dice:
         final raw = message.payload['dice'];
         final dice = raw is Map ? raw.cast<String, dynamic>() : <String, dynamic>{};
-        final label = (dice['label'] ?? 'Бросок').toString();
+        final label = (dice['label'] ?? AppStrings.chatRollFallbackLabel).toString();
         final total = dice['total'];
         return Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.casino, size: 18, color: AppStyles.sectionLeadIconTint(isDark)),
             AppSpacing.w8,
-            Expanded(
-              child: Text(
-                '$label: ${total ?? ''}',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: AppStyles.text(isDark),
-                    ),
-              ),
+            Text(
+              '$label: ${total ?? ''}',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppStyles.text(isDark),
+                  ),
             ),
           ],
         );
@@ -224,47 +246,99 @@ class _ReadReceiptText extends StatelessWidget {
 
 class _BadgeRow extends StatelessWidget {
   final bool isDark;
+  final int? senderUserId;
+  final int? campaignMasterUserId;
   final String? roleLabel;
   final int? level;
 
   const _BadgeRow({
     required this.isDark,
+    required this.senderUserId,
+    required this.campaignMasterUserId,
     required this.roleLabel,
     required this.level,
   });
 
   @override
   Widget build(BuildContext context) {
-    final parts = <String>[];
-    if (roleLabel != null && roleLabel!.trim().isNotEmpty) {
-      parts.add(roleLabel!.trim());
-    }
-    if (level != null) parts.add('ур. $level');
-    if (parts.isEmpty) return const SizedBox.shrink();
+    final chips = <_RoleChipSpan>[];
 
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: parts
-          .map(
-            (t) => Container(
-              padding: AppSpacing.pillBadgeTight,
-              decoration: BoxDecoration(
-                color: AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.18 : 0.12),
-                borderRadius: AppRadii.pillRadius,
-                border: Border.all(color: AppStyles.primaryAccent(isDark).withOpacity(0.25)),
-              ),
-              child: Text(
-                t,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+    final masterId = campaignMasterUserId;
+    final uid = senderUserId;
+    if (masterId != null && uid != null) {
+      final isMaster = uid == masterId;
+      chips.add(_RoleChipSpan(
+        label: isMaster ? AppStrings.masterBadge : AppStrings.rolePlayerShort,
+        fg: isMaster ? AppStyles.gold(isDark) : AppColors.info,
+        border: isMaster
+            ? AppStyles.gold(isDark).withOpacity(0.42)
+            : AppColors.info.withOpacity(0.38),
+        bg: isMaster
+            ? AppStyles.gold(isDark).withOpacity(isDark ? 0.18 : 0.12)
+            : AppColors.info.withOpacity(isDark ? 0.16 : 0.1),
+      ));
+    } else if (roleLabel != null && roleLabel!.trim().isNotEmpty) {
+      chips.add(_RoleChipSpan(
+        label: roleLabel!.trim(),
+        fg: AppStyles.primaryAccent(isDark),
+        border:
+            AppStyles.primaryAccent(isDark).withOpacity(0.25),
+        bg:
+            AppStyles.primaryAccent(isDark).withOpacity(isDark ? 0.18 : 0.12),
+      ));
+    }
+    if (level != null) {
+      final g = AppStyles.gold(isDark);
+      chips.add(_RoleChipSpan(
+        label: '${AppStrings.chatLevelShortLabel} $level',
+        fg: g,
+        border: g.withOpacity(0.5),
+        bg: g.withOpacity(isDark ? 0.22 : 0.14),
+      ));
+    }
+    if (chips.isEmpty) return const SizedBox.shrink();
+
+    final widgets = <Widget>[];
+    for (var i = 0; i < chips.length; i++) {
+      if (i > 0) widgets.add(const SizedBox(width: 6));
+      final c = chips[i];
+      widgets.add(
+        Container(
+          padding: AppSpacing.pillBadgeTight,
+          decoration: BoxDecoration(
+            color: c.bg,
+            borderRadius: AppRadii.pillRadius,
+            border: Border.all(color: c.border),
+          ),
+          child: Text(
+            c.label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: AppStyles.primaryAccent(isDark),
+                  color: c.fg,
                 ),
-              ),
-            ),
-          )
-          .toList(),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: widgets,
     );
   }
+}
+
+class _RoleChipSpan {
+  final String label;
+  final Color fg;
+  final Color border;
+  final Color bg;
+
+  _RoleChipSpan({
+    required this.label,
+    required this.fg,
+    required this.border,
+    required this.bg,
+  });
 }
 

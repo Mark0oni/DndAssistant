@@ -1,6 +1,6 @@
 /**
- * Фрагменты OpenAPI для swagger-jsdoc (модуль операций с сессией).
- * В runtime не импортировать.
+ * Фрагменты OpenAPI для swagger-jsdoc (модуль операций с сессией)
+ * В runtime не импортировать
  */
 
   /**
@@ -445,78 +445,6 @@
    *                     $ref: '#/components/schemas/Participant'
    *       403:
    *         description: Нет доступа к сессии
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/Error'
-   *       404:
-   *         description: Сессия не найдена
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/Error'
-   */
-
-  /**
-   * @swagger
-   * /api/sessions/{id}/participants:
-   *   post:
-   *     summary: Добавляет NPC или монстра в сессию
-   *     description: Только для мастера
-   *     tags: [Sessions]
-   *     security:
-   *       - bearerAuth: []
-   *     parameters:
-   *       - in: path
-   *         name: id
-   *         required: true
-   *         schema:
-   *           type: integer
-   *         description: ID сессии
-   *     requestBody:
-   *       required: true
-   *       content:
-   *         application/json:
-   *           schema:
-   *             type: object
-   *             required:
-   *               - role
-   *               - name
-   *             properties:
-   *               role:
-   *                 type: string
-   *                 enum: [npc, monster]
-   *                 description: Роль участника
-   *               name:
-   *                 type: string
-   *                 description: Имя персонажа
-   *               hp:
-   *                 type: integer
-   *                 default: 10
-   *                 description: Текущее HP
-   *               ac:
-   *                 type: integer
-   *                 default: 10
-   *                 description: Класс брони
-   *               initiative:
-   *                 type: integer
-   *                 default: 0
-   *                 description: Инициатива
-   *     responses:
-   *       201:
-   *         description: Участник создан
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/Participant'
-   *       400:
-   *         description: Неверные параметры
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/Error'
-   *       403:
-   *         description: Только мастер может добавлять участников
    *         content:
    *           application/json:
    *             schema:

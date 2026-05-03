@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_strings.dart';
+import '../theme/app_accent_scope.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_styles.dart';
 import 'auto_fit_text.dart';
 
-/// Шапка диалога в акцентном цвете (заголовок / подзаголовок / иконка), для [AppDialog].
+/// Шапка диалога в акцентном цвете (заголовок / подзаголовок / иконка), для [AppDialog]
 class AppDialogHeroHeader extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
   final bool isDark;
-  /// Если задан — фон шапки вместо стандартного акцентного.
+  /// Если задан — фон шапки вместо стандартного акцентного
   final Color? color;
   final bool showClose;
 
@@ -27,7 +28,7 @@ class AppDialogHeroHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = color ?? AppStyles.primaryAccent(isDark);
+    final bg = color ?? AppAccentScope.resolve(context, isDark);
     return Material(
       color: bg,
       child: Padding(

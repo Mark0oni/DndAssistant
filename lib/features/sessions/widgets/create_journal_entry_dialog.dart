@@ -54,6 +54,7 @@ class _CreateJournalEntryDialogState extends State<CreateJournalEntryDialog> {
   Widget build(BuildContext context) {
     return AppDialog(
       title: AppStrings.createJournalEntry,
+      subtitle: AppStrings.createJournalEntryDialogSubtitle,
       icon: Icons.menu_book_outlined,
       isDark: widget.isDark,
       content: Form(
@@ -119,7 +120,7 @@ class _CreateJournalEntryDialogState extends State<CreateJournalEntryDialog> {
             AppSpacing.w12,
             Expanded(
               child: AppButton(
-                label: AppStrings.createJournalEntry,
+                label: AppStrings.journalEntryCreateAction,
                 onPressed: _handleCreate,
                 type: AppButtonType.positive,
                 size: AppButtonSize.compact,

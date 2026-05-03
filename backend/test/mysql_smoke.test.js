@@ -1,3 +1,10 @@
+#!/usr/bin/env node
+/* eslint-disable no-console */
+
+/**
+ * Тесты MySQL Smoke.
+ */
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

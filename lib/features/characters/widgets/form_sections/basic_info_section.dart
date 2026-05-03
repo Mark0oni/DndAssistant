@@ -5,6 +5,7 @@ import '../../../../core/theme/app_styles.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/widgets/section_toolbar.dart';
 import '../../../../core/widgets/app_surface.dart';
+import '../../theory/character_creation_theory_help_button.dart';
 
 /// Секция базовой информации (имя и уровень)
 class BasicInfoSection extends StatelessWidget {
@@ -13,12 +14,16 @@ class BasicInfoSection extends StatelessWidget {
   final ValueChanged<int> onLevelChanged;
   final bool isDark;
 
+  /// Кнопка «?» показывает краткую теорию по блоку формы (если передана)
+  final VoidCallback? onTheoryHelp;
+
   const BasicInfoSection({
     super.key,
     required this.nameController,
     required this.level,
     required this.onLevelChanged,
     required this.isDark,
+    this.onTheoryHelp,
   });
 
   @override
@@ -32,6 +37,14 @@ class BasicInfoSection extends StatelessWidget {
           subtitle: AppStrings.basicInfoSubtitle,
           icon: Icons.person,
           isDark: isDark,
+          headingAction: onTheoryHelp != null
+              ? CharacterCreationTheoryHelpButton(
+                  onPressed: onTheoryHelp!,
+                  tooltipLabel:
+                      AppStrings.characterCreationTheoryHelpTooltipBasicInfo,
+                  isDark: isDark,
+                )
+              : null,
         ),
         AppSpacing.gap12,
         AppSurface(
@@ -53,16 +66,7 @@ class BasicInfoSection extends StatelessWidget {
               AppSpacing.gap16,
               Container(
                 padding: AppSpacing.levelStepperPanel,
-                decoration: BoxDecoration(
-                  color: (isDark ? Colors.white : Colors.black).withOpacity(0.08),
-                  borderRadius: AppRadii.smallRadius,
-                  border: Border.all(
-                    color: (isDark ? Colors.white : Colors.black)
-                        .withOpacity(0.18),
-                    width: 1,
-                  ),
-                  
-                ),
+                decoration: AppStyles.nestedTileDecoration(isDark),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
@@ -70,7 +74,7 @@ class BasicInfoSection extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        'Уровень',
+                        AppStrings.levelShort,
                         style: textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: AppStyles.textSecondary(isDark),
@@ -112,13 +116,15 @@ class BasicInfoSection extends StatelessWidget {
                               padding: AppSpacing.inkIconInsetMedium,
                               decoration: BoxDecoration(
                                 color: level > 1
-                                    ? AppStyles.primaryAccent(isDark).withOpacity(0.18)
+                                    ? AppStyles.primaryAccent(isDark)
+                                        .withValues(alpha: 0.18)
                                     : Colors.transparent,
                                 borderRadius: AppRadii.pillRadius,
                                 border: Border.all(
                                   color: level > 1
-                                      ? AppStyles.primaryAccent(isDark).withOpacity(0.3)
-                                      : AppStyles.steel.withOpacity(0.3),
+                                      ? AppStyles.primaryAccent(isDark)
+                                          .withValues(alpha: 0.3)
+                                      : AppStyles.steel.withValues(alpha: 0.3),
                                   width: 1,
                                 ),
                               ),
@@ -146,13 +152,15 @@ class BasicInfoSection extends StatelessWidget {
                               padding: AppSpacing.inkIconInsetMedium,
                               decoration: BoxDecoration(
                                 color: level < 20
-                                    ? AppStyles.primaryAccent(isDark).withOpacity(0.18)
+                                    ? AppStyles.primaryAccent(isDark)
+                                        .withValues(alpha: 0.18)
                                     : Colors.transparent,
                                 borderRadius: AppRadii.pillRadius,
                                 border: Border.all(
                                   color: level < 20
-                                      ? AppStyles.primaryAccent(isDark).withOpacity(0.3)
-                                      : AppStyles.steel.withOpacity(0.3),
+                                      ? AppStyles.primaryAccent(isDark)
+                                          .withValues(alpha: 0.3)
+                                      : AppStyles.steel.withValues(alpha: 0.3),
                                   width: 1,
                                 ),
                               ),
